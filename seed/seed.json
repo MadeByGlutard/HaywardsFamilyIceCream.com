@@ -270,6 +270,46 @@
           "options": {
             "rows": 4
           }
+        },
+        {
+          "slug": "directions_button",
+          "label": "“Get directions” button",
+          "type": "string"
+        },
+        {
+          "slug": "email_button",
+          "label": "Join our team: email button",
+          "type": "string"
+        },
+        {
+          "slug": "hiring_label",
+          "label": "Join our team: label on open positions",
+          "type": "string"
+        },
+        {
+          "slug": "closing_call",
+          "label": "Tree lot: link to call, when the hours have no closing time",
+          "type": "string"
+        },
+        {
+          "slug": "contact_heading",
+          "label": "Bottom of every page: heading above the hours and phone",
+          "type": "string"
+        },
+        {
+          "slug": "blog_empty",
+          "label": "Blog: when there are no posts",
+          "type": "string"
+        },
+        {
+          "slug": "reopening_line",
+          "label": "On a break: hours line once the next open period has a date ({date} is the day)",
+          "type": "string"
+        },
+        {
+          "slug": "reopening_note",
+          "label": "On a break: banner sentence once the next open period has a date ({date} is the day)",
+          "type": "string"
         }
       ],
       "admin": {
@@ -653,7 +693,15 @@
           "town_line": "Milford, New Hampshire",
           "tagline": "A little taste of home.",
           "proper_names": "American\nSwiss\nOreo\nOreos\nGrahams\nKraut\nReese’s\nSnickers\nHeath\nChristmas\nEaster\nValentine’s\nPatrick’s\nDay",
-          "allergens": "Gluten\nNuts\nEggs\nSoy"
+          "allergens": "Gluten\nNuts\nEggs\nSoy",
+          "directions_button": "Get directions",
+          "email_button": "Email us",
+          "hiring_label": "Hiring now",
+          "closing_call": "Call for closing time",
+          "contact_heading": "Hours & contact",
+          "blog_empty": "Nothing here yet.",
+          "reopening_line": "Reopening {date}",
+          "reopening_note": "We reopen {date}."
         }
       }
     ],

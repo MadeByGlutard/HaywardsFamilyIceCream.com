@@ -348,6 +348,7 @@ export function toModifier(
   choose("allergens", flavor.allergens);
   choose("type", [flavor.type]);
   put("halfGallon", { boolean_value: flavor.halfGallon });
+
   const name = squareName(flavor);
   const data: NonNullable<CatalogObject["modifier_data"]> = { ...existing?.modifier_data, name };
   if (photo === null) delete data.image_id;

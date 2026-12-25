@@ -31,6 +31,7 @@ export const POST: APIRoute = async (context) => {
     const adapter = users(db);
     const token = text(body.token);
     await validateInvite(adapter, token);
+
     const user = await completeInvite(adapter, token, { name: text(body.name) || undefined });
     await setPassword(db, user.id, body.password as string);
     await startSession(context, db, user.id);

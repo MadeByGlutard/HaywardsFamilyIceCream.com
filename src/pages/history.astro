@@ -22,7 +22,7 @@ const photo = story.data.photo;
         {story.data.label}
       </p>
     )}
-    <h1 {...story.headlineEdit}>{story.headline.replace(/Elm Street/g, "Elm\u00a0Street")}</h1>
+    <h1 {...story.headlineEdit}>{story.headline}</h1>
     <p {...story.edit.excerpt}>{story.data.excerpt}</p>
   </section>
   {photo && (

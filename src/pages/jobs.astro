@@ -8,13 +8,15 @@ import { cacheContentPage } from "../lib/cache";
 
 cacheContentPage(Astro);
 
-const [page, { entries }, { data: place }] = await Promise.all([
+const [page, { entries }, location] = await Promise.all([
   getPage("jobs"),
   getEmDashCollection("jobs", { orderBy: { name: "asc" }, limit: 50 }),
   getLocation(),
 ]);
 
 if (!page) return Astro.rewrite("/404");
+
+const place = location.data;
 
 // Open positions first, then A to Z.
 const jobs = entries.toSorted((a, b) => Number(!!b.data.hiring) - Number(!!a.data.hiring));
@@ -42,7 +44,11 @@ const rules = blocks.slice(split);
     <section class="job-list wrap" aria-label="Positions">
       {jobs.map((job) => (
         <article>
-          {job.data.hiring && <p class="eyebrow job-hiring">Hiring now</p>}
+          {job.data.hiring && place.hiring_label && (
+            <p class="eyebrow job-hiring" {...location.edit.hiring_label}>
+              {place.hiring_label}
+            </p>
+          )}
           <h2 {...job.edit.name}>{job.data.name}</h2>
           <p {...job.edit.description}>{job.data.description}</p>
         </article>
@@ -60,12 +66,13 @@ const rules = blocks.slice(split);
         <a class="button" href={telephone(place.phone)}>
           <i class="ph ph-phone" aria-hidden="true"></i>Call {place.phone}
         </a>
-        {place.email && (
+        {place.email && place.email_button && (
           <a
             class="button button-line"
             href={`mailto:${place.email}?subject=${encodeURIComponent(page.data.title)}`}
           >
-            <i class="ph ph-envelope-simple" aria-hidden="true"></i>Email us
+            <i class="ph ph-envelope-simple" aria-hidden="true"></i>
+            {place.email_button}
           </a>
         )}
       </p>

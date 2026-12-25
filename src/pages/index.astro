@@ -13,7 +13,7 @@ import {
   pageSeo,
 } from "../lib/site";
 import { flavorGroups } from "../lib/catalog";
-import { getScheduleContext, dayName } from "../lib/schedule";
+import { getScheduleContext, withDay } from "../lib/schedule";
 import Photo from "../components/Photo.astro";
 import { withPlaceholders } from "../lib/text";
 import { cacheContentPage } from "../lib/cache";
@@ -47,7 +47,7 @@ const photos =
 // Before the lot opens (and the hero isn't already about it), say when the trees come.
 const treesLine =
   !closed && !schedule.treesOpen && schedule.treesNav && nextTrees?.start
-    ? trees?.data.before_season?.replace("{date}", dayName(nextTrees.start))
+    ? trees?.data.before_season && withDay(trees.data.before_season, nextTrees.start)
     : undefined;
 ---
 

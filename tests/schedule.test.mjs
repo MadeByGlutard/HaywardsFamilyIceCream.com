@@ -6,13 +6,11 @@ import {
   milfordDay,
   pickPeriod,
   scheduleOrder,
-  datesLabel,
   lastDay,
   accentOf,
   isClosed,
   isTrees,
   daysBetween,
-  publicTitle,
   reopeningText,
 } from "../src/lib/schedule-dates.ts";
 import { byName, sharedOptions } from "../src/lib/catalog-text.ts";
@@ -86,7 +84,6 @@ test("a period is complete: nothing else supplies its hours or headline", () => 
 
 test("schedule labels and accents", () => {
   const bySlug = Object.fromEntries(periods.map((s) => [s.slug, s]));
-  assert.equal(datesLabel(bySlug["trees-2026"]), "From Nov 27");
   assert.equal(accentOf(bySlug["trees-2026"].data), "green");
   assert.equal(accentOf(bySlug["winter-2026"].data), "red");
   assert.ok(isTrees(bySlug["trees-2026"].data) && isClosed(bySlug["thanksgiving-2026"].data));
@@ -135,7 +132,7 @@ test("seed content invents no closing times, prices or dates", () => {
 
 test("the forms stay short, with no prices", () => {
   // Store info, Pages and periods also hold the text and photos that used to be in the templates (Nov 2026).
-  const most = { schedule: 12, menu_wording: 4, store: 15, jobs: 3, site_pages: 17, posts: 5 };
+  const most = { schedule: 12, menu_wording: 4, store: 23, jobs: 3, site_pages: 17, posts: 5 };
 
   assert.deepEqual(
     seed.collections.map((c) => c.slug),
@@ -176,13 +173,15 @@ test("a break names its reopening day once the next open period has a date", () 
     start,
   });
 
+  const store = seed.content.store[0].data;
+  const wording = { line: store.reopening_line, banner: store.reopening_note };
   const breaks = periods.filter((p) => p.slug !== "ice-cream-2026");
 
   const says = (extra, period = winter, today = "2026-12-26") =>
-    reopeningText(period, [...breaks, ...extra], today);
+    reopeningText(period, [...breaks, ...extra], today, wording);
 
   assert.equal(
-    reopeningText(winter, periods, "2026-12-26").line,
+    reopeningText(winter, periods, "2026-12-26", wording).line,
     "Reopening Sunday, January 10th",
     "as seeded",
   );
@@ -235,11 +234,22 @@ test("a break names its reopening day once the next open period has a date", () 
     { line: "Reopening Sunday, January 10th", shortLine: "Reopening Sun, Jan 10th" },
     "no banner stays no banner",
   );
-});
 
-test("public names drop the admin year", () => {
-  assert.equal(publicTitle("Tree lot 2026"), "Tree lot");
-  assert.equal(publicTitle("Ice cream season"), "Ice cream season");
+  const reworded = { line: "Back {date}", banner: "See you {date}!" };
+  assert.deepEqual(
+    reopeningText(winter, periods, "2026-12-26", reworded),
+    {
+      line: "Back Sunday, January 10th",
+      shortLine: "Back Sun, Jan 10th",
+      banner: "We’re on winter break. See you Sunday, January 10th!",
+    },
+    "staff choose the words",
+  );
+  assert.deepEqual(
+    reopeningText(winter, periods, "2026-12-26", {}),
+    {},
+    "without wording, the text as written",
+  );
 });
 
 test("the navigation links to every page", () => {

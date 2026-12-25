@@ -85,15 +85,21 @@ export function dayName(day: string, width: "long" | "short" = "long") {
   return text + SUFFIX[ordinals.select(date.getUTCDate())];
 }
 
+/** Staff's wording with its "{date}" filled in. */
+export const withDay = (text: string, day: string, width?: "long" | "short") =>
+  text.replaceAll("{date}", dayName(day, width));
+
 /**
  * What a closed period says once a later, open one has a date: that day, in place of its hours
  * line and of any "we'll post our reopening day" in its banner. Text with a number in it already
- * gives a day or time (Thanksgiving's), so it stays as staff wrote it.
+ * gives a day or time (Thanksgiving's), so it stays as staff wrote it. `wording` is Store info's,
+ * with "{date}" for the day; without it, the period's own text stays.
  */
 export function reopeningText(
   period: PeriodEntry<any>,
   all: PeriodEntry<any>[],
   today: string,
+  wording: { line?: string; banner?: string },
 ): { line?: string; shortLine?: string; banner?: string } {
   const opens =
     isClosed(period.data) &&
@@ -108,22 +114,15 @@ export function reopeningText(
     .filter((part: string) => part.trim() && !/reopen/i.test(part));
 
   return {
-    ...(/\d/.test(line)
+    ...(!wording.line || /\d/.test(line)
       ? {}
-      : { line: `Reopening ${dayName(opens)}`, shortLine: `Reopening ${dayName(opens, "short")}` }),
-    ...(!banner.trim() || /\d/.test(banner)
+      : { line: withDay(wording.line, opens), shortLine: withDay(wording.line, opens, "short") }),
+    ...(!wording.banner || !banner.trim() || /\d/.test(banner)
       ? {}
-      : { banner: [...kept, `We reopen ${dayName(opens)}.`].join(" ") }),
+      : { banner: [...kept, withDay(wording.banner, opens)].join(" ") }),
   };
 }
 
 /** Whole days from one calendar day to another (negative if `to` is earlier). */
 export const daysBetween = (from: string, to: string) =>
   Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000);
-
-/** Public name of a period: "Tree lot 2026" in the admin reads "Tree lot" on the site. */
-export const publicTitle = (title: string) => title.replace(/\s+20\d\d$/, "");
-
-/** "From Nov 27". */
-export const datesLabel = (period: PeriodEntry<any>) =>
-  `From ${new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" }).format(new Date(`${period.start}T12:00:00Z`))}`;

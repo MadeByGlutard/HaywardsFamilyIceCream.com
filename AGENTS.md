@@ -7,7 +7,7 @@ Astro and EmDash on Cloudflare Workers, D1 and R2. This is the Milford stand at 
 - `npm run dev`: local server and simulated Cloudflare bindings.
 - `npm test`: the seed on EmDash's real tables, Square against a stand-in, schedule, cache, passwords.
 - `npm run typecheck`: Astro/TypeScript checks.
-- `npm run format` and `npm run lint`: oxfmt and oxlint. CI fails on unformatted code or any lint finding.
+- `npm run format` and `npm run lint`: oxfmt and oxlint. CI fails on unformatted code or any lint finding. `npx oxlint --fix` adds the blank lines lint asks for; add the ones it can't see yourself: after interfaces, after guard clauses, between groups of one-line consts.
 - `npm run build`: Cloudflare Worker production build.
 
 Read README.md first. EmDash's docs: https://docs.emdashcms.com/
@@ -20,9 +20,9 @@ Read README.md first. EmDash's docs: https://docs.emdashcms.com/
 - `src/lib/site.ts`: store info, pages and their bands. `src/lib/catalog.ts`: the menu and flavors as pages show them. `src/lib/schedule.ts`: which period is on.
 - `src/admin/`: Flavors, Tub counts and Square in the admin.
 - `src/layouts/Base.astro`: common masthead, menu, SEO hooks and footer.
-- `src/pages/`: server-rendered pages.
+- `src/pages/`: server-rendered pages. Words staff might change come from EmDash; plain interface labels (Menu, Close, Call) stay in the code.
 - `src/styles/theme.css`: responsive newspaper design.
-- `public/`: authentic logo, photos and favicons/manifest only (`brand/`, `images/`, `favicon.ico`, `apple-touch-icon.png`, `site.webmanifest`); a test rejects leftover static build output. See `docs/assets.md`.
+- `public/`: authentic logo, photos and favicons only (`brand/`, `images/`, `favicon.ico`, `apple-touch-icon.png`); a test rejects leftover static build output. See `docs/assets.md`.
 - `docs/history-research.md`: sources, contradictions and unresolved dates.
 
 All CMS pages remain server-rendered. Never infer gluten-free or other allergen safety from an empty allergen list. Do not invent prices, closing times or a founding year. Use high-contrast type, the red logo and existing Milford photos. Do not commit `.env`, local D1 state, credentials or node_modules. Preserve EmDash's Cloudflare worker and loader wiring. Run browser QA when changing layout or interactions.

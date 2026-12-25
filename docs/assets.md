@@ -18,7 +18,7 @@ The building source is 720 × 480. It works as a concept reference but is visibl
 
 ## Favicons and manifest
 
-`public/favicon.ico`, `public/apple-touch-icon.png`, `public/brand/icons/*` and `public/site.webmanifest` are generated from `docs/brand/icon.png` (64 × 92), padded to square on the paper colour. The 512 px sizes are upscaled and slightly soft; replace them if the owner supplies a vector or high-resolution cone mark. The old Gatsby build output (`*.LICENSE.txt`, webpack stats, `_redirects`, `icons/`) was removed; `tests/public.test.mjs` fails if `public/index.html` or `public/*.js` reappears.
+`public/favicon.ico`, `public/apple-touch-icon.png` and `public/brand/icons/*` are generated from `docs/brand/icon.png` (64 × 92), padded to square on the paper colour. The 512 px sizes are upscaled and slightly soft; replace them if the owner supplies a vector or high-resolution cone mark. The old Gatsby build output (`*.LICENSE.txt`, webpack stats, `_redirects`, `icons/`) was removed; `tests/public.test.mjs` fails if `public/index.html` or `public/*.js` reappears.
 
 ## Tree-lot photos
 

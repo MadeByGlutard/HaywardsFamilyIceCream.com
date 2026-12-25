@@ -332,6 +332,7 @@ export function TubCounts() {
     const repeat = repeatKey(shown);
     const key = repeat && `${r.id}:${repeat}`;
     const now = Date.now();
+
     let id: number;
     let group: Group;
 
@@ -421,6 +422,7 @@ export function TubCounts() {
 
   const where = (r: Row) => {
     const bits: string[] = [];
+
     if (twin(r)) bits.push(r.type);
     if (place !== "hard" && r.hard) bits.push(`Hardening ${r.hard}`);
     if (place !== "back" && r.back) bits.push(`Back ${r.back}`);
@@ -553,6 +555,7 @@ export function TubCounts() {
   const match = all.filter((r) => `${r.name} ${r.type}`.toLowerCase().includes(q));
   const here = match.filter((r) => has(r, place) || pinned.current.has(r.id));
   for (const r of here) pinned.current.add(r.id);
+
   const ready = place === "cab" ? match.filter((r) => !here.includes(r) && r.front) : [];
   const rest = match.filter((r) => !here.includes(r) && !ready.includes(r));
 
@@ -1061,6 +1064,7 @@ function BatchSheet({
   const [find, setFind] = React.useState("");
   const [pick, setPick] = React.useState<string | null>(null);
   const [count, setCount] = React.useState("1");
+
   const q = find.trim().toLowerCase();
   const picks = rows.filter((r) => `${r.name} ${r.type}`.toLowerCase().includes(q));
   const chosen = rows.find((r) => r.id === pick);

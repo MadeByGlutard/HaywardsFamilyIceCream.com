@@ -1,6 +1,7 @@
 import type { AstroGlobal } from "astro";
 import { getEmDashCollection } from "emdash";
 import type { Schedule } from "../../emdash-env";
+import { getLocation } from "./site";
 import type { SiteStatus } from "./status";
 import type { MenuPick } from "../square/menus.ts";
 import {
@@ -86,7 +87,11 @@ export function getScheduleContext(Astro: AstroGlobal): Promise<ScheduleContext>
 }
 
 async function build(Astro: AstroGlobal): Promise<ScheduleContext> {
-  const { entries, error } = await getEmDashCollection("schedule", { limit: 200 });
+  const [{ entries, error }, { data: place }] = await Promise.all([
+    getEmDashCollection("schedule", { limit: 200 }),
+    getLocation(),
+  ]);
+
   if (error) throw error;
 
   const toPeriod = (entry: (typeof entries)[number], start: string): PeriodEntry => ({
@@ -125,9 +130,14 @@ async function build(Astro: AstroGlobal): Promise<ScheduleContext> {
     throw new Error("Nothing is published in Schedule. Publish a period to bring the site back.");
 
   // On a break with a reopening day scheduled, both name it. Computed text isn't editable on the page.
-  const reopening = reopeningText(active, periods, today);
+  const reopening = reopeningText(active, periods, today, {
+    line: place.reopening_line,
+    banner: place.reopening_note,
+  });
+
   const line = reopening.line ?? active.data.status_text;
   const strip = reopening.banner ?? active.data.banner_text?.trim();
+
   const treesOpen = isTrees(active.data);
   const closed = isClosed(active.data);
   const nextTrees = periods.find((period) => isTrees(period.data) && period.start > today);

@@ -57,8 +57,10 @@ const linkSocial = (html: string) =>
   );
 
 const statusEdit = status.edit;
+
 const siteTitle = place.name;
 const fullTitle = `${title} | ${siteTitle} · ${[town, region].filter(Boolean).join(", ")}`;
+
 const path = Astro.url.pathname.replace(/\/$/, "") || "/";
 const canonical = new URL(path, Astro.site).href;
 
@@ -108,8 +110,10 @@ const navItems = (menu?.items ?? [])
 
 const visit = sitePages.find((entry) => entry.id === "visit");
 const topItems = navItems.filter((item) => item.top);
+
 const showStrip = !!status.strip;
 const stripHtml = linkSocial(withSentences(status.strip));
+
 const themeColor = schedule.accent === "green" ? "#2e5a3c" : "#a71d2a";
 ---
 
@@ -257,10 +261,16 @@ const themeColor = schedule.accent === "green" ? "#2e5a3c" : "#a71d2a";
           <br />
           {place.locality}
         </p>
-        <a href={place.directions}>Get directions</a>
+        {place.directions_button && (
+          <a href={place.directions} {...location.edit.directions_button}>
+            {place.directions_button}
+          </a>
+        )}
       </div>
       <div class="footer-col">
-        <h2>Hours &amp; contact</h2>
+        {place.contact_heading && (
+          <h2 {...location.edit.contact_heading}>{place.contact_heading}</h2>
+        )}
         <p set:html={withSentences(status.line)} />
         <a href={telephone(place.phone)}>{place.phone}</a>
         <p class="footer-links">

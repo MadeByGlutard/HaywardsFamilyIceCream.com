@@ -79,6 +79,14 @@ export interface Store {
   flavor_types?: string;
   proper_names?: string;
   allergens?: string;
+  directions_button?: string;
+  email_button?: string;
+  hiring_label?: string;
+  closing_call?: string;
+  contact_heading?: string;
+  blog_empty?: string;
+  reopening_line?: string;
+  reopening_note?: string;
   createdAt: Date;
   updatedAt: Date;
   publishedAt: Date | null;

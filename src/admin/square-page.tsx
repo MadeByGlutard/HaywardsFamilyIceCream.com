@@ -36,7 +36,9 @@ export function SquarePage() {
   const run = async (name: string, action: () => Promise<Said | void>) => {
     setBusy(name);
     setSaid({});
+
     const result = (await action().catch((error: Error) => ({ error: error.message }))) ?? {};
+
     setSaid(result);
     setBusy("");
 

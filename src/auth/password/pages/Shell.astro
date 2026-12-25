@@ -1,5 +1,9 @@
 ---
+import { getSiteSettings } from "emdash";
+
 const { title } = Astro.props;
+const { title: siteName = "" } = await getSiteSettings();
+
 Astro.response.headers.set("Cache-Control", "private, no-store");
 Astro.response.headers.set("Referrer-Policy", "no-referrer");
 Astro.response.headers.set("X-Frame-Options", "DENY");
@@ -11,7 +15,7 @@ Astro.response.headers.set("X-Frame-Options", "DENY");
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width" />
     <meta name="robots" content="noindex" />
-    <title>{title} | Hayward's Family Ice Cream</title>
+    <title>{[title, siteName].filter(Boolean).join(" | ")}</title>
     <style is:global>
       body {
         margin: 0;
@@ -102,7 +106,7 @@ Astro.response.headers.set("X-Frame-Options", "DENY");
   <body>
     <main>
       <div class="logo">
-        <img src="/brand/logo.png" alt="Hayward's Family Ice Cream" width="192" height="54" />
+        <img src="/brand/logo.png" alt={siteName} width="192" height="54" />
       </div>
       <h1>{title}</h1>
       <slot />

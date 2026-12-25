@@ -11,7 +11,7 @@ import {
   telephone,
   pageSeo,
 } from "../lib/site";
-import { getScheduleContext, dayName } from "../lib/schedule";
+import { getScheduleContext, withDay } from "../lib/schedule";
 import Photo from "../components/Photo.astro";
 import { sentence } from "../lib/status";
 import MenuGroups from "../components/MenuGroups.astro";
@@ -32,13 +32,15 @@ if (!page) return Astro.rewrite("/404");
 
 const groups = await menuGroups(page.data.square_part as PartPick | undefined, schedule.menu);
 
+const place = location.data;
 const title = page.headline;
-const opens = schedule.nextTrees?.start ? dayName(schedule.nextTrees.start) : undefined;
+const opens = schedule.nextTrees?.start;
 
 // The heading answers "are the trees in yet?"; the page's own title is the line above it.
 let answer: string | undefined;
 if (schedule.treesOpen) answer = page.data.in_season;
-else if (opens && schedule.treesNav) answer = page.data.before_season?.replace("{date}", opens);
+else if (opens && schedule.treesNav && page.data.before_season)
+  answer = withDay(page.data.before_season, opens);
 
 // Today's hours while open, the lot's own hours before it opens.
 const lot = schedule.treesOpen
@@ -93,10 +95,10 @@ const band = await endBand(schedule.treesOpen ? page : undefined);
         {!!page.data.content?.length && <PortableText value={page.data.content} />}
       </div>
     )}
-    {askClosing && (
+    {askClosing && place.closing_call && (
       <p class="trees-call">
-        <a class="text-link" href={telephone(location.data.phone)}>
-          Call for closing time
+        <a class="text-link" href={telephone(place.phone)} {...location.edit.closing_call}>
+          {place.closing_call}
         </a>
       </p>
     )}

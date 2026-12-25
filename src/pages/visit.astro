@@ -13,6 +13,7 @@ const place = location.data;
 const schedule = await getScheduleContext(Astro);
 const status = schedule.status;
 const statusEdit = status.edit;
+
 const description = `${status.line}. ${place.name}, ${place.address}, ${place.locality}. ${place.phone}.`;
 ---
 
@@ -35,10 +36,10 @@ const description = `${status.line}. ${place.name}, ${place.address}, ${place.lo
         </p>
       )}
       <h2 {...statusEdit} set:html={withSentences(status.line)} />
-      {schedule.treesOpen && /\bfrom \d/i.test(status.line) && (
+      {schedule.treesOpen && place.closing_call && /\bfrom \d/i.test(status.line) && (
         <p>
-          <a class="text-link" href={telephone(place.phone)}>
-            Call for closing time
+          <a class="text-link" href={telephone(place.phone)} {...location.edit.closing_call}>
+            {place.closing_call}
           </a>
         </p>
       )}
@@ -51,9 +52,11 @@ const description = `${status.line}. ${place.name}, ${place.address}, ${place.lo
       )}
       <h2 {...location.edit.address}>{place.address}</h2>
       <p {...location.edit.locality}>{place.locality}</p>
-      <a class="button" href={place.directions}>
-        Get directions <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
-      </a>
+      {place.directions_button && (
+        <a class="button" href={place.directions} {...location.edit.directions_button}>
+          {place.directions_button} <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
+        </a>
+      )}
     </section>
     <section class="visit-contact">
       {place.contact_label && (

@@ -22,7 +22,7 @@ site call a Square item something else.
 | `npm test`               | The seed on EmDash's real tables, Square against a stand-in, schedule, cache, passwords |
 | `npm run typecheck`      | `astro check`                                                                           |
 | `npm run format`         | Format everything with oxfmt, `.astro` files too (`format:check` only looks)            |
-| `npm run lint`           | oxlint: scripts, components and the code in `.astro` files, not their templates         |
+| `npm run lint`           | oxlint: scripts, components and the code in `.astro` files. `-- --fix` adds blank lines |
 | `npm run build`          | Production Worker build into `.cloudflare/output/`                                      |
 | `npm run preview`        | Serve the production build locally                                                      |
 | `npm run deploy`         | Build and deploy production with `cf deploy` (config in `cloudflare.config.ts`)         |
@@ -149,7 +149,7 @@ moves it along whenever someone opens the admin.
 | ------------ | -------------- | -------------------------------------------------------------------- |
 | Schedule     | `schedule`     | Periods: first day, hours, headline, banner, photos, which food menu |
 | Menu wording | `menu_wording` | The site's own name and sizes for a Square item (optional)           |
-| Store info   | `store`        | One entry: phone, email, address, notes, the order of flavor types   |
+| Store info   | `store`        | One entry: phone, email, address, notes, buttons, flavor types       |
 | Pages        | `site_pages`   | One per page; its slug is its address                                |
 | Jobs         | `jobs`         | Positions on Join our team                                           |
 | Blog         | `posts`        | Posts                                                                |
@@ -169,7 +169,8 @@ EmDash's own Menus hold the navigation (`primary`, which links to Pages: all of 
   and the home page headline. A period runs until the next one starts, so there is no end
   date: a winter break lasts until staff schedule what comes after. Once a later open period has a
   date, a closed one names that day in place of its hours line, and of any sentence about
-  reopening in its banner, unless staff wrote a day there themselves (`reopeningText`). `kind` sets the color,
+  reopening in its banner, unless staff wrote a day there themselves (`reopeningText`). The words
+  around the day are Store info's ("Reopening {date}", "We reopen {date}."). `kind` sets the color,
   photos, Trees & wreaths link and home page button. Summer hours (until 9pm) are their own
   period with no first day yet, so it isn't on the calendar: staff give it one, then add a period back to 8pm when summer hours end.
 - **Blog** (`posts`, `/blog` and `/blog/<slug>`): title, introduction, photo, text and sources (shown
@@ -215,7 +216,11 @@ Anything staff can manage in the admin lives there, not in this repository:
   Introduction (before the season) and Text after the season. A band that links to an
   unpublished page, and the Trees page outside the season, use the Hours & directions page's band.
 - **Site-wide notes** are in Store info: the allergy note on the menu pages (its opening question
-  is bold), the line for an empty flavor list, and the small headings on Hours & directions.
+  is bold), the line for an empty flavor list, the small headings on Hours & directions, the words on
+  "Get directions", "Email us" and "Call for closing time", "Hiring now", the footer's "Hours & contact",
+  an empty Blog's line, and what a break says about reopening. An empty one shows nothing.
+- **The site's name** is Settings, Site title: page titles, the logo, the sign-in pages and the web
+  manifest all read it. The error page (500) is static, so that it works without EmDash, and gives no name.
 - **Page not found** is a page in Pages (address `not-found`, hidden from search engines and left
   out of the menus). Unpublished, the 404 still shows a plain "Page not found".
 - **Small headings above a headline** (History, the Trees page between seasons) are each page's

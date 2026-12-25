@@ -3,13 +3,14 @@ import { getEmDashCollection } from "emdash";
 import Base from "../../layouts/Base.astro";
 import PostByline from "../../components/PostByline.astro";
 import { cacheContentPage } from "../../lib/cache";
-import { getPage, pageSeo, photoUrl } from "../../lib/site";
+import { getLocation, getPage, pageSeo, photoUrl } from "../../lib/site";
 
 cacheContentPage(Astro);
 
-const [page, { entries }] = await Promise.all([
+const [page, { entries }, location] = await Promise.all([
   getPage("blog"),
   getEmDashCollection("posts", { limit: 100 }),
+  getLocation(),
 ]);
 
 if (!page) return Astro.rewrite("/404");
@@ -28,7 +29,9 @@ const posts = entries.toSorted(
     {page.data.excerpt && <p {...page.edit.excerpt}>{page.data.excerpt}</p>}
   </section>
   <section class="post-list wrap">
-    {posts.length === 0 && <p>Nothing here yet.</p>}
+    {posts.length === 0 && location.data.blog_empty && (
+      <p {...location.edit.blog_empty}>{location.data.blog_empty}</p>
+    )}
     {posts.map((post) => (
       <article>
         <div>
