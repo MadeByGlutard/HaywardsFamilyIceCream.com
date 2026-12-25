@@ -22,7 +22,9 @@ Read README.md first. EmDash's docs: https://docs.emdashcms.com/
 - `src/layouts/Base.astro`: common masthead, menu, SEO hooks and footer.
 - `src/pages/`: server-rendered pages. Words staff might change come from EmDash; plain interface labels (Menu, Close, Call) stay in the code.
 - `src/styles/theme.css`: responsive newspaper design.
-- `public/`: authentic logo, photos and favicons only (`brand/`, `images/`, `favicon.ico`, `apple-touch-icon.png`); a test rejects leftover static build output. See `docs/assets.md`.
+- `seed/images/`: the starting photos, uploaded once at setup and never served from there.
+- `scripts/clone.mjs`: what a new preview copies from production. Private data stays out because only listed tables are copied. Add new kinds of content there, never accounts or secrets.
+- `public/`: authentic logo and favicons only (`brand/`, `favicon.ico`, `apple-touch-icon.png`); a test rejects leftover static build output. See `docs/assets.md`.
 - `docs/history-research.md`: sources, contradictions and unresolved dates.
 
 All CMS pages remain server-rendered. Never infer gluten-free or other allergen safety from an empty allergen list. Do not invent prices, closing times or a founding year. Use high-contrast type, the red logo and existing Milford photos. Do not commit `.env`, local D1 state, credentials or node_modules. Preserve EmDash's Cloudflare worker and loader wiring. Run browser QA when changing layout or interactions.

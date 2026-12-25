@@ -54,7 +54,13 @@ export const onRequest = defineMiddleware(async (context, next) => {
     return redirect(`/login?redirect=${encodeURIComponent(url.pathname + url.search)}`);
   }
 
-  const response = isSetup(request, url) ? await firstRun(url.origin, next) : await next();
+  const response = isSetup(request, url)
+    ? await firstRun(
+        url.origin,
+        next,
+        __ACCESS_SIGN_IN__ ? (context.locals as any).emdash?.db : undefined,
+      )
+    : await next();
 
   // Previews on the custom domain don't get workers.dev's automatic no-index header.
   if (__ACCESS_SIGN_IN__) response.headers.set("X-Robots-Tag", "noindex");

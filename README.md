@@ -26,6 +26,7 @@ site call a Square item something else.
 | `npm run build`          | Production Worker build into `.cloudflare/output/`                                      |
 | `npm run preview`        | Serve the production build locally                                                      |
 | `npm run deploy`         | Build and deploy production with `cf deploy` (config in `cloudflare.config.ts`)         |
+| `npm run photos`         | Upload the starting photos to production, once, before its setup (see Going live)       |
 | `npm run preview:deploy` | Deploy the current branch as a Worker Preview with its own D1/R2 (see Previews)         |
 | `npm run preview:delete` | Delete the current branch's preview and its D1/R2                                       |
 
@@ -46,7 +47,7 @@ Then open this URL once:
 
 http://localhost:4321/_emdash/api/setup/dev-bypass?redirect=/
 
-It applies `seed/seed.json`, adds the starting photos, creates a local `dev@emdash.local` admin and signs you in. The admin is at
+It applies `seed/seed.json`, adds the starting photos (`seed/images`), creates a local `dev@emdash.local` admin and signs you in. The admin is at
 http://localhost:4321/_emdash/admin. Later, to sign in again without re-seeding, use
 http://localhost:4321/_emdash/api/auth/dev-bypass?redirect=/_emdash/admin. Both URLs only
 exist in development. Deployed sites use email and password (see Sign-in).
@@ -92,11 +93,21 @@ finish setup before attaching it: until then, whoever opens the wizard first bec
 ## Previews
 
 Every branch other than `main` can have a Worker Preview with its own D1 database, R2 bucket
-and KV namespace (sign-in sessions), named `haywardsfamilyicecream-com-<branch>`:
+and KV namespace (sign-in sessions), named `haywardsfamilyicecream-com-<branch>`. A new one starts as a
+copy of production, so the two can be compared, and then keeps its own edits:
 
-- `npm run preview:deploy` creates them the first time, runs `cf previews deploy`, and has EmDash
-  set the new site up from `seed/seed.json`. Nothing is read from production. Later runs keep the
-  preview's content; `-- --reseed` throws it away and starts over.
+- `npm run preview:deploy` creates them the first time, copies production's content and photos in, and
+  runs `cf previews deploy`. Production is only read. Later runs keep the preview's content;
+  `-- --fresh` throws its content and photos away and copies production again. The log says what it did.
+- **Until production is set up** there is nothing to copy, so a preview starts from `seed/seed.json` and
+  `seed/images`. One that did keeps that content after launch, until `-- --fresh`.
+- **What stays behind:** staff accounts, passwords, invites, sessions and tokens, who wrote or moved what,
+  plugins' settings (the Square connection among them), the live site's address and the switch that lets a copy change
+  Square. The menu and flavors last read from Square and the tub counts come along. `scripts/clone.mjs` lists the
+  tables whose rows are copied; a new kind of content has to be added there, and anything not listed comes over empty.
+- **What a branch adds:** on every deploy, content types and fields that are in the branch's seed and
+  not in the preview are added, with the seed's values (`src/lib/new-fields.ts`). Nothing already there
+  changes, so a field a branch renames, removes or defines differently has to be changed in the preview's admin.
 - `npm run preview:delete` deletes the preview, its database, its bucket and its namespace.
 - Preview URLs are `https://<branch>.previews.haywardsfamilyicecream.com` and
   `https://<branch>-haywardsfamilyicecream-com.tuckerwhitehouse.workers.dev`, both behind the
@@ -116,7 +127,7 @@ and KV namespace (sign-in sessions), named `haywardsfamilyicecream-com-<branch>`
   branch, so cleanup starts once the workflow is on `main`). It needs the
   `CLOUDFLARE_API_TOKEN` secret and the `CLOUDFLARE_ACCOUNT_ID` variable.
 - Setup gets past Access with a service token (allowed by the previews' Access app, expires November 2027) in the `PREVIEW_ACCESS_CLIENT_ID` and `PREVIEW_ACCESS_CLIENT_SECRET` secrets.
-- A preview starts with no Square connection, and even once connected it can't change Square until
+- A preview has no Square connection until it's given one, and even then it can't change Square until
   an admin turns that on (see [Square](#square)).
 - Previews send no email: `cloudflareEmail` and the `EMAIL` binding are production only.
 - Previews don't inherit production's secrets. `EMDASH_ENCRYPTION_KEY` is set in the Worker's
@@ -228,8 +239,8 @@ Anything staff can manage in the admin lives there, not in this repository:
 - **Photos** are in the Media library and each page's Photo and Photos fields (Home's Photos, the
   Trees gallery, a menu page's photo, History's postcard and its caption). A schedule period's Home
   page photos replace the Home page's while it's on (the tree lot's also show while closed just
-  before it). Crops follow each photo's focal point. `public/images` and `seed/photos.json` are
-  only the starting set: setup copies them into the library once.
+  before it). Crops follow each photo's focal point. `seed/images` and `seed/photos.json` are
+  only the starting set: setup adds them to the library once, and they aren't part of the site itself.
 - **History's sources** are its Sources field.
 - **Search engines:** each page's title, description, share image and "hide from search engines"
   come from its SEO panel, then its own text. Pages without either use Settings: the site tagline
@@ -360,7 +371,8 @@ into the seed first, or is edited again after launch.
 
 1. **Pause Pages:** turn off automatic deployments on the Pages project, so pushing to `main`
    doesn't build this repository as Gatsby. The live site stays as it is. Then merge into `main`.
-2. **Deploy:** check the `EMDASH_ENCRYPTION_KEY` secret exists, then `npm run deploy` from `main` (it
+2. **Deploy:** check the `EMDASH_ENCRYPTION_KEY` secret exists, run `npm run photos` (setup needs the
+   starting photos in the bucket, and says so if they aren't), then `npm run deploy` from `main` (it
    refuses anything else). It uses a new, empty database (`haywards-website`); the port's database isn't
    touched. The domain isn't either.
 3. **Set up:** open the `workers.dev` address's `/admin` (behind Access) and go through EmDash's setup.
@@ -373,6 +385,7 @@ into the seed first, or is edited again after launch.
    custom domains, set `SERVE_LIVE_DOMAIN = true`, commit, push and `npm run deploy` in a terminal:
    `cf` asks before replacing Pages' DNS records.
 7. **Check:**
+   - A new branch's preview log says "Copied production".
    - `curl -s https://haywardsfamilyicecream.com/ | grep -i noindex` finds nothing.
    - `curl -sI https://haywardsfamilyicecream.com/` twice: `cf-cache-status: HIT` the second time.
    - `www` redirects to the main address: add a Cloudflare redirect rule, or sign-ins differ between the two.

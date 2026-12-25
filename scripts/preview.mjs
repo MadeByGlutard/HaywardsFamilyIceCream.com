@@ -1,13 +1,15 @@
 #!/usr/bin/env node
-// Per-branch previews, each with its own D1 database, R2 bucket and KV namespace (sign-in sessions),
-// started from seed/seed.json. Nothing is read from production.
+// Per-branch previews, each with its own D1 database, R2 bucket and KV namespace (sign-in sessions).
+// A new one starts as a copy of production's content and photos (scripts/clone.mjs says what stays
+// behind), or from the seed until production is set up. Production is only ever read.
 //
-//   node scripts/preview.mjs deploy [--branch <name>] [--reseed]
+//   node scripts/preview.mjs deploy [--branch <name>] [--fresh]
 //   node scripts/preview.mjs delete [--branch <name>]
 //
 // deploy: creates `haywardsfamilyicecream-com-<branch>` in D1, R2 and KV if missing, runs
-//         `cf previews deploy` with them bound (see cloudflare.config.ts), then EmDash's setup if
-//         the database is new. --reseed throws away the database and photos and starts over.
+//         `cf previews deploy` with them bound (see cloudflare.config.ts), then finishes the setup:
+//         the seed on an empty database, or the fields this branch adds to it. Later runs keep the
+//         preview's content; --fresh throws away its database and photos and copies again.
 // delete: deletes the Worker Preview, its database, bucket and namespace.
 //
 // Auth: CLOUDFLARE_API_TOKEN, with D1 Edit and Workers R2 Storage Edit as well as the
@@ -18,6 +20,8 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { PRODUCTION_D1, PRODUCTION_R2 } from "../cloudflare.config.ts";
+import { clone, isSetUp } from "./clone.mjs";
 
 const PREFIX = "haywardsfamilyicecream-com";
 const LOCATION = "enam";
@@ -36,7 +40,7 @@ const option = (name) => {
 };
 
 if (!["deploy", "delete"].includes(command)) {
-  console.error("Usage: node scripts/preview.mjs <deploy|delete> [--branch <name>] [--reseed]");
+  console.error("Usage: node scripts/preview.mjs <deploy|delete> [--branch <name>] [--fresh]");
   process.exit(2);
 }
 
@@ -131,12 +135,71 @@ async function deleteDatabase(databaseId) {
   await api(`/accounts/${account}/d1/database/${databaseId}`, { method: "DELETE" });
 }
 
+/** One SELECT at a time, as this is also how production is read. */
+const reader = (databaseId) => async (sql) => {
+  if (!/^SELECT [^;]*$/.test(sql)) throw new Error(`Not a single SELECT: ${sql}`);
+
+  const { result } = await api(`/accounts/${account}/d1/database/${databaseId}/query`, {
+    method: "POST",
+    body: { sql },
+  });
+
+  return result[0].results;
+};
+
+/** Runs a whole SQL file on a database. If any of it fails, D1 keeps none of it. */
+async function importSql(databaseId, sql) {
+  const path = `/accounts/${account}/d1/database/${databaseId}/import`;
+  const step = async (body) => (await api(path, { method: "POST", body })).result;
+  const etag = createHash("md5").update(sql).digest("hex");
+  const { upload_url, filename } = await step({ action: "init", etag });
+  const upload = await fetch(upload_url, { method: "PUT", body: sql });
+  if (!upload.ok) throw new Error(`Uploading the copy: ${upload.status}`);
+
+  let state = await step({ action: "ingest", etag, filename });
+
+  while (state.status !== "complete") {
+    if (state.status === "error" || state.success === false)
+      throw new Error(`Importing the copy: ${state.error}`);
+
+    await sleep(1000);
+    state = await step({ action: "poll", current_bookmark: state.at_bookmark });
+  }
+}
+
 // ---------------------------------------------------------------- R2
 
 const bucketPath = `/accounts/${account}/r2/buckets/${name}`;
 
-const objectPath = (key) =>
-  `${bucketPath}/objects/${key.split("/").map(encodeURIComponent).join("/")}`;
+const objectPath = (key, bucket = name) =>
+  `/accounts/${account}/r2/buckets/${bucket}/objects/${key.split("/").map(encodeURIComponent).join("/")}`;
+
+/** Files go as they are, not as JSON. Undefined if there is no such file. */
+async function file(path, init = {}) {
+  const response = await fetch(`${API}${path}`, {
+    ...init,
+    headers: { Authorization: `Bearer ${token}`, ...init.headers },
+  });
+
+  if (response.status === 404 && !init.method) return undefined;
+  if (!response.ok) throw new Error(`${init.method ?? "GET"} ${path}: ${response.status}`);
+
+  return response;
+}
+
+const putObject = (key, body, type) =>
+  file(objectPath(key), { method: "PUT", body, headers: { "Content-Type": type } });
+
+/** A few at a time: photos are large, and the API has a rate limit. */
+async function forEach(items, work) {
+  const left = [...items];
+
+  await Promise.all(
+    Array.from({ length: 5 }, async () => {
+      while (left.length) await work(left.shift());
+    }),
+  );
+}
 
 async function bucketExists() {
   return (await api(bucketPath, { allow404: true })) !== undefined;
@@ -180,8 +243,55 @@ async function findNamespace() {
 
 // ---------------------------------------------------------------- commands
 
+/** The workers.dev address, not the custom domain: see setUp. */
+async function previewUrl() {
+  const { result } = await api(`/accounts/${account}/workers/subdomain`);
+
+  return `https://${slug}-${PREFIX}.${result.subdomain}.workers.dev`;
+}
+
+/** Content and photos for a preview that has none: production's, or the seed's until that is set up. */
+async function start(database) {
+  const production = reader(PRODUCTION_D1.id);
+
+  if (!(await isSetUp(production))) {
+    log("Production isn't set up yet, so this preview starts from the seed");
+
+    const photos = JSON.parse(
+      readFileSync(new URL("../seed/photos.json", import.meta.url), "utf8"),
+    );
+
+    return forEach(photos, ({ filename, storage_key }) =>
+      putObject(
+        storage_key,
+        readFileSync(new URL(`../seed/images/${filename}`, import.meta.url)),
+        "image/jpeg",
+      ),
+    );
+  }
+
+  log("Copying production's content and photos");
+  const { sql, photos } = await clone(production, await previewUrl());
+
+  // Photos first: once its content is in, a preview counts as started.
+  await forEach(photos, async (key) => {
+    const photo = await file(objectPath(key, PRODUCTION_R2));
+    if (!photo) return log(`Production has no file for ${key}`);
+
+    await putObject(
+      key,
+      await photo.arrayBuffer(),
+      photo.headers.get("Content-Type") ?? "application/octet-stream",
+    );
+  });
+
+  await importSql(database.uuid, sql);
+  log(`Copied production, with ${photos.length} photos and files`);
+}
+
 // EmDash's own setup, which fills an empty database from seed/seed.json. It takes several requests
-// on D1: each answers whether there is more to do, and 409 once the site is set up.
+// on D1: each answers whether there is more to do, and 409 once the site is set up. The site then
+// adds the fields this branch's seed has and the preview's content lacks (src/lib/new-fields.ts).
 async function setUp() {
   const id = process.env.PREVIEW_ACCESS_CLIENT_ID;
   const secret = process.env.PREVIEW_ACCESS_CLIENT_SECRET;
@@ -190,8 +300,7 @@ async function setUp() {
 
   // The workers.dev address, not the custom domain: the zone's Bot Fight Mode answers requests
   // from CI servers with a 403 before Access sees them, and workers.dev isn't in the zone.
-  const { result } = await api(`/accounts/${account}/workers/subdomain`);
-  const url = `https://${slug}-${PREFIX}.${result.subdomain}.workers.dev/_emdash/api/setup`;
+  const url = `${await previewUrl()}/_emdash/api/setup`;
 
   const { title, tagline } = JSON.parse(
     readFileSync(new URL("../seed/seed.json", import.meta.url), "utf8"),
@@ -212,7 +321,11 @@ async function setUp() {
         signal: AbortSignal.timeout(120_000),
       });
 
-      if (response.status === 409) return log("The preview is set up");
+      if (response.status === 409) {
+        const added = response.headers.get("X-Added");
+
+        return log(`The preview is set up${added ? `. New from this branch: ${added}` : ""}`);
+      }
 
       const answer = await response.text();
 
@@ -249,9 +362,9 @@ function cf(cfArgs, { env = {}, fatal = true } = {}) {
 
 if (command === "deploy") {
   let database = await findDatabase();
-  const reseed = flag("reseed");
+  const fresh = flag("fresh");
 
-  if (database && reseed) {
+  if (database && fresh) {
     log(`Deleting ${name} (D1) to start over`);
     await deleteDatabase(database.uuid);
     database = undefined;
@@ -267,10 +380,12 @@ if (command === "deploy") {
       method: "POST",
       body: { name, locationHint: LOCATION },
     });
-  } else if (reseed) {
+  } else if (fresh) {
     log(`Emptying ${name} (R2)`);
     await emptyBucket();
   }
+
+  if (!(await isSetUp(reader(database.uuid)))) await start(database);
 
   let sessions = await findNamespace();
 

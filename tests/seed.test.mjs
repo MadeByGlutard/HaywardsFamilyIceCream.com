@@ -12,7 +12,7 @@ import { catalogOf, emdashDatabase, json } from "./fake-square.mjs";
 const seed = json("seed/seed.json");
 const photos = json("seed/photos.json");
 const square = json("seed/square.json");
-const image = (filename) => readFileSync(new URL(`../public/images/${filename}`, import.meta.url));
+const image = (filename) => readFileSync(new URL(`../seed/images/${filename}`, import.meta.url));
 
 let db;
 
@@ -22,12 +22,8 @@ before(async () => {
   globalThis.testEnv = {
     DB: db,
     MEDIA: {
-      put: async (key) => {
-        stored.push(key);
-      },
-    },
-    ASSETS: {
-      fetch: async ({ url }) => new Response(image(new URL(url).pathname.replace("/images/", ""))),
+      head: async (key) => (uploaded.has(key) ? {} : null),
+      put: async () => assert.fail("only `astro dev` adds the files itself"),
     },
   };
 
@@ -56,13 +52,26 @@ before(async () => {
     return new Response("{}");
   };
 
+  // Without the files, setup says so and changes nothing.
+  refused = await firstRun("https://x.test", () => assert.fail("set up without photos"));
+  mediaWhenRefused = db.rows("SELECT id FROM media");
+
+  for (const { storage_key } of photos) uploaded.add(storage_key);
   await firstRun("https://x.test", setUp);
 
   // Setup on D1 takes several requests, so doing it again must change nothing.
   await firstRun("https://x.test", setUp);
 });
 
-const stored = [];
+const uploaded = new Set();
+let refused;
+let mediaWhenRefused;
+
+test("setup waits for the starting photos", async () => {
+  assert.equal(refused.status, 503);
+  assert.match((await refused.json()).error.message, /sundae\.jpg.*npm run photos/);
+  assert.deepEqual(mediaWhenRefused, []);
+});
 
 test("EmDash accepts the seed", () => {
   const { valid, errors } = validateSeed(seed);
@@ -147,8 +156,6 @@ test("every photo the content uses is added, once, and is the file it says it is
     db.rows("SELECT id FROM media ORDER BY id").map(({ id }) => id),
     photos.map(({ id }) => id).toSorted(),
   );
-
-  assert.equal(stored.length, photos.length);
 
   for (const { filename, size, storage_key } of photos) {
     assert.equal(image(filename).length, size, filename);

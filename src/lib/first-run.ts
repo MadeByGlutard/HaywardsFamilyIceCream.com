@@ -7,11 +7,7 @@ import { env } from "cloudflare:workers";
 import photos from "../../seed/photos.json";
 import seo from "../../seed/seo.json";
 
-const { DB, MEDIA, ASSETS } = env as unknown as {
-  DB: D1Database;
-  MEDIA: R2Bucket;
-  ASSETS?: Fetcher;
-};
+const { DB, MEDIA } = env as unknown as { DB: D1Database; MEDIA: R2Bucket };
 
 /** EmDash's own setup requests: the wizard's, and the shortcut `astro dev` has. */
 export const isSetup = ({ method }: Request, { pathname }: URL) =>
@@ -25,24 +21,31 @@ const isComplete = async () =>
     ).first<string>("value")) ?? "",
   );
 
-/** The site's starting photos, from public/images into the Media library, under the IDs the seed uses. */
-async function addPhotos(origin: string) {
+/**
+ * The site's starting photos, added to the Media library under the IDs the seed uses. The files are in
+ * seed/images and never part of the site: scripts/photos.mjs or scripts/preview.mjs has put them in the
+ * bucket by now, and `astro dev` hands them over itself. Returns the names of any that aren't there.
+ */
+async function addPhotos(origin: string): Promise<string[]> {
   const { results } = await DB.prepare("SELECT id FROM media").all<{ id: string }>();
   const missing = photos.filter(({ id }) => !results.some((row) => row.id === id));
 
-  await Promise.all(
-    missing.map(async (photo) => {
-      const address = new URL(`/images/${photo.filename}`, origin);
+  const absent = await Promise.all(
+    missing.map(async ({ filename, storage_key }) => {
+      if (await MEDIA.head(storage_key)) return [];
+      if (!import.meta.env?.DEV) return [filename];
+      const file = await fetch(new URL(`/seed/images/${filename}`, origin));
+      if (!file.ok) return [filename];
 
-      // `astro dev` has no static files binding, so it asks its own server.
-      const file = await (ASSETS ? ASSETS.fetch(new Request(address)) : fetch(address));
-      if (!file.ok) throw new Error(`Couldn’t read ${address.pathname} (${file.status}).`);
-
-      await MEDIA.put(photo.storage_key, await file.arrayBuffer(), {
+      await MEDIA.put(storage_key, await file.arrayBuffer(), {
         httpMetadata: { contentType: "image/jpeg" },
       });
+
+      return [];
     }),
   );
+
+  if (absent.flat().length) return absent.flat();
 
   if (missing.length)
     await DB.batch(
@@ -63,10 +66,29 @@ async function addPhotos(origin: string) {
         ),
       ),
     );
+
+  return [];
 }
 
-export async function firstRun(origin: string, setUp: () => Promise<Response>): Promise<Response> {
-  if (!(await isComplete())) await addPhotos(origin);
+/** `kysely`, EmDash's database, only on previews: they also get what their branch added to the seed. */
+export async function firstRun(
+  origin: string,
+  setUp: () => Promise<Response>,
+  kysely?: any,
+): Promise<Response> {
+  const absent = (await isComplete()) ? [] : await addPhotos(origin);
+
+  if (absent.length)
+    return Response.json(
+      {
+        error: {
+          code: "PHOTOS_MISSING",
+          message: `The starting photos aren’t uploaded yet (${absent.join(", ")}). Run “npm run photos”, then try again.`,
+        },
+      },
+      { status: 503 },
+    );
+
   const response = await setUp();
 
   // 409 is "already set up": behind Access that can be true before these have run, so they get another go.
@@ -83,6 +105,12 @@ export async function firstRun(origin: string, setUp: () => Promise<Response>): 
         "DELETE FROM _emdash_taxonomy_defs WHERE id IN ('taxdef_category', 'taxdef_tag') AND name NOT IN (SELECT name FROM taxonomies)",
       ),
     ]);
+
+  if (kysely && response.status === 409) {
+    const { addNewFields } = await import("./new-fields.ts");
+    const added = await addNewFields(DB, kysely);
+    if (added.length) response.headers.set("X-Added", added.join(", "));
+  }
 
   return response;
 }

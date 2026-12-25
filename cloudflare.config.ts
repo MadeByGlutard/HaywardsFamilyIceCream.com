@@ -4,8 +4,11 @@ import { bindings, defineConfig, triggers } from "cf/config";
 // (see .env.example); in production it is uploaded with `cf deploy --secrets-file`.
 
 /** Empty until EmDash's setup fills it at launch. The port's own database, haywardsfamilyicecream-com, stays as it is. */
-const PRODUCTION_D1 = { name: "haywards-website", id: "629ca49b-6f5c-418b-91d1-fc6164d8ba79" };
-const PRODUCTION_R2 = "haywardsfamilyicecream-com";
+export const PRODUCTION_D1 = {
+  name: "haywards-website",
+  id: "629ca49b-6f5c-418b-91d1-fc6164d8ba79",
+};
+export const PRODUCTION_R2 = "haywardsfamilyicecream-com";
 
 /** haywardsfamilyicecream-com-session: who is signed in. */
 const PRODUCTION_KV = "1527cf00766d419599a8ef696b19dac9";

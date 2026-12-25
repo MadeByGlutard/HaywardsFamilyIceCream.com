@@ -1,5 +1,6 @@
 # Worker Previews for every branch except main, each with its own D1 database
-# and R2 bucket, started from seed/seed.json (scripts/preview.mjs).
+# and R2 bucket. A new one copies production's content and photos, which are only
+# read (scripts/preview.mjs).
 #
 # Needs, in the repository settings:
 #   secrets.CLOUDFLARE_API_TOKEN  user API token with Account Settings Read,

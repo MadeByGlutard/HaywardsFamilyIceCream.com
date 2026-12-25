@@ -9,12 +9,13 @@ import { Kysely } from "kysely";
 export const json = (path) =>
   JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), "utf8"));
 
-/** EmDash's own tables, made by its own migrations, with D1's way of asking. `kysely` is what EmDash asks with. */
-export async function emdashDatabase() {
+/** EmDash's own tables, made by its own migrations, with D1's way of asking. `kysely` is what EmDash asks with. `start` is SQL to begin from. */
+export async function emdashDatabase(start = "") {
   const file = join(mkdtempSync(join(tmpdir(), "haywards-")), "test.db");
+  const sqlite = new DatabaseSync(file);
+  if (start) sqlite.exec(`BEGIN; ${start} COMMIT;`);
   const kysely = new Kysely({ dialect: createDialect({ url: `file:${file}` }) });
   await runMigrations(kysely);
-  const sqlite = new DatabaseSync(file);
 
   const prepare = (sql, params = []) => ({
     bind: (...values) => prepare(sql, values),

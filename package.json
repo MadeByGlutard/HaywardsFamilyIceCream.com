@@ -20,6 +20,7 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "test": "node --test tests/*.test.mjs",
+    "photos": "node scripts/photos.mjs",
     "preview:deploy": "node scripts/preview.mjs deploy",
     "preview:delete": "node scripts/preview.mjs delete"
   },
