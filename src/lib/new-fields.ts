@@ -1,12 +1,23 @@
 /**
  * Previews only: a preview copies production, or keeps its own content from an earlier push, so it can
  * lack fields and content types its branch has just added to seed/seed.json. This adds them, with the
- * seed's values. What is there already stays as it is.
+ * seed's values. What is there already stays as it is. The same file in every site that has these
+ * previews (scripts/preview.mjs).
  */
 import { applySeed, type SeedFile } from "emdash/seed";
-import seedFile from "../../seed/seed.json";
 
-const seed = seedFile as unknown as SeedFile;
+/** The parts of D1 used here. */
+interface Statement {
+  bind(...values: unknown[]): Statement;
+  all<T>(): Promise<{ results: T[] }>;
+}
+
+interface Database {
+  prepare(sql: string): Statement;
+  batch(statements: Statement[]): Promise<unknown>;
+}
+
+type Kysely = Parameters<typeof applySeed>[0];
 type Row = { collection: string; field: string | null };
 
 /** How a column holds a value: lists and objects as JSON, yes and no as 1 and 0. */
@@ -16,8 +27,12 @@ const stored = (value: unknown) => {
   return typeof value === "object" && value !== null ? JSON.stringify(value) : value;
 };
 
+/** A photo's file isn't read again here: pick it in the admin. */
+const isPlain = (value: unknown) =>
+  value !== undefined && !JSON.stringify(value).includes('"$media"');
+
 /** Fills a field that was just made, in the entry and in the versions of it the editor opens. */
-function fill(db: D1Database, collection: string, slug: string, field: string, value: unknown) {
+function fill(db: Database, collection: string, slug: string, field: string, value: unknown) {
   const table = `ec_${collection}`;
 
   return [
@@ -31,8 +46,8 @@ function fill(db: D1Database, collection: string, slug: string, field: string, v
   ];
 }
 
-/** Answers what it added, such as `store.email_button`. `kysely` is EmDash's own handle on `db`. */
-export async function addNewFields(db: D1Database, kysely: Parameters<typeof applySeed>[0]) {
+/** Answers what it added, such as `store.phone`. `kysely` is EmDash's own handle on `db`. */
+export async function addNewFields(db: Database, kysely: Kysely, seed: SeedFile) {
   const { results } = await db
     .prepare(
       "SELECT c.slug AS collection, f.slug AS field FROM _emdash_collections c LEFT JOIN _emdash_fields f ON f.collection_id = c.id",
@@ -69,7 +84,7 @@ export async function addNewFields(db: D1Database, kysely: Parameters<typeof app
     const values = entries.flatMap(({ slug: entry, data }) =>
       fields
         // A link to another entry isn't kept in a column. Pick it in the admin.
-        .filter((field) => entry && field.type !== "reference" && data[field.slug] !== undefined)
+        .filter((field) => entry && field.type !== "reference" && isPlain(data[field.slug]))
         .flatMap((field) => fill(db, slug, entry as string, field.slug, data[field.slug])),
     );
 
@@ -78,4 +93,21 @@ export async function addNewFields(db: D1Database, kysely: Parameters<typeof app
   }
 
   return added;
+}
+
+/**
+ * For the site's middleware. scripts/preview.mjs asks for EmDash's setup after every deploy, and a copy that
+ * is already set up answers 409: the new fields are added then, and X-Added says which.
+ */
+export async function onPreviewSetup(request: Request, response: Response, kysely: Kysely) {
+  const { pathname } = new URL(request.url);
+  if (request.method !== "POST" || pathname !== "/_emdash/api/setup" || response.status !== 409)
+    return;
+
+  const { env } = await import("cloudflare:workers");
+  const { default: seed } = await import("../../seed/seed.json");
+  const { DB } = env as unknown as { DB: Database };
+  const added = await addNewFields(DB, kysely, seed as unknown as SeedFile);
+  // Always there, so the deploy knows this ran.
+  response.headers.set("X-Added", added.join(", ") || "nothing");
 }

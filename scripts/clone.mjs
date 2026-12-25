@@ -1,5 +1,6 @@
 // Production's content as SQL for a new preview's database. Reads only: `query` runs one SELECT on
 // production and answers its rows. Kept apart from preview.mjs so tests can run it on a local copy.
+// The same file in every site that has these previews: what differs between sites is in preview.config.mjs.
 
 // Every table is made, but only these keep their rows. It is a list of what to copy, not of what to
 // leave out, so anything private EmDash or a plugin starts to store stays behind until it's added
@@ -23,15 +24,31 @@ const CONTENT = new RegExp(
   ].join("|")})$`,
 );
 
-// These two hold both kinds. Settings: not the live address, encryption salts or plugins' secrets, the
-// Square connection among them. Plugins: what was last read from Square and the tub counts, not the
-// switch that lets a copy change Square, the log of who moved a tub, or passwords.
-const PARTLY = {
-  options: `(name LIKE 'site:%' AND name <> 'site:url') OR name IN ('emdash:setup_complete',
-    'emdash:seed_complete', 'emdash:site_title', 'emdash:site_tagline', 'byline_fields_version')`,
-  _plugin_storage: `plugin_id = 'haywards-admin' AND
-    (collection = 'tubs' OR (collection = 'square' AND id = 'snapshot'))`,
-};
+/** Settings hold both kinds. Not here: the live address, encryption salts and plugins' secrets. */
+const SETTINGS = `(name LIKE 'site:%' AND name <> 'site:url') OR name IN ('emdash:setup_complete',
+  'emdash:seed_complete', 'emdash:site_title', 'emdash:site_tagline', 'byline_fields_version')`;
+
+/**
+ * What a site asks to keep from its plugins' storage, which holds both kinds too, as a WHERE clause.
+ * Nothing by default. Sign-in plugins keep their password hashes there: never copied.
+ */
+function pluginRows(pluginData = {}) {
+  const kept = Object.entries(pluginData).flatMap(([plugin, collections]) => {
+    if (/^(auth:|password$)/i.test(plugin))
+      throw new Error(`${plugin} is a sign-in plugin's storage, which stays in production.`);
+
+    return Object.entries(collections).map(([collection, ids]) => {
+      const where = `plugin_id = ${literal(plugin)} AND collection = ${literal(collection)}`;
+      if (ids === true) return `(${where})`;
+      if (!Array.isArray(ids) || !ids.length)
+        throw new Error(`${plugin}.${collection}: say true for all of it, or list the IDs.`);
+
+      return `(${where} AND id IN (${ids.map(literal).join(", ")}))`;
+    });
+  });
+
+  return kept.join(" OR ") || "0";
+}
 
 const PAGE = 200;
 
@@ -76,7 +93,7 @@ function insert(table, columns, { rowid, ...row }) {
   ];
 }
 
-async function rowsOf(query, table) {
+async function rowsOf(query, table, where) {
   const columns = (await query(`SELECT name FROM pragma_table_info(${literal(table)})`)).map(
     (column) => column.name,
   );
@@ -102,7 +119,7 @@ async function rowsOf(query, table) {
   for (let last = 0, more = true; more;) {
     const rows = await query(
       `SELECT rowid AS rowid, ${values.join(", ")} FROM ${name(table)}
-      WHERE rowid > ${last} AND (${PARTLY[table] ?? "1"}) ORDER BY rowid LIMIT ${PAGE}`,
+      WHERE rowid > ${last} AND (${where}) ORDER BY rowid LIMIT ${PAGE}`,
     );
 
     statements.push(...rows.flatMap((row) => insert(table, columns, row)));
@@ -113,8 +130,13 @@ async function rowsOf(query, table) {
   return statements;
 }
 
-/** The SQL that makes an empty database a copy, for a site at `siteUrl`, and the photos it needs. */
-export async function clone(query, siteUrl) {
+/**
+ * The SQL that makes an empty database a copy, for a site at `siteUrl`, and the photos it needs.
+ * `pluginData` is what to keep from plugins' storage: `{ "my-plugin": { drafts: true, cache: ["latest"] } }`.
+ */
+export async function clone(query, siteUrl, { pluginData } = {}) {
+  const partly = { options: SETTINGS, _plugin_storage: pluginRows(pluginData) };
+
   const all = (
     await query("SELECT type, name, sql FROM sqlite_master WHERE sql IS NOT NULL")
   ).filter((object) => !/^(sqlite|_cf)_/.test(object.name));
@@ -126,8 +148,8 @@ export async function clone(query, siteUrl) {
   const rows = [];
 
   for (const { type, name: table } of objects)
-    if (type === "table" && (CONTENT.test(table) || PARTLY[table]))
-      rows.push(...(await rowsOf(query, table)));
+    if (type === "table" && (CONTENT.test(table) || partly[table]))
+      rows.push(...(await rowsOf(query, table, partly[table] ?? "1")));
 
   return {
     // Triggers last: they are for edits, and would run on every row copied.

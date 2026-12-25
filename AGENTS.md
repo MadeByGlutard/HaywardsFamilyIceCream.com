@@ -24,6 +24,7 @@ Read README.md first. EmDash's docs: https://docs.emdashcms.com/
 - `src/pages/`: server-rendered pages. Words staff might change come from EmDash; plain interface labels (Menu, Close, Call) stay in the code.
 - `src/styles/theme.css`: responsive newspaper design.
 - `seed/photos.json`: the starting photos. The files are only in production's bucket; never commit photos or delete them there. `npm run photos` downloads them for local work.
+- `scripts/preview.mjs`, `scripts/clone.mjs`, `src/lib/new-fields.ts`, `tests/clone.test.mjs`, `tests/database.mjs`, `.github/workflows/previews.yml`: the same files as in Pizza Academy and Magnusson Farm. Keep Hayward's own names out of them; those go in `preview.config.mjs`.
 - `scripts/clone.mjs`: what a new preview copies from production. Private data stays out because only listed tables are copied. Add new kinds of content there, never accounts or secrets.
 - `public/`: authentic logo and favicons only (`brand/`, `favicon.ico`, `apple-touch-icon.png`); a test rejects leftover static build output. See `docs/assets.md`.
 - `docs/history-research.md`: sources, contradictions and unresolved dates.

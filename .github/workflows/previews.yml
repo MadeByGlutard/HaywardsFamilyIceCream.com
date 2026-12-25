@@ -1,6 +1,8 @@
 # Worker Previews for every branch except main, each with its own D1 database
 # and R2 bucket. A new one copies production's content and photos, which are only
-# read (scripts/preview.mjs).
+# read (scripts/preview.mjs). The same file in every site that has these previews: what differs
+# between sites is in preview.config.mjs. Without a token, or before production is set up, it says so
+# and does nothing.
 #
 # Needs, in the repository settings:
 #   secrets.CLOUDFLARE_API_TOKEN  user API token with Account Settings Read,

@@ -22,16 +22,14 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const to = request.method === "GET" ? destination(url.pathname) : undefined;
   if (to) return redirect(to + url.search);
 
-  const response = isSetup(request, url)
-    ? await firstRun(
-        url.origin,
-        next,
-        __ACCESS_SIGN_IN__ ? (context.locals as any).emdash?.db : undefined,
-      )
-    : await next();
+  const response = isSetup(request, url) ? await firstRun(url.origin, next) : await next();
 
-  // Previews on the custom domain don't get workers.dev's automatic no-index header.
-  if (__ACCESS_SIGN_IN__) response.headers.set("X-Robots-Tag", "noindex");
+  if (__ACCESS_SIGN_IN__) {
+    const { onPreviewSetup } = await import("./lib/new-fields");
+    await onPreviewSetup(request, response, (context.locals as any).emdash?.db);
+    // Previews on the custom domain don't get workers.dev's automatic no-index header.
+    response.headers.set("X-Robots-Tag", "noindex");
+  }
 
   return request.method === "GET" ? withSharedAdmin(context, response) : response;
 });
