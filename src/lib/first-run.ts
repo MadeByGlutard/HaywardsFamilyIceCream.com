@@ -109,7 +109,8 @@ export async function firstRun(
   if (kysely && response.status === 409) {
     const { addNewFields } = await import("./new-fields.ts");
     const added = await addNewFields(DB, kysely);
-    if (added.length) response.headers.set("X-Added", added.join(", "));
+    // Always there, so scripts/preview.mjs knows this ran.
+    response.headers.set("X-Added", added.join(", ") || "nothing");
   }
 
   return response;

@@ -291,8 +291,9 @@ async function start(database) {
 
 // EmDash's own setup, which fills an empty database from seed/seed.json. It takes several requests
 // on D1: each answers whether there is more to do, and 409 once the site is set up. The site then
-// adds the fields this branch's seed has and the preview's content lacks (src/lib/new-fields.ts).
-async function setUp() {
+// adds the fields this branch's seed has and the preview's content lacks (src/lib/new-fields.ts), and
+// says so in X-Added.
+async function setUp(address) {
   const id = process.env.PREVIEW_ACCESS_CLIENT_ID;
   const secret = process.env.PREVIEW_ACCESS_CLIENT_SECRET;
   if (!id || !secret)
@@ -300,7 +301,7 @@ async function setUp() {
 
   // The workers.dev address, not the custom domain: the zone's Bot Fight Mode answers requests
   // from CI servers with a 403 before Access sees them, and workers.dev isn't in the zone.
-  const url = `${await previewUrl()}/_emdash/api/setup`;
+  const url = `${address}/_emdash/api/setup`;
 
   const { title, tagline } = JSON.parse(
     readFileSync(new URL("../seed/seed.json", import.meta.url), "utf8"),
@@ -323,8 +324,7 @@ async function setUp() {
 
       if (response.status === 409) {
         const added = response.headers.get("X-Added");
-
-        return log(`The preview is set up${added ? `. New from this branch: ${added}` : ""}`);
+        if (added) return log(`The preview is set up. New from this branch: ${added}`);
       }
 
       const answer = await response.text();
@@ -349,15 +349,20 @@ async function setUp() {
   throw new Error("The preview is deployed, but couldn't be set up.");
 }
 
+/** Runs `cf`, showing what it prints, and answers what it printed. */
 function cf(cfArgs, { env = {}, fatal = true } = {}) {
   const run = spawnSync("npx", ["cf", ...cfArgs], {
-    stdio: "inherit",
+    stdio: ["inherit", "pipe", "inherit"],
+    encoding: "utf8",
+    maxBuffer: 100_000_000,
     env: { ...process.env, ...env },
   });
 
+  process.stdout.write(run.stdout ?? "");
+
   if (run.status !== 0 && fatal) process.exit(run.status ?? 1);
 
-  return run.status === 0;
+  return run.stdout;
 }
 
 if (command === "deploy") {
@@ -385,7 +390,8 @@ if (command === "deploy") {
     await emptyBucket();
   }
 
-  if (!(await isSetUp(reader(database.uuid)))) await start(database);
+  const query = reader(database.uuid);
+  if (!(await isSetUp(query))) await start(database);
 
   let sessions = await findNamespace();
 
@@ -394,7 +400,7 @@ if (command === "deploy") {
     sessions = (await api(kvPath, { method: "POST", body: { title: kvTitle } })).result;
   }
 
-  cf(["previews", "deploy", "--preview-name", branch], {
+  const printed = cf(["previews", "deploy", "--preview-name", branch], {
     env: {
       PREVIEW_D1_NAME: name,
       PREVIEW_D1_ID: database.uuid,
@@ -403,7 +409,17 @@ if (command === "deploy") {
     },
   });
 
-  await setUp();
+  // Just after a deploy the preview's own address can still be answered by the version before, which may
+  // not know what this branch adds, so ask this deployment by its own. A site that isn't set up yet has no
+  // version before, and remembers the address it's set up at.
+  const deployment = printed.match(/https:\/\/[0-9a-f]{8}-[\w.-]+\.workers\.dev/)?.[0];
+
+  if (await isSetUp(query)) {
+    if (!deployment) throw new Error("cf didn't say what address the deployment has.");
+    await setUp(deployment);
+  } else {
+    await setUp(await previewUrl());
+  }
 } else {
   log(`Deleting the ${branch} preview`);
 
