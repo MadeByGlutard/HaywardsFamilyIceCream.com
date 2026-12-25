@@ -1,7 +1,7 @@
 import { bindings, defineConfig, triggers } from "cf/config";
 
-// EMDASH_ENCRYPTION_KEY is a Worker secret. Locally it lives in .env
-// (see .env.example); in production it is uploaded with `cf deploy --secrets-file`.
+// EMDASH_ENCRYPTION_KEY and EMDASH_ADMIN_LOGIN_CLASSIC_SECRET are Worker secrets. Locally they live
+// in .env (see .env.example); in production they are uploaded with `cf deploy --secrets-file`.
 
 /** The live site's content. Previews only read it. */
 export const PRODUCTION_D1 = {
@@ -38,7 +38,7 @@ function previewResources() {
   };
 }
 
-export default defineConfig(({ isPreview }) => {
+export default defineConfig(({ isPreview, mode }) => {
   const resources = isPreview
     ? previewResources()
     : { d1: PRODUCTION_D1, r2: PRODUCTION_R2, kv: PRODUCTION_KV };
@@ -83,6 +83,12 @@ export default defineConfig(({ isPreview }) => {
         ...(isPreview
           ? {}
           : {
+              // Mixed into every password hash. At least 32 characters; without it no password works.
+              EMDASH_ADMIN_LOGIN_CLASSIC_SECRET: bindings.secret(),
+              // Where links in email lead, and where EmDash's sign-in happens. `astro dev` keeps its own.
+              ...(mode === "production"
+                ? { EMDASH_SITE_URL: bindings.text(`https://${LIVE_DOMAIN.hostname}`) }
+                : {}),
               EMAIL: bindings.sendEmail({
                 allowedSenderAddresses: ["cms@mail.haywardsfamilyicecream.com"],
               }),

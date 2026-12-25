@@ -19,7 +19,7 @@ site call a Square item something else.
 | Command                  | What it does                                                                            |
 | ------------------------ | --------------------------------------------------------------------------------------- |
 | `npm run dev`            | Local server with simulated D1/R2 (workerd)                                             |
-| `npm test`               | The seed on EmDash's real tables, Square against a stand-in, schedule, cache, passwords |
+| `npm test`               | The seed on EmDash's real tables, Square against a stand-in, schedule, cache            |
 | `npm run typecheck`      | `astro check`                                                                           |
 | `npm run format`         | Format everything with oxfmt, `.astro` files too (`format:check` only looks)            |
 | `npm run lint`           | oxlint: scripts, components and the code in `.astro` files. `-- --fix` adds blank lines |
@@ -40,6 +40,7 @@ nvm install && nvm use            # reads .nvmrc (Node 24); or fnm use / volta
 npm ci                             # exact versions from package-lock.json
 cp .env.example .env
 npx emdash secrets generate --write .env --force   # fills EMDASH_ENCRYPTION_KEY
+# then set EMDASH_ADMIN_LOGIN_CLASSIC_SECRET in .env to the output of: openssl rand -base64 48
 npm run dev                        # http://localhost:4321
 ```
 
@@ -66,29 +67,33 @@ Everything runs locally:
 - `.env`, `.cloudflare/`, `.emdash/` and `seed/images/` are git-ignored.
 
 To try the production build locally: `npm run build`, then `npm run preview`.
-The setup URL is disabled in that mode, so seed with `npm run dev` first.
+The setup URL is disabled in that mode, so seed with `npm run dev` first. The admin's sign-in leads to the
+live site there, because a production build has the live address in it.
 
 ## Sign-in
 
-The admin is at `/admin`, which redirects to EmDash's fixed `/_emdash/admin`. Sign-in is at
-`/login`. The admin's name, logo and hidden menu items are set in `astro.config.mjs`.
+The admin is at `/admin`, which redirects to EmDash's fixed `/_emdash/admin`. `/login` leads to its
+sign-in page. The admin's name, logo and hidden menu items are set in `astro.config.mjs`.
 
-Staff sign in with an email and password. EmDash has no password login of its own, so
-`src/auth/password/` adds one as an EmDash auth provider, and `src/middleware.ts` sends
-EmDash's passkey-first login and invite screens to it:
+Staff sign in with an email and password, on EmDash's own sign-in page ("Sign in with email and
+password"; passkeys and an emailed sign-in link work too). EmDash has no password login of its own, so the
+[`emdash-admin-login-classic`](https://github.com/marks-zyz/emdash-admin-login-classic) package adds it:
 
-- **First admin:** in the setup wizard, choose "Email and password" on the last step.
+- **Forgotten password:** "Forgot my password" on the sign-in page emails a link, good once, for 30 minutes.
+- **Own password:** "My access" in the admin. Changing it doesn't sign out other devices; disabling the
+  person in Users does.
+- **Someone else's:** an admin can give a new temporary password in "Team access", or create an account with one.
 - **Invites only:** an admin invites people from the Users screen, and EmDash emails the invite
-  (see Email). There is no sign-up page.
-- **Forgotten password:** an admin makes a one-time link, good for 24 hours, at
-  `/_emdash/password/users`. Anyone signed in can change their own at `/_emdash/password/account`.
-- **Storage:** scrypt hashes (OWASP's 16 MiB setting) in EmDash's `_plugin_storage` table.
-  Reset tokens are stored hashed.
-- **Limits:** per 15 minutes, 10 sign-in attempts per email and 30 per IP address.
-- Changing or resetting a password signs out every other device: a session remembers which
-  password it signed in under (`src/auth/password/current.ts`), and `src/middleware.ts` ends
-  sessions from an older one. Only the newest reset link for a person works, and none works
-  once their password has changed since it was made.
+  (see Email). "Accept and use a password" is on the page it opens. There is no sign-up page.
+- **First admin of a new site:** create a passkey in the setup wizard, then add a password in "My access". The
+  wizard shows "Sign in with email and password" as well, but nobody has a password yet, so it can't be used there.
+- **The secret:** `EMDASH_ADMIN_LOGIN_CLASSIC_SECRET` (32 characters or more) goes into every password hash.
+  Without it nobody can sign in with a password, and changing it means everyone sets a new one.
+  Previews don't have the package or need the secret, as Access signs people in there.
+- **The live address:** `EMDASH_SITE_URL` in `cloudflare.config.ts`, in production builds only. Links in email
+  lead there, passkeys belong to it, and signing in from the `workers.dev` address continues on it.
+- The package's version is pinned. Read its changes before updating it, as it handles passwords, and check that it
+  accepts the EmDash version you're moving to.
 
 Cloudflare Access (Zero Trust team `misty-night-ed60`) separately guards the `workers.dev`
 address and previews, for developers only. The real domain has no Access in front of it.
