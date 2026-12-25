@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 // Per-branch previews, each with its own D1 database, R2 bucket and KV namespace (sign-in sessions).
 // A new one starts as a copy of production's content and photos (scripts/clone.mjs says what stays
-// behind), or from the seed until production is set up. Production is only ever read.
+// behind). Production is only ever read.
 //
 //   node scripts/preview.mjs deploy [--branch <name>] [--fresh]
 //   node scripts/preview.mjs delete [--branch <name>]
 //
 // deploy: creates `haywardsfamilyicecream-com-<branch>` in D1, R2 and KV if missing, runs
-//         `cf previews deploy` with them bound (see cloudflare.config.ts), then finishes the setup:
-//         the seed on an empty database, or the fields this branch adds to it. Later runs keep the
-//         preview's content; --fresh throws away its database and photos and copies again.
+//         `cf previews deploy` with them bound (see cloudflare.config.ts), then adds the fields this
+//         branch's seed has and the preview lacks. Later runs keep the preview's content; --fresh
+//         throws away its database and photos and copies again.
 // delete: deletes the Worker Preview, its database, bucket and namespace.
 //
 // Auth: CLOUDFLARE_API_TOKEN, with D1 Edit and Workers R2 Storage Edit as well as the
@@ -243,25 +243,19 @@ async function findNamespace() {
 
 // ---------------------------------------------------------------- commands
 
-/** The workers.dev address, not the custom domain: see setUp. */
+/** The preview's workers.dev address, which its copy of the content is told it has. */
 async function previewUrl() {
   const { result } = await api(`/accounts/${account}/workers/subdomain`);
 
   return `https://${slug}-${PREFIX}.${result.subdomain}.workers.dev`;
 }
 
-/** From production's bucket to the preview's. Answers how many weren't there. */
+/** From production's bucket to the preview's. */
 async function copyPhotos(keys) {
-  let absent = 0;
-
   await forEach(keys, async (key) => {
     const photo = await file(objectPath(key, PRODUCTION_R2));
 
-    if (!photo) {
-      absent++;
-
-      return log(`Production has no file for ${key}`);
-    }
+    if (!photo) return log(`Production has no file for ${key}`);
 
     await putObject(
       key,
@@ -269,28 +263,13 @@ async function copyPhotos(keys) {
       photo.headers.get("Content-Type") ?? "application/octet-stream",
     );
   });
-
-  return absent;
 }
 
-/** Content and photos for a preview that has none: production's, or the seed until that is set up. */
+/** Production's content and photos, for a preview that has none. */
 async function start(database) {
   const production = reader(PRODUCTION_D1.id);
-
-  if (!(await isSetUp(production))) {
-    log(
-      "Production isn't set up yet, so this preview starts from the seed, with production's photos",
-    );
-
-    const photos = JSON.parse(
-      readFileSync(new URL("../seed/photos.json", import.meta.url), "utf8"),
-    );
-
-    if (await copyPhotos(photos.map((photo) => photo.storage_key)))
-      throw new Error("Setup needs every starting photo (seed/photos.json).");
-
-    return;
-  }
+  if (!(await isSetUp(production)))
+    throw new Error("Production isn't set up, so there is nothing to copy.");
 
   log("Copying production's content and photos");
   const { sql, photos } = await clone(production, await previewUrl());
@@ -301,10 +280,9 @@ async function start(database) {
   log(`Copied production, with ${photos.length} photos and files`);
 }
 
-// EmDash's own setup, which fills an empty database from seed/seed.json. It takes several requests
-// on D1: each answers whether there is more to do, and 409 once the site is set up. The site then
-// adds the fields this branch's seed has and the preview's content lacks (src/lib/new-fields.ts), and
-// says so in X-Added.
+// EmDash's own setup answers 409, as a copy of production is already set up. The site then adds the
+// fields this branch's seed has and the preview's content lacks (src/lib/new-fields.ts), and says so
+// in X-Added.
 async function setUp(address) {
   const id = process.env.PREVIEW_ACCESS_CLIENT_ID;
   const secret = process.env.PREVIEW_ACCESS_CLIENT_SECRET;
@@ -319,7 +297,7 @@ async function setUp(address) {
     readFileSync(new URL("../seed/seed.json", import.meta.url), "utf8"),
   ).settings;
 
-  for (let request = 1, failures = 0; request <= 60 && failures < 10; request++) {
+  for (let attempt = 1; attempt <= 10; attempt++) {
     try {
       const response = await fetch(url, {
         method: "POST",
@@ -341,20 +319,12 @@ async function setUp(address) {
 
       const answer = await response.text();
 
-      if (response.ok) {
-        if (JSON.parse(answer).data.seedComplete)
-          return log(`Set up from seed/seed.json in ${request} requests`);
-
-        continue;
-      }
-
       log(`Setup answered ${response.status}: ${answer.slice(0, 300)}`);
     } catch (error) {
       log(`Setup: ${error.message}`);
     }
 
     // Right after a deploy the address may not answer yet.
-    failures++;
     await sleep(10_000);
   }
 
@@ -402,8 +372,7 @@ if (command === "deploy") {
     await emptyBucket();
   }
 
-  const query = reader(database.uuid);
-  if (!(await isSetUp(query))) await start(database);
+  if (!(await isSetUp(reader(database.uuid)))) await start(database);
 
   let sessions = await findNamespace();
 
@@ -422,16 +391,11 @@ if (command === "deploy") {
   });
 
   // Just after a deploy the preview's own address can still be answered by the version before, which may
-  // not know what this branch adds, so ask this deployment by its own. A site that isn't set up yet has no
-  // version before, and remembers the address it's set up at.
+  // not know what this branch adds, so ask this deployment by its own.
   const deployment = printed.match(/https:\/\/[0-9a-f]{8}-[\w.-]+\.workers\.dev/)?.[0];
 
-  if (await isSetUp(query)) {
-    if (!deployment) throw new Error("cf didn't say what address the deployment has.");
-    await setUp(deployment);
-  } else {
-    await setUp(await previewUrl());
-  }
+  if (!deployment) throw new Error("cf didn't say what address the deployment has.");
+  await setUp(deployment);
 } else {
   log(`Deleting the ${branch} preview`);
 
