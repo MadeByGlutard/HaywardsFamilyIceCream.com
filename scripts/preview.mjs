@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // Per-branch previews, each with its own D1 database, R2 bucket and KV namespace (sign-in sessions).
 // A new one starts as a copy of production's content and photos (scripts/clone.mjs says what stays
-// behind). Production is only ever read.
+// behind). Production is only ever read. The same file in every site that has these previews: what
+// differs between sites is in preview.config.mjs.
 //
 //   node scripts/preview.mjs deploy [--branch <name>] [--fresh]
 //   node scripts/preview.mjs delete [--branch <name>]
 //
-// deploy: creates `haywardsfamilyicecream-com-<branch>` in D1, R2 and KV if missing, runs
+// deploy: creates `<worker>-<branch>` in D1, R2 and KV if missing, runs
 //         `cf previews deploy` with them bound (see cloudflare.config.ts), then adds the fields this
 //         branch's seed has and the preview lacks. Later runs keep the preview's content; --fresh
 //         throws away its database and photos and copies again.
@@ -16,14 +17,17 @@
 // Workers permissions. Account: CLOUDFLARE_ACCOUNT_ID, otherwise the only account the
 // token can see. Setup gets past Cloudflare Access with a service token:
 // PREVIEW_ACCESS_CLIENT_ID and PREVIEW_ACCESS_CLIENT_SECRET.
+//
+// Without a token, or before production is set up, it says so and does nothing, so that the
+// workflow passes on a site that hasn't launched.
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { PRODUCTION_D1, PRODUCTION_R2 } from "../cloudflare.config.ts";
+import site from "../preview.config.mjs";
 import { clone, isSetUp } from "./clone.mjs";
 
-const PREFIX = "haywardsfamilyicecream-com";
+const PREFIX = site.worker;
 const LOCATION = "enam";
 const API = "https://api.cloudflare.com/client/v4";
 
@@ -76,8 +80,14 @@ const name = `${PREFIX}-${slug === branch ? slug : `${slug.slice(0, 63 - PREFIX.
 
 // ---------------------------------------------------------------- Cloudflare API
 
+/** Not an error: GitHub shows it as a note on the run. */
+function skip(why) {
+  console.log(`::notice title=No preview::${why}`);
+  process.exit(0);
+}
+
 const token = process.env.CLOUDFLARE_API_TOKEN;
-if (!token) throw new Error("Set CLOUDFLARE_API_TOKEN.");
+if (!token) skip("CLOUDFLARE_API_TOKEN isn't set.");
 
 async function api(path, { method = "GET", body, allow404 = false } = {}) {
   const response = await fetch(`${API}${path}`, {
@@ -116,10 +126,12 @@ const log = (message) => console.log(`[preview] ${message}`);
 
 // ---------------------------------------------------------------- D1
 
-async function findDatabase() {
-  const { result } = await api(`/accounts/${account}/d1/database?name=${encodeURIComponent(name)}`);
+async function findDatabase(wanted = name) {
+  const { result } = await api(
+    `/accounts/${account}/d1/database?name=${encodeURIComponent(wanted)}`,
+  );
 
-  return result.find((db) => db.name === name);
+  return result.find((db) => db.name === wanted);
 }
 
 async function createDatabase() {
@@ -253,7 +265,7 @@ async function previewUrl() {
 /** From production's bucket to the preview's. */
 async function copyPhotos(keys) {
   await forEach(keys, async (key) => {
-    const photo = await file(objectPath(key, PRODUCTION_R2));
+    const photo = await file(objectPath(key, site.bucket));
 
     if (!photo) return log(`Production has no file for ${key}`);
 
@@ -265,14 +277,20 @@ async function copyPhotos(keys) {
   });
 }
 
-/** Production's content and photos, for a preview that has none. */
-async function start(database) {
-  const production = reader(PRODUCTION_D1.id);
-  if (!(await isSetUp(production)))
-    throw new Error("Production isn't set up, so there is nothing to copy.");
+/** Reads production's database, once there is one with a site in it. */
+async function findProduction() {
+  const database = await findDatabase(site.database);
+  const production = database && reader(database.uuid);
+  if (!production || !(await isSetUp(production)))
+    skip("Production isn't set up yet, so there is nothing to copy.");
 
+  return production;
+}
+
+/** Production's content and photos, for a preview that has none. */
+async function start(database, production) {
   log("Copying production's content and photos");
-  const { sql, photos } = await clone(production, await previewUrl());
+  const { sql, photos } = await clone(production, await previewUrl(), site);
 
   // Photos first: once its content is in, a preview counts as started.
   await copyPhotos(photos);
@@ -350,6 +368,8 @@ function cf(cfArgs, { env = {}, fatal = true } = {}) {
 if (command === "deploy") {
   let database = await findDatabase();
   const fresh = flag("fresh");
+  const started = !fresh && !!database && (await isSetUp(reader(database.uuid)));
+  const production = started ? undefined : await findProduction();
 
   if (database && fresh) {
     log(`Deleting ${name} (D1) to start over`);
@@ -372,7 +392,7 @@ if (command === "deploy") {
     await emptyBucket();
   }
 
-  if (!(await isSetUp(reader(database.uuid)))) await start(database);
+  if (production) await start(database, production);
 
   let sessions = await findNamespace();
 

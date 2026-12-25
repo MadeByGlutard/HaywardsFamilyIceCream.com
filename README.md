@@ -112,8 +112,9 @@ copy of production, so the two can be compared, and then keeps its own edits:
   `-- --fresh` throws its content and photos away and copies production again. The log says what it did.
 - **What stays behind:** staff accounts, passwords, invites, sessions and tokens, who wrote or moved what,
   plugins' settings (the Square connection among them), the live site's address and the switch that lets a copy change
-  Square. The menu and flavors last read from Square and the tub counts come along. `scripts/clone.mjs` lists the
-  tables whose rows are copied; a new kind of content has to be added there, and anything not listed comes over empty.
+  Square. The menu and flavors last read from Square and the tub counts come along, because `preview.config.mjs` asks
+  for them. `scripts/clone.mjs` lists the tables whose rows are copied; a new kind of content has to be added there, and
+  anything not listed comes over empty.
 - **What a branch adds:** on every deploy, content types and fields that are in the branch's seed and
   not in the preview are added, with the seed's values (`src/lib/new-fields.ts`). Nothing already there
   changes, so a field a branch renames, removes or defines differently has to be changed in the preview's admin.
@@ -145,6 +146,27 @@ copy of production, so the two can be compared, and then keeps its own edits:
   and every new preview starts with it. It should be a key of its own (`npx emdash secrets generate`),
   not production's. The Square connection is encrypted with it, so changing a key means connecting
   Square again there.
+
+### The same previews on the other EmDash sites
+
+Pizza Academy and Magnusson Farm get copies of these files, unchanged. Change them here first, then copy them over:
+
+- `scripts/preview.mjs`, `scripts/clone.mjs` and `src/lib/new-fields.ts`
+- `tests/clone.test.mjs` and `tests/database.mjs`
+- `.github/workflows/previews.yml`
+
+Each site has the rest itself:
+
+- **`preview.config.mjs`:** the Worker, production's database and bucket, and what to copy from plugins' storage. A
+  site without plugins of its own leaves `pluginData` out, and nothing in that storage is copied.
+- **`package.json`:** the `preview:deploy` and `preview:delete` scripts.
+- **`cloudflare.config.ts`:** preview builds use `PREVIEW_D1_NAME`, `PREVIEW_D1_ID`, `PREVIEW_R2_BUCKET` and
+  `PREVIEW_KV_ID`, as `previewResources` does here.
+- **The middleware:** on previews, pass the answer to `onPreviewSetup`, as `src/middleware.ts` does. Without it the
+  preview is made, but the workflow fails waiting for it.
+- **Cloudflare Access** in front of the previews, signing people in (`accessSignIn` in `astro.config.mjs`).
+
+Until a site has a token, and production is set up, the workflow says there is nothing to copy and passes.
 
 ## Email
 

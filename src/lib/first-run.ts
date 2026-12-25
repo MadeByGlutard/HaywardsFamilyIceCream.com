@@ -78,12 +78,7 @@ async function addPhotos(origin: string): Promise<string[]> {
   return [];
 }
 
-/** `kysely`, EmDash's database, only on previews: they also get what their branch added to the seed. */
-export async function firstRun(
-  origin: string,
-  setUp: () => Promise<Response>,
-  kysely?: any,
-): Promise<Response> {
+export async function firstRun(origin: string, setUp: () => Promise<Response>): Promise<Response> {
   const absent = import.meta.env?.DEV || !(await isComplete()) ? await addPhotos(origin) : [];
 
   if (absent.length)
@@ -113,13 +108,6 @@ export async function firstRun(
         "DELETE FROM _emdash_taxonomy_defs WHERE id IN ('taxdef_category', 'taxdef_tag') AND name NOT IN (SELECT name FROM taxonomies)",
       ),
     ]);
-
-  if (kysely && response.status === 409) {
-    const { addNewFields } = await import("./new-fields.ts");
-    const added = await addNewFields(DB, kysely);
-    // Always there, so scripts/preview.mjs knows this ran.
-    response.headers.set("X-Added", added.join(", ") || "nothing");
-  }
 
   return response;
 }
