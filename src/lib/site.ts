@@ -6,6 +6,7 @@ export const isExternal = (url: string) => /^https?:/.test(url);
 const profile = (site: string, value: string | undefined) => {
   const name = value?.trim().replace(/^@/, "");
   if (!name) return undefined;
+
   return isExternal(name) ? name : `${site}/${name}`;
 };
 
@@ -15,11 +16,14 @@ export async function getLocation() {
     getEmDashEntry("store", "milford"),
     getSiteSettings(),
   ]);
+
   if (!entry)
     throw new Error("Store info is missing. Complete EmDash setup with the bundled seed.");
+
   const { address, locality, map_name } = entry.data;
   const name = settings.title ?? "";
   const onMaps = encodeURIComponent([map_name || name, address, locality].join(", "));
+
   return {
     edit: entry.edit,
     data: {
@@ -38,7 +42,9 @@ export async function getLocation() {
 export async function getPage(slug: string) {
   const { entry } = await getEmDashEntry("site_pages", slug, { references: { band_page: true } });
   if (!entry) return undefined;
+
   const { title, headline } = entry.data;
+
   return {
     ...entry,
     headline: headline || title,
@@ -52,11 +58,14 @@ export async function getMenuPages() {
     getEmDashCollection("site_pages", { limit: 100 }),
     getMenu("primary"),
   ]);
+
   const order = (navigation?.items ?? []).map((item) => item.url);
+
   return entries
     .filter((entry) => entry.data.square_part && entry.id !== "trees")
     .toSorted((a, b) => order.indexOf(`/${a.id}`) - order.indexOf(`/${b.id}`));
 }
+
 export type SitePage = NonNullable<Awaited<ReturnType<typeof getPage>>>;
 export const telephone = (value: string) => `tel:+1${value.replace(/\D/g, "")}`;
 
@@ -67,13 +76,18 @@ export const telephone = (value: string) => `tel:+1${value.replace(/\D/g, "")}`;
 export async function endBand(page?: SitePage) {
   const link = (from?: SitePage) => {
     const [target] = from?.references?.band_page?.entries ?? [];
+
     // Hours & directions' own band leads there unless it's pointed elsewhere: a seed can't link a page to itself.
     if (!target) return from?.id === "visit" ? "/visit" : undefined;
+
     return target.id === "home" ? "/" : `/${target.id}`;
   };
+
   const usable = (from?: SitePage) =>
     !!(from?.data.band_headline && from.data.band_button && link(from));
+
   const chosen = usable(page) ? page : [await getPage("visit")].find(usable);
+
   return (
     chosen && {
       headline: chosen.data.band_headline!,
@@ -93,6 +107,7 @@ export function pageSeo(
   fallback: { description?: string | null; image?: string } = {},
 ) {
   const meta = getSeoMeta(entry, { defaultDescription: fallback.description ?? undefined });
+
   return {
     title: meta.title,
     description: meta.description ?? undefined,

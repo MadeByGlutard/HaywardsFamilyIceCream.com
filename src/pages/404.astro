@@ -1,6 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import { getPage } from "../lib/site";
+
 // The Page not found page in Pages. Unpublished, it still answers with a plain heading.
 const page = await getPage("not-found");
 ---

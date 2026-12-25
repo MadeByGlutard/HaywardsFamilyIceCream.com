@@ -14,6 +14,7 @@
  */
 /** The pages' cache tag for anything from Square. */
 export const SQUARE_TAG = "square";
+
 const TIME_ZONE = "America/New_York";
 
 /** Fallback when no cache provider is active: edge 5 min, browser 1 min. */
@@ -37,21 +38,25 @@ function wallClock(instant: number, timeZone: string) {
       .formatToParts(new Date(instant))
       .map((p) => [p.type, Number(p.value)]),
   );
+
   return parts as Record<"year" | "month" | "day" | "hour" | "minute" | "second", number>;
 }
 
 /** Whole seconds from `now` until the next 00:00 in `timeZone` (DST-safe), at least 1. */
 export function secondsUntilMidnight(now: Date = new Date(), timeZone = TIME_ZONE): number {
   const t = wallClock(now.getTime(), timeZone);
+
   // Tomorrow's date at 00:00, first as if it were UTC, then corrected by the
   // zone's UTC offset at that moment (tried at both candidate offsets).
   const tomorrowUtc = Date.UTC(t.year, t.month - 1, t.day + 1);
   let midnight = tomorrowUtc;
+
   for (let i = 0; i < 2; i++) {
     const w = wallClock(midnight, timeZone);
     const asUtc = Date.UTC(w.year, w.month - 1, w.day, w.hour, w.minute, w.second);
     midnight += tomorrowUtc - asUtc;
   }
+
   return Math.max(1, Math.ceil((midnight - now.getTime()) / 1000));
 }
 
@@ -90,8 +95,10 @@ export function cachePage(
 ): void {
   if (!cache?.enabled) {
     headers.set("Cache-Control", FALLBACK_CACHE_CONTROL);
+
     return;
   }
+
   for (const hint of hints) cache.set(hint);
   cache.set({ maxAge });
   headers.set("Cache-Control", BROWSER_CACHE_CONTROL);
@@ -110,7 +117,9 @@ interface PageContext {
 export function cacheContentPage({ cache, response, url }: PageContext): void {
   if (url.searchParams.has("period") || url.searchParams.has("today")) {
     response.headers.set("Cache-Control", "private, no-store");
+
     return;
   }
+
   cachePage(cache, response.headers, [{ tags: CONTENT_TAGS }], secondsUntilMidnight());
 }

@@ -29,17 +29,21 @@ const isComplete = async () =>
 async function addPhotos(origin: string) {
   const { results } = await DB.prepare("SELECT id FROM media").all<{ id: string }>();
   const missing = photos.filter(({ id }) => !results.some((row) => row.id === id));
+
   await Promise.all(
     missing.map(async (photo) => {
       const address = new URL(`/images/${photo.filename}`, origin);
+
       // `astro dev` has no static files binding, so it asks its own server.
       const file = await (ASSETS ? ASSETS.fetch(new Request(address)) : fetch(address));
       if (!file.ok) throw new Error(`Couldn’t read ${address.pathname} (${file.status}).`);
+
       await MEDIA.put(photo.storage_key, await file.arrayBuffer(), {
         httpMetadata: { contentType: "image/jpeg" },
       });
     }),
   );
+
   if (missing.length)
     await DB.batch(
       missing.map((p) =>
@@ -64,6 +68,7 @@ async function addPhotos(origin: string) {
 export async function firstRun(origin: string, setUp: () => Promise<Response>): Promise<Response> {
   if (!(await isComplete())) await addPhotos(origin);
   const response = await setUp();
+
   // 409 is "already set up": behind Access that can be true before these have run, so they get another go.
   if (response.status < 400 || response.status === 409)
     await DB.batch([
@@ -78,5 +83,6 @@ export async function firstRun(origin: string, setUp: () => Promise<Response>): 
         "DELETE FROM _emdash_taxonomy_defs WHERE id IN ('taxdef_category', 'taxdef_tag') AND name NOT IN (SELECT name FROM taxonomies)",
       ),
     ]);
+
   return response;
 }

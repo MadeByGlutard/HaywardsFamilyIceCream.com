@@ -13,6 +13,7 @@ test("public/index.html does not exist", () => {
 
 test("no JavaScript files at the top level of public/", () => {
   const files = existsSync(publicDir) ? readdirSync(publicDir) : [];
+
   assert.deepEqual(
     files.filter((name) => /\.(m|c)?js$/i.test(name)),
     [],

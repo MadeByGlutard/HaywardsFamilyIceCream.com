@@ -7,19 +7,25 @@ import { getScheduleContext } from "../lib/schedule";
 import { fillSummary, getLocation, getPage, photoUrl, pageSeo } from "../lib/site";
 import type { PartPick } from "../square/menus.ts";
 import { cacheContentPage } from "../lib/cache";
+
 cacheContentPage(Astro);
+
 const [page, schedule, [main, ...rest], location] = await Promise.all([
   getPage("flavors"),
   getScheduleContext(Astro),
   flavorGroups(),
   getLocation(),
 ]);
+
 if (!page) return Astro.rewrite("/404");
+
 const [sizes, ...extras] = await menuGroups(
   page.data.square_part as PartPick | undefined,
   schedule.menu,
 );
+
 const place = location.data;
+
 // The first heading in Square, Sizes, runs as sentences under the page's own. The others (cones,
 // toppings) sit under the first type of flavor, in the wide column; the rest of the types go down the side.
 // Plain sizes read as one list; anything with its own options (soft serve) gets its own label.

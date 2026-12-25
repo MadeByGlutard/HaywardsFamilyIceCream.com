@@ -16,8 +16,10 @@ const PASSWORD_PAGES: Record<string, string> = __ACCESS_SIGN_IN__
 /** Where a short or built-in address leads, or undefined to serve the request as it is. */
 export function destination(pathname: string): string | undefined {
   const path = pathname.replace(/\/+$/, "");
+
   // EmDash's admin lives at /_emdash/admin and can't be moved; /admin is the one to remember.
   const admin = path.match(/^\/admin(\/.*)?$/);
+
   return admin ? `/_emdash/admin${admin[1] ?? ""}` : PASSWORD_PAGES[path];
 }
 
@@ -25,6 +27,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const { url, request, redirect } = context;
   const to = request.method === "GET" ? destination(url.pathname) : undefined;
   if (to) return redirect(to + url.search);
+
   // A password change or reset signs out every other session that used the old password.
   if (
     !__ACCESS_SIGN_IN__ &&
@@ -32,6 +35,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     !(await signedInUnderCurrentPassword(context))
   ) {
     await (context.session as any)?.destroy?.();
+
     if (url.pathname.startsWith("/_emdash/api/")) {
       return new Response(
         JSON.stringify({
@@ -46,10 +50,14 @@ export const onRequest = defineMiddleware(async (context, next) => {
         },
       );
     }
+
     return redirect(`/login?redirect=${encodeURIComponent(url.pathname + url.search)}`);
   }
+
   const response = isSetup(request, url) ? await firstRun(url.origin, next) : await next();
+
   // Previews on the custom domain don't get workers.dev's automatic no-index header.
   if (__ACCESS_SIGN_IN__) response.headers.set("X-Robots-Tag", "noindex");
+
   return request.method === "GET" ? withSharedAdmin(context, response) : response;
 });

@@ -6,6 +6,7 @@ import { bindings, defineConfig, triggers } from "cf/config";
 /** Empty until EmDash's setup fills it at launch. The port's own database, haywardsfamilyicecream-com, stays as it is. */
 const PRODUCTION_D1 = { name: "haywards-website", id: "629ca49b-6f5c-418b-91d1-fc6164d8ba79" };
 const PRODUCTION_R2 = "haywardsfamilyicecream-com";
+
 /** haywardsfamilyicecream-com-session: who is signed in. */
 const PRODUCTION_KV = "1527cf00766d419599a8ef696b19dac9";
 
@@ -15,6 +16,7 @@ const PRODUCTION_KV = "1527cf00766d419599a8ef696b19dac9";
  * Moving back is setting it to false and deploying, then reattaching the Pages project's domains.
  */
 const SERVE_LIVE_DOMAIN = false;
+
 const LIVE_DOMAINS = [
   { hostname: "haywardsfamilyicecream.com", production: true, previews: false },
   { hostname: "www.haywardsfamilyicecream.com", production: true, previews: false },
@@ -26,11 +28,13 @@ const LIVE_DOMAINS = [
  */
 function previewResources() {
   const { PREVIEW_D1_NAME, PREVIEW_D1_ID, PREVIEW_R2_BUCKET, PREVIEW_KV_ID } = process.env;
+
   if (!PREVIEW_D1_NAME || !PREVIEW_D1_ID || !PREVIEW_R2_BUCKET || !PREVIEW_KV_ID) {
     throw new Error(
       "Preview builds need their own D1 database, R2 bucket and KV namespace. Deploy previews with `npm run preview:deploy`, not `cf previews deploy` directly.",
     );
   }
+
   return {
     d1: { name: PREVIEW_D1_NAME, id: PREVIEW_D1_ID },
     r2: PREVIEW_R2_BUCKET,

@@ -15,15 +15,18 @@ export async function emdashDatabase() {
   const kysely = new Kysely({ dialect: createDialect({ url: `file:${file}` }) });
   await runMigrations(kysely);
   const sqlite = new DatabaseSync(file);
+
   const prepare = (sql, params = []) => ({
     bind: (...values) => prepare(sql, values),
     first: async (column) => {
       const row = sqlite.prepare(sql).get(...params) ?? null;
+
       return column ? (row?.[column] ?? null) : row;
     },
     all: async () => ({ results: sqlite.prepare(sql).all(...params) }),
     run: async () => ({ meta: { changes: Number(sqlite.prepare(sql).run(...params).changes) } }),
   });
+
   return {
     kysely,
     prepare,
@@ -46,6 +49,7 @@ const DETAILS = {
 /** The one content table the Square code reads: which parts of its menus the seed's pages show. */
 export async function addMenuPages(db) {
   await db.prepare("CREATE TABLE ec_site_pages (status, deleted_at, square_part)").run();
+
   for (const { status, data } of json("seed/seed.json").content.site_pages)
     await db
       .prepare("INSERT INTO ec_site_pages (status, square_part) VALUES (?, ?)")
@@ -74,6 +78,7 @@ const itemOf = (id, name, options) => ({
 export function catalogOf({ menus, flavors, place }, appId = "sq0idp-app") {
   const items = new Map();
   const categories = [];
+
   const category = (id, name, parent, ordinal) =>
     categories.push({
       type: "CATEGORY",
@@ -85,12 +90,16 @@ export function catalogOf({ menus, flavors, place }, appId = "sq0idp-app") {
         parent_category: { ...(parent ? { id: parent } : {}), ordinal },
       },
     });
+
   menus.forEach((menu, i) => {
     category(menu.id, menu.name, undefined, i);
+
     menu.parts.forEach((part, j) => {
       category(part.id, part.name, menu.id, j);
+
       part.sections.forEach((section, k) => {
         category(section.id, section.name, part.id, k);
+
         section.items.forEach(({ id, name, options }, ordinal) => {
           if (!items.has(id)) items.set(id, itemOf(id, name, options));
           items.get(id).item_data.categories.push({ id: section.id, ordinal });
@@ -98,6 +107,7 @@ export function catalogOf({ menus, flavors, place }, appId = "sq0idp-app") {
       });
     });
   });
+
   const definitions = Object.entries(DETAILS).map(([key, [type, choices]], i) => ({
     type: "CUSTOM_ATTRIBUTE_DEFINITION",
     id: place.definitions[i] ?? `DEF${i}`,
@@ -118,6 +128,7 @@ export function catalogOf({ menus, flavors, place }, appId = "sq0idp-app") {
         : {}),
     },
   }));
+
   const value = (key, held) => ({
     [key]: {
       key,
@@ -128,6 +139,7 @@ export function catalogOf({ menus, flavors, place }, appId = "sq0idp-app") {
       ...held,
     },
   });
+
   const modifiers = flavors.map((flavor, ordinal) => ({
     type: "MODIFIER",
     id: flavor.id,
@@ -151,6 +163,7 @@ export function catalogOf({ menus, flavors, place }, appId = "sq0idp-app") {
         : {}),
     },
   }));
+
   return [
     ...categories,
     ...items.values(),
@@ -168,9 +181,11 @@ export function catalogOf({ menus, flavors, place }, appId = "sq0idp-app") {
 /** Sends every request for Square to the stand-in instead. `asked` lists them; `down` makes Square answer 503. */
 export function standInFor(catalog) {
   const square = { asked: [], down: false, scopes: ["ITEMS_READ", "ITEMS_WRITE"] };
+
   globalThis.fetch = async (address, { body }) => {
     const { hostname, pathname } = new URL(address);
     if (hostname !== "connect.squareup.com") throw new Error(`Unexpected request to ${hostname}`);
+
     const sent = typeof body === "string" ? JSON.parse(body) : body;
     square.asked.push({ path: pathname, scopes: sent.scopes });
     await square.meanwhile?.(pathname, sent);
@@ -183,9 +198,12 @@ export function standInFor(catalog) {
         expires_at: new Date(Date.now() + 864e5).toISOString(),
       });
     if (pathname === "/oauth2/token/status") return Response.json({ scopes: square.scopes });
+
     const { status, body: answer } = catalog.answer(pathname, sent);
+
     return Response.json(answer, { status });
   };
+
   return square;
 }
 
@@ -196,16 +214,19 @@ export function standInFor(catalog) {
 export function fakeCatalog(objects = [], appId = "sq0idp-app") {
   let clock = 1000;
   let made = 0;
+
   const catalog = {
     objects: structuredClone(objects),
     writes: [],
     images: ["THEIRS"],
     refuse: undefined,
   };
+
   const find = (id) =>
     catalog.objects
       .flatMap((o) => [o, ...(o.modifier_list_data?.modifiers ?? [])])
       .find((o) => o.id === id && !o.is_deleted);
+
   const error = (status, code, detail) => ({
     status,
     body: { errors: [{ category: "INVALID_REQUEST_ERROR", code, detail }] },
@@ -213,34 +234,44 @@ export function fakeCatalog(objects = [], appId = "sq0idp-app") {
 
   function upsert({ batches, idempotency_key }) {
     if (!idempotency_key) return error(400, "MISSING_REQUIRED_PARAMETER", "idempotency_key");
+
     const incoming = batches.flatMap((batch) => batch.objects);
     catalog.writes.push(structuredClone(incoming));
     if (catalog.refuse) return error(400, "INVALID_VALUE", catalog.refuse);
+
     const before = structuredClone(catalog.objects);
     const ids = [];
+
     const undo = (...problem) => {
       catalog.objects = before;
+
       return error(...problem);
     };
+
     const save = (object) => {
       const next = structuredClone(object);
       const old = object.id.startsWith("#") ? undefined : find(object.id);
       if (!object.id.startsWith("#") && !old) throw ["404", "NOT_FOUND", object.id];
       if (old && old.version !== object.version)
         throw [409, "VERSION_MISMATCH", "Object version does not match latest database version."];
+
       if (!old) {
         next.id = `SQ${++made}`;
         ids.push({ client_object_id: object.id, object_id: next.id });
       }
+
       next.version = clock;
+
       for (const place of next.modifier_data?.location_overrides ?? [])
         place.sold_out =
           old?.modifier_data.location_overrides?.find((o) => o.location_id === place.location_id)
             ?.sold_out ?? false;
+
       for (const [key, value] of Object.entries(next.custom_attribute_values ?? {})) {
         const definition = catalog.objects.find(
           (o) => o.id === value.custom_attribute_definition_id,
         )?.custom_attribute_definition_data;
+
         if (definition?.key !== key || value.key !== key)
           throw [400, "INVALID_VALUE", `No definition for ${key}`];
         if (
@@ -252,26 +283,35 @@ export function fakeCatalog(objects = [], appId = "sq0idp-app") {
         if ([...(value.string_value ?? "")].length > 255)
           throw [400, "VALUE_TOO_LONG", "string_value"];
       }
+
       if (next.type === "CUSTOM_ATTRIBUTE_DEFINITION") {
         next.custom_attribute_definition_data.source_application ??= { application_id: appId };
+
         for (const choice of next.custom_attribute_definition_data.selection_config
           ?.allowed_selections ?? [])
           choice.uid ??= `UID${++made}`;
       }
+
       if (next.modifier_data?.image_id && !catalog.images.includes(next.modifier_data.image_id))
         throw [400, "INVALID_VALUE", "No such image"];
+
       if (next.type === "MODIFIER_LIST")
         next.modifier_list_data.modifiers = next.modifier_list_data.modifiers.map((m) => {
           const child = save(m);
           child.modifier_data.modifier_list_id = next.id;
+
           return child;
         });
+
       return next;
     };
+
     clock++;
+
     try {
       const saved = incoming.map((object) => {
         const next = save(object);
+
         if (next.type === "MODIFIER") {
           const { modifiers } = find(next.modifier_data.modifier_list_id).modifier_list_data;
           const at = modifiers.findIndex((m) => m.id === next.id);
@@ -282,11 +322,14 @@ export function fakeCatalog(objects = [], appId = "sq0idp-app") {
           if (at < 0) catalog.objects.push(next);
           else catalog.objects[at] = next;
         }
+
         return next;
       });
+
       return { status: 200, body: { objects: structuredClone(saved), id_mappings: ids } };
     } catch (problem) {
       if (!Array.isArray(problem)) throw problem;
+
       return undo(...problem);
     }
   }
@@ -307,21 +350,27 @@ export function fakeCatalog(objects = [], appId = "sq0idp-app") {
     },
     answer(path, body) {
       if (path === "/v2/catalog/batch-upsert") return upsert(body);
+
       if (path === "/v2/catalog/images") {
         const id = `IMG${++made}`;
         catalog.images.push(id);
+
         return { status: 200, body: { image: { type: "IMAGE", id } } };
       }
+
       if (path === "/v2/catalog/batch-retrieve")
         return {
           status: 200,
           body: { objects: structuredClone(body.object_ids.map(find).filter(Boolean)) },
         };
       if (path !== "/v2/catalog/search") return error(404, "NOT_FOUND", path);
+
       const all = catalog.objects.filter(
         (o) => !o.is_deleted && body.object_types.includes(o.type),
       );
+
       const from = Number(body.cursor ?? 0);
+
       return {
         status: 200,
         body: structuredClone({

@@ -13,6 +13,7 @@ if (typeof document !== "undefined") {
 
 // Sidebar pages, and the pickers for fields that hold something from Square (declared in plugin.ts).
 export const pages = { "/flavors": FlavorsPage, "/tubs": TubCounts, "/square": SquarePage };
+
 export const fields = {
   "square-items": SquareItems,
   "square-menu": SquareMenu,

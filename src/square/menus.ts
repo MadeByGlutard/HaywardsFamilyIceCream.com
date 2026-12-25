@@ -11,17 +11,20 @@ export interface SquareItem {
   /** Variation names, when there is a choice. */
   options: string[];
 }
+
 export interface SquareSection {
   id: string;
   name: string;
   items: SquareItem[];
 }
+
 /** One part of a menu: what a page shows. */
 export interface SquarePart {
   id: string;
   name: string;
   sections: SquareSection[];
 }
+
 export interface SquareMenu {
   id: string;
   name: string;
@@ -33,6 +36,7 @@ export interface MenuPick {
   id: string;
   name: string;
 }
+
 /** A page's choice in EmDash: one part, in each menu that has it. */
 export interface PartPick {
   name: string;
@@ -91,6 +95,7 @@ function optionNames(item: CatalogObject) {
     .toSorted(byOrdinal)
     .map(({ name }) => name)
     .filter(Boolean);
+
   // "Regular" by itself is what Square calls an item with no choices.
   return names.length === 1 && plain(names[0]) === "regular" ? [] : names;
 }
@@ -113,10 +118,12 @@ export function buildMenus(
   picks: PartPick[] = [],
 ): { menus: SquareMenu[]; missing: string[]; notes: string[] } {
   const live = objects.filter((object) => !object.is_deleted);
+
   const categories = live.filter(
     ({ type, category_data }) =>
       type === "CATEGORY" && category_data?.category_type === "MENU_CATEGORY",
   );
+
   const childrenOf = (parent?: string) =>
     categories
       .filter(({ category_data }) => category_data!.parent_category?.id === parent)
@@ -126,9 +133,11 @@ export function buildMenus(
         ordinal: category_data!.parent_category?.ordinal,
       }))
       .toSorted(byOrdinal);
+
   const items = live.filter(
     ({ type, item_data }) => type === "ITEM" && !item_data?.is_archived && item_data?.name?.trim(),
   );
+
   const itemsIn = (category: string): SquareItem[] =>
     items
       .flatMap((item) =>
@@ -142,6 +151,7 @@ export function buildMenus(
         name: item.item_data!.name!.trim(),
         options: optionNames(item),
       }));
+
   const sectionsIn = (part: string): SquareSection[] =>
     childrenOf(part)
       .map(({ id, name }) => ({ id, name, items: itemsIn(id) }))
@@ -156,9 +166,11 @@ export function buildMenus(
         .filter((part) => part.sections.length),
     }))
     .filter((menu) => menu.parts.length);
+
   if (!menus.length) throw new Error("There’s no menu for the website in this Square account.");
 
   const parts = menus.flatMap((menu) => menu.parts);
+
   const missing = picks
     .filter((pick) => parts.filter((part) => isPick(part, pick)).length < (pick.ids.length || 1))
     .map(
@@ -169,6 +181,7 @@ export function buildMenus(
   const notes = menus.flatMap((menu) =>
     menu.parts.flatMap((part) => {
       const loose = itemsIn(part.id).map((item) => item.name);
+
       return [
         ...(loose.length
           ? [
@@ -181,6 +194,7 @@ export function buildMenus(
       ];
     }),
   );
+
   return { menus, missing, notes };
 }
 
@@ -196,7 +210,9 @@ export const menuOf = (menus: SquareMenu[], pick?: MenuPick): SquareMenu | undef
  */
 export function sectionsOf(menus: SquareMenu[], menu?: MenuPick, part?: PartPick): SquareSection[] {
   if (!part) return [];
+
   const first = menuOf(menus, menu);
+
   return (
     [first, ...menus.filter((other) => other !== first)]
       .flatMap((each) => each?.parts ?? [])
@@ -207,6 +223,7 @@ export function sectionsOf(menus: SquareMenu[], menu?: MenuPick, part?: PartPick
 /** What a page can pick: every part, once, with each menu that has it. */
 export function partsOf(menus: SquareMenu[]): (PartPick & { menus: string[] })[] {
   const parts = new Map<string, PartPick & { menus: string[] }>();
+
   for (const menu of menus)
     for (const { id, name } of menu.parts) {
       const part = parts.get(plain(name)) ?? { name, ids: [], menus: [] };
@@ -214,6 +231,7 @@ export function partsOf(menus: SquareMenu[]): (PartPick & { menus: string[] })[]
       part.menus.push(menu.name);
       parts.set(plain(name), part);
     }
+
   return [...parts.values()];
 }
 
@@ -241,6 +259,7 @@ const sentence = (text: string, proper: string[]) =>
     .map((word, i) => {
       const capitalised = /^\p{Lu}[\p{Ll}’]+[,.)]?$/u.test(word);
       const keeps = proper.includes(word.replace(/[,.)]$/, ""));
+
       return i && capitalised && !keeps ? word.toLowerCase() : word;
     })
     .join(" ");
@@ -251,6 +270,7 @@ export function siteWords({ name, options }: SquareItem, proper: string[] = []) 
     options.length < 2
       ? options.join("")
       : `${options.slice(0, -1).join(", ")} or ${options.at(-1)}`;
+
   return { name: sentence(name, proper), options: sentence(list, proper) };
 }
 
@@ -261,17 +281,20 @@ export function rowsOf<T>(
   squareOf: (wording: T) => SquareItem[],
 ): (T | SquareItem)[] {
   const rows: (T | SquareItem)[] = [];
+
   for (const item of items) {
     const own = wordings.filter((wording) => squareOf(wording).some(({ id }) => id === item.id));
     if (!own.length) rows.push(item);
     else for (const wording of own) if (!rows.includes(wording)) rows.push(wording);
   }
+
   return rows;
 }
 
 const same = (a: SquareItem, b: SquareItem) =>
   plain(a.name) === plain(b.name) &&
   a.options.map(plain).toSorted().join() === b.options.map(plain).toSorted().join();
+
 /**
  * What Square now says (`now`) for items whose own wording was written for something else. Prices,
  * capitals and order don't count.
@@ -279,5 +302,6 @@ const same = (a: SquareItem, b: SquareItem) =>
 export const changedSince = (written: SquareItem[], now: SquareItem[]) =>
   written.flatMap((was) => {
     const is = now.find(({ id }) => id === was.id);
+
     return is && !same(was, is) ? [is] : [];
   });

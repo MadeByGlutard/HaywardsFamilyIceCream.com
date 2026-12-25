@@ -6,9 +6,11 @@ import Base from "../../layouts/Base.astro";
 import Photo from "../../components/Photo.astro";
 import PostByline from "../../components/PostByline.astro";
 import { cacheContentPage } from "../../lib/cache";
+
 cacheContentPage(Astro);
 const { entry: post } = await getEmDashEntry("posts", Astro.params.slug!);
 if (!post) return Astro.rewrite("/404");
+
 const photo = post.data.photo;
 ---
 

@@ -3,6 +3,7 @@ import Shell from "./Shell.astro";
 import NewPassword from "./NewPassword.astro";
 
 export const prerender = false;
+
 const token = Astro.url.searchParams.get("token") ?? "";
 ---
 

@@ -9,9 +9,12 @@ function findProblem() {
   if (git("status", "--porcelain")) return "commit or remove the changes in this folder";
   if (git("rev-parse", "HEAD") !== git("rev-parse", "origin/main"))
     return "push or pull, so main matches GitHub";
+
   return undefined;
 }
+
 const problem = findProblem();
+
 if (problem) {
   console.error(`Not deploying to production: ${problem} first.`);
   process.exit(1);

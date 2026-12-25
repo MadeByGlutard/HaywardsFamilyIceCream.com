@@ -14,6 +14,7 @@ export function passwordProblem(password: unknown): string | null {
   if (typeof password !== "string" || password.length < MIN_LENGTH)
     return `Use at least ${MIN_LENGTH} characters.`;
   if (password.length > MAX_LENGTH) return `Use at most ${MAX_LENGTH} characters.`;
+
   return null;
 }
 
@@ -32,6 +33,7 @@ function derive(password: string, salt: Buffer, n: number, r: number, p: number,
 export async function hashPassword(password: string): Promise<string> {
   const salt = randomBytes(16);
   const key = await derive(password, salt, N, R, P, KEY_LENGTH);
+
   return ["scrypt", N, R, P, salt.toString("base64"), key.toString("base64")].join("$");
 }
 
@@ -51,7 +53,9 @@ export async function verifyPassword(
 ): Promise<boolean> {
   const [scheme, n, r, p, salt, key] = (stored ?? PLACEHOLDER).split("$");
   if (scheme !== "scrypt" || !salt || !key) return false;
+
   const expected = Buffer.from(key, "base64");
+
   const actual = await derive(
     password,
     Buffer.from(salt, "base64"),
@@ -60,5 +64,6 @@ export async function verifyPassword(
     Number(p),
     expected.length,
   );
+
   return timingSafeEqual(actual, expected) && Boolean(stored);
 }

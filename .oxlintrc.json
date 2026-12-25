@@ -1,10 +1,24 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "unicorn", "oxc", "import", "react", "jsx-a11y"],
+  "jsPlugins": [{ "name": "stylistic", "specifier": "@stylistic/eslint-plugin" }],
   "categories": { "correctness": "error", "suspicious": "error" },
   "rules": {
     "no-nested-ternary": "error",
     "no-underscore-dangle": ["error", { "allow": ["__ACCESS_SIGN_IN__"] }],
+    // Blank lines, which oxfmt keeps but never adds: after imports, around anything that spans
+    // lines, and before a return.
+    "stylistic/padding-line-between-statements": [
+      "error",
+      { "blankLine": "always", "prev": "import", "next": "*" },
+      { "blankLine": "any", "prev": "import", "next": "import" },
+      {
+        "blankLine": "always",
+        "prev": "*",
+        "next": ["multiline-block-like", "multiline-const", "return"]
+      },
+      { "blankLine": "always", "prev": ["multiline-block-like", "multiline-const"], "next": "*" }
+    ],
     // JSX here compiles without React in scope.
     "react/react-in-jsx-scope": "off",
     // Styles, fonts and scripts are imported for what they do.

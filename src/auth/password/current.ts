@@ -26,6 +26,7 @@ export function sessionIsCurrent(
 ): boolean {
   if (!user?.id) return true;
   if (credentialAt == null) return true; // No password on record (not a password account): nothing to compare.
+
   return user.since === credentialAt;
 }
 
@@ -38,5 +39,6 @@ export function resetIsCurrent(
 ): boolean {
   if (reset.expiresAt < now) return false;
   if (reset.issuedAt == null || reset.issuedAt !== newestIssuedAt) return false;
+
   return (reset.credentialAt ?? null) === (credentialAt ?? null);
 }

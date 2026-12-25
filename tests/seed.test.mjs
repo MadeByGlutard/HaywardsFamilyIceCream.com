@@ -15,8 +15,10 @@ const square = json("seed/square.json");
 const image = (filename) => readFileSync(new URL(`../public/images/${filename}`, import.meta.url));
 
 let db;
+
 before(async () => {
   db = await emdashDatabase();
+
   globalThis.testEnv = {
     DB: db,
     MEDIA: {
@@ -28,6 +30,7 @@ before(async () => {
       fetch: async ({ url }) => new Response(image(new URL(url).pathname.replace("/images/", ""))),
     },
   };
+
   registerHooks({
     resolve: (name, context, next) =>
       name === "cloudflare:workers"
@@ -38,20 +41,27 @@ before(async () => {
       if (url === "stub:workers") return module("export const env = globalThis.testEnv;");
       if (url.endsWith(".json"))
         return module(`export default ${readFileSync(new URL(url), "utf8")}`);
+
       return next(url, context);
     },
   });
+
   // EmDash adds the content types on a new site's first request, and the content when it's set up.
   await applySeed(db.kysely, seed, { onConflict: "skip", includeContent: false });
   const { firstRun } = await import("../src/lib/first-run.ts");
+
   const setUp = async () => {
     await applySeed(db.kysely, seed, { onConflict: "skip", includeContent: true });
+
     return new Response("{}");
   };
+
   await firstRun("https://x.test", setUp);
+
   // Setup on D1 takes several requests, so doing it again must change nothing.
   await firstRun("https://x.test", setUp);
 });
+
 const stored = [];
 
 test("EmDash accepts the seed", () => {
@@ -70,6 +80,7 @@ test("a new site gets every row once, and only this site’s content types", () 
       collection,
     );
   }
+
   assert.deepEqual(
     db
       .rows("SELECT slug FROM _emdash_collections")
@@ -77,11 +88,13 @@ test("a new site gets every row once, and only this site’s content types", () 
       .toSorted(),
     Object.keys(seed.content).toSorted(),
   );
+
   assert.deepEqual(db.rows("SELECT * FROM _emdash_taxonomy_defs"), []);
 });
 
 test("search engines are let in, except to Page not found", () => {
   assert.equal(seed.settings.staging, false);
+
   assert.deepEqual(
     db.rows(
       "SELECT p.slug FROM _emdash_seo s JOIN ec_site_pages p ON p.id = s.content_id WHERE s.seo_no_index = 1",
@@ -97,9 +110,11 @@ test("the menu and the bands lead to pages that exist", () => {
     ),
     [],
   );
+
   const bands =
     db.rows(`SELECT a.slug AS page, b.slug AS target FROM _emdash_content_references r JOIN _emdash_relations n ON n.id = r.relation_id
     JOIN ec_site_pages a ON a.translation_group = r.parent_group OR a.id = r.parent_group JOIN ec_site_pages b ON b.translation_group = r.child_group OR b.id = r.child_group ORDER BY 1`);
+
   assert.deepEqual(bands, [
     { page: "home", target: "history" },
     { page: "trees", target: "visit" },
@@ -121,20 +136,25 @@ test("every photo the content uses is added, once, and is the file it says it is
       JSON.stringify([seed.content, seed.settings]).match(/01[A-HJKMNP-TV-Z0-9]{24}(?=")/g),
     ),
   ];
+
   for (const id of used)
     assert.ok(
       photos.some((photo) => photo.id === id),
       id,
     );
+
   assert.deepEqual(
     db.rows("SELECT id FROM media ORDER BY id").map(({ id }) => id),
     photos.map(({ id }) => id).toSorted(),
   );
+
   assert.equal(stored.length, photos.length);
+
   for (const { filename, size, storage_key } of photos) {
     assert.equal(image(filename).length, size, filename);
     assert.ok(storage_key.endsWith(".jpg"));
   }
+
   assert.equal(
     new Set(
       photos.map(({ filename }) => createHash("sha256").update(image(filename)).digest("hex")),
@@ -146,24 +166,29 @@ test("every photo the content uses is added, once, and is the file it says it is
 
 test("the seed’s own wordings are for items that are on a menu", () => {
   const ids = new Set(allItems(square.menus).map(({ id }) => id));
+
   const items = seed.content.menu_wording.flatMap(({ slug, data }) =>
     data.square_items.map(({ id }) => [slug, id]),
   );
+
   assert.deepEqual(
     items.filter(([, id]) => !ids.has(id)),
     [],
   );
+
   for (const { slug, data } of seed.content.menu_wording) assert.ok(data.square_items.length, slug);
 });
 
 test("every heading has something under it, and no wording shows twice under one", () => {
   const pages = seed.content.site_pages.filter(({ data }) => data.square_part);
+
   assert.deepEqual(pages.map(({ slug }) => slug).toSorted(), [
     "flavors",
     "food",
     "sundaes",
     "trees",
   ]);
+
   for (const { data: period } of seed.content.schedule)
     for (const { data: page } of pages)
       for (const { name, items } of sectionsOf(
@@ -179,11 +204,13 @@ test("every heading has something under it, and no wording shows twice under one
 
 test("the seed picks its menus from what Square offers", () => {
   const { menus, parts } = square.choices;
+
   for (const { slug, data } of seed.content.schedule)
     assert.ok(
       menus.some(({ id, name }) => id === data.square_menu.id && name === data.square_menu.name),
       slug,
     );
+
   for (const { slug, data } of seed.content.site_pages)
     if (data.square_part)
       assert.deepEqual(
@@ -195,11 +222,14 @@ test("the seed picks its menus from what Square offers", () => {
 
 test("the seed’s flavors read back from Square the same", () => {
   const objects = catalogOf(square);
+
   const flavors = toFlavors({
     list: objects.find((o) => o.id === square.place.list),
     definitions: objects.filter((o) => o.type === "CUSTOM_ATTRIBUTE_DEFINITION"),
   });
+
   assert.equal(flavors.length, 55);
+
   assert.deepEqual(
     square.known.map(({ id }) => id).toSorted(),
     flavors

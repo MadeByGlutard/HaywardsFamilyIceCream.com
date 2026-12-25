@@ -9,6 +9,7 @@ export function SquareMenu({ value, onChange, label, required }: FieldProps<Menu
   const menus = view?.choices.menus ?? [];
   const gone = !!view && !!chosen && !menus.some(({ id }) => id === chosen.id);
   const options = chosen && !menus.some(({ id }) => id === chosen.id) ? [chosen, ...menus] : menus;
+
   return (
     <Select
       label={label}
@@ -30,23 +31,29 @@ export function SquarePart({ value, onChange, label }: FieldProps<PartPick>) {
   const { view, failed } = useSquare();
   const chosen = fromField<PartPick>(value);
   const parts = view?.choices.parts ?? [];
+
   // Renamed on one menu only, a part is listed twice in Square and is still one here.
   const found = parts.filter(
     ({ name, ids }) => name === chosen?.name || ids.some((id) => chosen?.ids.includes(id)),
   );
+
   const now = found.length > 0 && {
     name: found[0].name,
     ids: found.flatMap(({ ids }) => ids),
     menus: found.flatMap(({ menus }) => menus),
   };
+
   const gone = view && chosen?.ids.some((id) => !now || !now.ids.includes(id));
+
   const pick = (name: string | null) => {
     const part = parts.find((each) => each.name === name);
     onChange(part ? { name: part.name, ids: part.ids } : null);
   };
+
   const names = [
     ...new Set([...(chosen && !now ? [chosen.name] : []), ...parts.map((p) => p.name)]),
   ];
+
   return (
     <div className="grid gap-3">
       <Select

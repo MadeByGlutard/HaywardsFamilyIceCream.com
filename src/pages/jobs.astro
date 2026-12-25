@@ -5,16 +5,21 @@ import Base from "../layouts/Base.astro";
 import { getLocation, getPage, photoUrl, telephone, pageSeo } from "../lib/site";
 import Photo from "../components/Photo.astro";
 import { cacheContentPage } from "../lib/cache";
+
 cacheContentPage(Astro);
+
 const [page, { entries }, { data: place }] = await Promise.all([
   getPage("jobs"),
   getEmDashCollection("jobs", { orderBy: { name: "asc" }, limit: 50 }),
   getLocation(),
 ]);
+
 if (!page) return Astro.rewrite("/404");
+
 // Open positions first, then A to Z.
 const jobs = entries.toSorted((a, b) => Number(!!b.data.hiring) - Number(!!a.data.hiring));
 const photo = page.data.photo;
+
 // The page's text: its heading and first paragraph go above the Call and Email buttons, the rest below.
 const blocks: any[] = page.data.content ?? [];
 const split = blocks.findIndex((block) => block.style === "normal") + 1;

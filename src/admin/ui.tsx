@@ -9,8 +9,10 @@ export async function call<T>(route: string, body?: object): Promise<T> {
     headers: { "Content-Type": "application/json", "X-EmDash-Request": "1" },
     ...(body ? { method: "POST", body: JSON.stringify(body) } : {}),
   }).catch(() => undefined);
+
   if (response?.status === 403) throw new Error(NOT_ALLOWED);
   if (!response?.ok) throw new Error(FAILED);
+
   return ((await response.json()) as { data: T }).data;
 }
 
@@ -43,6 +45,7 @@ export function Title({
     </div>
   );
 }
+
 export function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
@@ -53,6 +56,7 @@ export function Section({ title, children }: { title: string; children: React.Re
     </section>
   );
 }
+
 /** One setting or status: its name and state, a line about it, and at most one thing to do. */
 export function Row({
   name,
@@ -85,6 +89,7 @@ export function Row({
     </div>
   );
 }
+
 export const List = ({ names }: { names: React.ReactNode[] }) => (
   <ul className="list-disc ps-5 space-y-1">
     {names.map((name, i) => (

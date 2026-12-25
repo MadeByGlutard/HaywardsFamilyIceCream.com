@@ -28,8 +28,10 @@ button.fl-row:focus-visible { outline: 3px solid var(--tc-go); outline-offset: -
 .fl-photo { flex: none; width: 44px; height: 44px; border-radius: 8px; object-fit: cover; }
 .fl-check > * { min-height: 44px; align-items: center; }
 `;
+
 const SQUARE_PAGE = "/_emdash/admin/plugins/haywards-admin/square";
 const MAX_TEXT = 255;
+
 /** Long side of a photo sent to Square, in pixels. The register shows it far smaller. */
 const PHOTO_SIZE = 1600;
 
@@ -47,17 +49,23 @@ async function shrink(file: File) {
   const picture = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(
     () => undefined,
   );
+
   if (!picture) throw new Error("This browser can’t open that photo. Choose a JPEG or PNG.");
+
   const scale = Math.min(1, PHOTO_SIZE / Math.max(picture.width, picture.height));
+
   const canvas = Object.assign(document.createElement("canvas"), {
     width: Math.round(picture.width * scale),
     height: Math.round(picture.height * scale),
   });
+
   const context = canvas.getContext("2d")!;
+
   // A clear background would turn black in a JPEG.
   context.fillStyle = "#fff";
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.drawImage(picture, 0, 0, canvas.width, canvas.height);
+
   return canvas.toDataURL("image/jpeg", 0.85);
 }
 
@@ -78,38 +86,47 @@ export function FlavorsPage() {
       },
       (failed) => setError(failed.message),
     );
+
   // oxlint-disable-next-line react/exhaustive-effect-dependencies -- once, when the page opens
   React.useEffect(() => void load(), []);
 
   /** Sends a change. The answer has the list as Square has it now, even when the change didn't go through. */
   const send = async (name: string, body: object): Promise<string> => {
     setBusy(name);
+
     const next = await call<FlavorsView>("flavors-save", body).catch(
       (failed: Error) => failed.message,
     );
+
     setBusy("");
     if (typeof next === "string") return next;
+
     setView(next);
+
     return next.error ?? "";
   };
+
   const settle = async (name: string, body: object, said: string) => {
     setDone("");
     const failed = await send(name, body);
     setError(failed);
     if (!failed) setDone(said);
   };
+
   const settleLost = (putBack: boolean) =>
     settle(
       `lost ${putBack}`,
       { settle: lost.map((flavor) => ({ id: flavor.id, allergens: flavor.lost })), putBack },
       putBack ? "The allergens are back in Square." : "Noted. The site follows Square again.",
     );
+
   const settleDeleted = ({ id, name }: Flavor, putBack: boolean) =>
     settle(
       `${id} ${putBack}`,
       { deleted: id, putBack },
       putBack ? `${name} is back in Square and on the site’s list.` : `Noted. ${name} is gone.`,
     );
+
   const close = () => {
     setOpen(undefined);
     from.current?.focus();
@@ -118,6 +135,7 @@ export function FlavorsPage() {
   const flavors = view?.flavors ?? [];
   const lost = flavors.filter((flavor) => flavor.lost);
   const q = find.trim().toLowerCase();
+
   // The site's order, but with the ones it leaves out.
   const groups = groupFlavors(
     flavors
@@ -125,6 +143,7 @@ export function FlavorsPage() {
       .map((flavor) => ({ ...flavor, hidden: false })),
     view?.types.join("\n"),
   ).filter((group) => group.flavors.length || !q);
+
   const flavorOf = (id: string) => flavors.find((flavor) => flavor.id === id)!;
 
   return (
@@ -311,6 +330,7 @@ export function FlavorsPage() {
               )}
               {group.flavors.map(({ id }) => {
                 const flavor = flavorOf(id);
+
                 const inside = (
                   <>
                     {flavor.photo?.url && (
@@ -334,6 +354,7 @@ export function FlavorsPage() {
                     </span>
                   </>
                 );
+
                 return view!.locked ? (
                   <div key={id} className="fl-row">
                     {inside}
@@ -367,9 +388,11 @@ export function FlavorsPage() {
           onSave={async (body, name) => {
             const failed = await send("save", body);
             if (failed) return failed;
+
             setError("");
             setDone(`${name} is saved in Square.`);
             close();
+
             return "";
           }}
         />
@@ -403,42 +426,53 @@ function Editor({
           hidden: false,
         },
   );
+
   /** A new photo, null to take it off, or undefined to leave it. */
   const [photo, setPhoto] = React.useState<string | null>();
   const [other, setOther] = React.useState("");
   const [failed, setFailed] = React.useState("");
   const [touched, setTouched] = React.useState(false);
   const file = React.useRef<HTMLInputElement>(null);
+
   const set = (change: Partial<FlavorDetails>) => {
     setDraft((now) => ({ ...now, ...change }));
     setTouched(true);
   };
+
   const has = (name: string) => draft.allergens.includes(name);
+
   const toggle = (name: string, on: boolean) =>
     set({
       allergens: on ? [...draft.allergens, name] : draft.allergens.filter((one) => one !== name),
     });
+
   const choices = [...new Set([...view.allergens, ...draft.allergens])];
   const shown = photo === undefined ? flavor?.photo?.url : photo;
   const typed = other.trim();
+
   const allergens =
     typed && !draft.allergens.some((one) => one.toLowerCase() === typed.toLowerCase())
       ? [...draft.allergens, typed[0].toUpperCase() + typed.slice(1)]
       : draft.allergens;
+
   const left = MAX_TEXT - [...draft.description.trim()].length;
 
   const save = async () => {
     setFailed("");
+
     const was = flavor && {
       ...detailsOf(flavor),
       allergens: flavor.allergens.filter((name) => !flavor.lost?.includes(name)),
     };
+
     const problem = await onSave(
       { id: flavor?.id, flavor: { ...draft, allergens }, was, seen: flavor?.allergens, photo },
       draft.name.trim(),
     );
+
     if (problem) setFailed(problem);
   };
+
   return (
     <Sheet
       title={flavor ? flavor.name : "Add a flavor"}
@@ -535,6 +569,7 @@ function Editor({
             const [picked] = event.target.files ?? [];
             event.target.value = "";
             if (!picked) return;
+
             await shrink(picked).then(
               (data) => {
                 setPhoto(data);

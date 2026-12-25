@@ -19,8 +19,10 @@ export const isClosed = (period?: PeriodFields) => period?.kind === "Closed";
 /** Calendar day (YYYY-MM-DD) in Milford for a Date or an ISO string. */
 export function milfordDay(value: Date | string | undefined | null): string | undefined {
   if (!value) return undefined;
+
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return undefined;
+
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: TIME_ZONE,
     year: "numeric",
@@ -47,6 +49,7 @@ export const pickPeriod = <E extends PeriodEntry<any>>(
   day: string,
 ): E | undefined => {
   const ordered = scheduleOrder(periods);
+
   return ordered.filter((period) => period.start <= day).at(-1) ?? ordered[0];
 };
 
@@ -58,8 +61,10 @@ export const scheduleOrder = <E extends PeriodEntry<any>>(periods: E[]): E[] =>
 export function lastDay(period: PeriodEntry<any>, all: PeriodEntry<any>[]): string | undefined {
   const next = scheduleOrder(all).find((other) => other.start > period.start)?.start;
   if (!next) return undefined;
+
   const d = new Date(`${next}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() - 1);
+
   return d.toISOString().slice(0, 10);
 }
 
@@ -69,12 +74,14 @@ const SUFFIX: Record<string, string> = { one: "st", two: "nd", few: "rd", other:
 /** "Sunday, January 10th", or "Sun, Jan 10th" where there isn't room. Never a mix of the two. */
 export function dayName(day: string, width: "long" | "short" = "long") {
   const date = new Date(`${day}T12:00:00Z`);
+
   const text = new Intl.DateTimeFormat("en-US", {
     timeZone: "UTC",
     weekday: width,
     month: width,
     day: "numeric",
   }).format(date);
+
   return text + SUFFIX[ordinals.select(date.getUTCDate())];
 }
 
@@ -91,11 +98,15 @@ export function reopeningText(
   const opens =
     isClosed(period.data) &&
     scheduleOrder(all).find((other) => other.start > today && !isClosed(other.data))?.start;
+
   if (!opens) return {};
+
   const { status_text: line = "", banner_text: banner = "" } = period.data;
+
   const kept = banner
     .split(/(?<=[.!?])\s+/)
     .filter((part: string) => part.trim() && !/reopen/i.test(part));
+
   return {
     ...(/\d/.test(line)
       ? {}

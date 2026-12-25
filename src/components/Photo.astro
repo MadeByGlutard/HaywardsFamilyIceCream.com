@@ -4,11 +4,13 @@
  * around the photo's focal point and shows its colour until it loads.
  */
 import { Image } from "emdash/ui";
+
 interface Props {
   image: any;
   sizes: string;
   priority?: boolean;
 }
+
 const { image, sizes, priority = false } = Astro.props;
 ---
 

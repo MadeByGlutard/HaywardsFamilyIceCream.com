@@ -10,12 +10,15 @@ export function SquareItems({ value, onChange, label, required }: FieldProps<Squ
   const { view, failed } = useSquare();
   const items = view?.items;
   const chosen = fromField<SquareItem[]>(value) ?? [];
+
   const all = [
     ...(items ?? []),
     ...chosen.filter(({ id }) => !items?.some((item) => item.id === id)),
   ];
+
   const now = (id: string) => items?.find((item) => item.id === id);
   const changed = changedSince(chosen, items ?? []);
+
   return (
     <div className="grid gap-3">
       <Combobox

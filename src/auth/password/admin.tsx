@@ -20,12 +20,14 @@ export function LoginButton({ inviteToken }: { inviteToken?: string } = {}) {
     borderRadius: 6,
     textAlign: "center",
   };
+
   if (inviteToken)
     return (
       <a style={style} href={`/_emdash/password/accept?token=${encodeURIComponent(inviteToken)}`}>
         Email and password
       </a>
     );
+
   return (
     <button type="button" style={style}>
       Email and password
@@ -41,20 +43,25 @@ export function SetupStep({ onComplete }: { onComplete: () => void }) {
     event.preventDefault();
     const data = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
     if (data.password !== data.confirm) return setError("The passwords don't match.");
+
     setBusy(true);
     setError("");
+
     try {
       const response = await fetch("/_emdash/api/auth/password/setup", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-EmDash-Request": "1" },
         body: JSON.stringify({ password: data.password }),
       });
+
       const result = (await response.json().catch(() => null)) as any;
       if (response.ok) return onComplete();
+
       setError(result?.error?.message ?? "Something went wrong. Try again.");
     } catch {
       setError("Could not reach the site. Try again.");
     }
+
     setBusy(false);
   }
 

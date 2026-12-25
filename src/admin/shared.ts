@@ -22,6 +22,7 @@ const INDEXING_MS = 20_000;
 async function continueIndexing(context: APIContext) {
   const until = Date.now() + INDEXING_MS;
   let more = true;
+
   while (more && Date.now() < until) {
     const response = await indexMedia(context);
     const body = (await response.json()) as { data?: { nextRequestInMs?: number | null } };
@@ -32,15 +33,19 @@ async function continueIndexing(context: APIContext) {
 /** Shared admin settings: default sidebars in EmDash's answer to "who am I". */
 export async function withSharedAdmin(context: APIContext, response: Response): Promise<Response> {
   const path = context.url.pathname;
+
   if (path === "/_emdash/api/auth/me" && response.ok) {
     waitUntil(
       continueIndexing(context).catch((error) =>
         console.error("[media-usage] indexing failed:", error),
       ),
     );
+
     const body = (await response.json()) as { data?: { adminLayout?: unknown } };
     if (body.data && !body.data.adminLayout) body.data.adminLayout = SIDEBARS;
+
     return new Response(JSON.stringify(body), response);
   }
+
   return response;
 }

@@ -12,6 +12,7 @@ import { password } from "./src/auth/password/index.mjs";
 // let in is signed in to the admin, with no second login. EmDash checks Access's signed token.
 // Production has no Access in front of it and keeps email and password.
 const isPreview = !!process.env.PREVIEW_D1_NAME;
+
 const accessSignIn = {
   auth: access({
     teamDomain: "misty-night-ed60.cloudflareaccess.com",

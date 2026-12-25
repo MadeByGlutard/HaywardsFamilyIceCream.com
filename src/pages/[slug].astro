@@ -7,9 +7,11 @@ import Photo from "../components/Photo.astro";
 import Base from "../layouts/Base.astro";
 import { cacheContentPage } from "../lib/cache";
 import { endBand, getPage, pageSeo, photoUrl } from "../lib/site";
+
 const slug = Astro.params.slug!;
 const page = slug === "not-found" ? undefined : await getPage(slug);
 if (!page) return Astro.rewrite("/404");
+
 cacheContentPage(Astro);
 const band = await endBand(page);
 const { photo, content } = page.data;

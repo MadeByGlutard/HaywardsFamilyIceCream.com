@@ -9,11 +9,14 @@ export interface SquareApp {
   appId: string;
   appSecret: string;
 }
+
 export interface SquareAccess extends SquareApp {
   /** Square's code-flow refresh tokens don't expire and can be reused. */
   refreshToken: string;
 }
+
 const READ = ["ITEMS_READ"];
+
 /** Covers every item and price in Square: see onlyFlavors(). Asked for only at the moment of a write. */
 const EDIT = ["ITEMS_READ", "ITEMS_WRITE"];
 
@@ -42,8 +45,11 @@ async function post(path: string, body: unknown, token?: string) {
   }).catch(() => {
     throw new SquareUnreachable();
   });
+
   if (response.status >= 500) throw new SquareUnreachable();
+
   const json = (await response.json().catch(() => ({}))) as any;
+
   return { status: response.status, ok: response.ok && !json.errors?.length, json };
 }
 
@@ -65,7 +71,9 @@ async function accessToken(access: SquareAccess, scopes: string[], fresh = false
   const from = `${access.appId} ${access.refreshToken}`;
   const last = cached.get(scopes.join());
   if (!fresh && last?.from === from && last.until > Date.now()) return last.token;
+
   cached.delete(scopes.join());
+
   const result = await post("/oauth2/token", {
     grant_type: "refresh_token",
     client_id: access.appId,
@@ -74,16 +82,20 @@ async function accessToken(access: SquareAccess, scopes: string[], fresh = false
     scopes,
     short_lived: true,
   });
+
   if (!result.ok || !result.json.access_token)
     throw reason("Square didn’t renew the site’s access", result);
+
   const until = Date.parse(result.json.expires_at) || Date.now() + 3_600_000;
   cached.set(scopes.join(), { from, token: result.json.access_token, until: until - 300_000 });
+
   return result.json.access_token as string;
 }
 
 /** A request with the site's access. A token revoked early is replaced once. */
 async function ask(access: SquareAccess, path: string, body: unknown, scopes = READ) {
   const result = await post(path, body, await accessToken(access, scopes));
+
   return result.status === 401 ? post(path, body, await accessToken(access, scopes, true)) : result;
 }
 
@@ -91,17 +103,21 @@ async function ask(access: SquareAccess, path: string, body: unknown, scopes = R
 async function search(access: SquareAccess, types: string[]): Promise<CatalogObject[]> {
   const objects: CatalogObject[] = [];
   let cursor: string | undefined;
+
   for (let page = 0; page < MAX_PAGES; page++) {
     const result = await ask(access, "/v2/catalog/search", {
       object_types: types,
       limit: 1000,
       ...(cursor ? { cursor } : {}),
     });
+
     if (!result.ok) throw reason("Square didn’t send its items", result);
+
     objects.push(...(result.json.objects ?? []));
     cursor = result.json.cursor;
     if (!cursor) return objects;
   }
+
   throw new Error("Square’s item list didn’t end.");
 }
 
@@ -122,23 +138,30 @@ export async function readFlavorList(access: SquareAccess, place?: ListPlace): P
     const result = await ask(access, "/v2/catalog/batch-retrieve", {
       object_ids: [place.list, ...place.definitions],
     });
+
     if (!result.ok) throw reason("Square didn’t send its flavors", result);
+
     const found = pickFlavorList(result.json.objects ?? [], access.appId, place.list);
     if (found?.definitions.length === place.definitions.length) return found;
   }
+
   const found = pickFlavorList(
     await search(access, ["MODIFIER_LIST", "CUSTOM_ATTRIBUTE_DEFINITION"]),
     access.appId,
   );
+
   if (!found) throw new Error("Square has no modifier list called “Flavors”.");
+
   return found;
 }
 
 /** Where these photos are, by ID. */
 export async function readPhotos(access: SquareAccess, ids: string[]) {
   if (!ids.length) return new Map<string, string>();
+
   const result = await ask(access, "/v2/catalog/batch-retrieve", { object_ids: ids });
   if (!result.ok) throw reason("Square didn’t send its photos", result);
+
   return new Map<string, string>(
     (result.json.objects ?? []).flatMap((object: CatalogObject) =>
       object.image_data?.url ? [[object.id, object.image_data.url]] : [],
@@ -150,18 +173,23 @@ export class SquareConflict extends Error {}
 
 const refusal = ({ status, json }: { status: number; json: any }) => {
   const why = json.errors?.map((error: any) => error.detail || error.code).join(" ");
+
   return new Error(why ? `Square said: ${why}` : `Square answered with an error (${status}).`);
 };
 
 const MAX_PHOTO = 15_000_000;
+
 export interface PhotoFile {
   bytes: ArrayBuffer;
   type: string;
 }
+
 /** Puts a photo in Square, on nothing yet, and gives its ID. The same file twice is one photo there. */
 export async function uploadPhoto(access: SquareAccess, name: string, { bytes, type }: PhotoFile) {
   if (bytes.byteLength > MAX_PHOTO) throw new Error("The photo is too big for Square (15 MB).");
+
   const form = new FormData();
+
   form.set(
     "request",
     new Blob(
@@ -174,13 +202,16 @@ export async function uploadPhoto(access: SquareAccess, name: string, { bytes, t
       { type: "application/json" },
     ),
   );
+
   form.set(
     "file",
     new Blob([bytes], { type }),
     `flavor.${type.split("/")[1].replace(/p?jpeg/, "jpg")}`,
   );
+
   const result = await ask(access, "/v2/catalog/images", form, EDIT);
   if (!result.ok || !result.json.image?.id) throw refusal(result);
+
   return result.json.image.id as string;
 }
 
@@ -192,6 +223,7 @@ export async function writeFlavors(
   photos: string[] = [],
 ) {
   onlyFlavors(objects, held, photos);
+
   const result = await ask(
     access,
     "/v2/catalog/batch-upsert",
@@ -204,6 +236,7 @@ export async function writeFlavors(
         )
       : error;
   });
+
   if (
     result.json.errors?.some(
       (error: any) => error.code === "VERSION_MISMATCH" || error.code === "CONFLICT",
@@ -211,6 +244,7 @@ export async function writeFlavors(
   )
     throw new SquareConflict("Someone changed this in Square at the same moment. Try again.");
   if (!result.ok) throw refusal(result);
+
   return (result.json.objects ?? []) as CatalogObject[];
 }
 
@@ -229,19 +263,25 @@ export async function connect(
     client_secret: appSecret,
     code,
   });
+
   if (!granted.ok || !granted.json.refresh_token)
     throw reason("Square didn’t accept the application ID, secret or approval", granted);
+
   const status = await post("/oauth2/token/status", {}, granted.json.access_token);
   if (!status.ok) throw reason("Square didn’t say what this access can do", status);
+
   const scopes: string[] = status.json.scopes ?? [];
   if (scopes.toSorted().join() !== EDIT.join())
     throw new Error(
       `This access isn’t just for reading and editing items (${scopes.join(", ") || "unknown"}), so it wasn’t saved.`,
     );
+
   const access = { appId, appSecret, refreshToken: granted.json.refresh_token };
+
   // Throws, in words, if this isn't Hayward's account.
   buildMenus(await readCatalog(access));
   toFlavors(await readFlavorList(access));
+
   return access;
 }
 
@@ -253,13 +293,16 @@ export async function isFromSquare(
   signature: string | null,
 ) {
   if (!signature) return false;
+
   const encoder = new TextEncoder();
   let bytes: Uint8Array<ArrayBuffer>;
+
   try {
     bytes = Uint8Array.from(atob(signature), (c) => c.charCodeAt(0));
   } catch {
     return false;
   }
+
   const secret = await crypto.subtle.importKey(
     "raw",
     encoder.encode(key),
@@ -267,6 +310,7 @@ export async function isFromSquare(
     false,
     ["verify"],
   );
+
   // Compares in constant time.
   return crypto.subtle.verify("HMAC", secret, bytes, encoder.encode(address + body));
 }

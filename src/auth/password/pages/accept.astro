@@ -5,6 +5,7 @@ import NewPassword from "./NewPassword.astro";
 import { database, users } from "../server";
 
 export const prerender = false;
+
 const token = Astro.url.searchParams.get("token") ?? "";
 const db = database(Astro);
 const invite = db && token ? await validateInvite(users(db), token).catch(() => null) : null;

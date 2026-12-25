@@ -9,16 +9,20 @@ import { approvalAddress, connect, type SquareAccess, type SquareApp } from "./a
 import { readRecord, readSnapshot, refresh, writeRecord } from "./snapshot.ts";
 
 const PLUGIN = "haywards-admin";
+
 /** `square`: the connection. `squarePending`: an approval under way. `squareWebhook`: the signature key. */
 type Key = "square" | "squarePending" | "squareWebhook";
+
 interface Pending extends SquareApp {
   state: string;
   user: string;
   until: number;
 }
+
 const APPROVAL_MS = 60 * 60_000;
 
 export const database = () => (env as unknown as { DB: D1Database }).DB;
+
 const name = (key: Key) => `plugin:${PLUGIN}:settings:${key}`;
 
 async function read<T>(key: Key): Promise<T | undefined> {
@@ -26,15 +30,19 @@ async function read<T>(key: Key): Promise<T | undefined> {
     .prepare("SELECT value FROM options WHERE name = ?")
     .bind(name(key))
     .first<{ value: string }>();
+
   if (!row) return undefined;
+
   return JSON.parse(
     (await decodePluginSettingValue(PLUGIN, key, JSON.parse(row.value), {
       [key]: { type: "secret", label: key },
     })) as string,
   );
 }
+
 async function write(key: Key, value: unknown) {
   const sealed = await encryptPluginSetting(PLUGIN, key, JSON.stringify(value));
+
   await database()
     .prepare(
       "INSERT INTO options (name, value) VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET value = excluded.value",
@@ -42,6 +50,7 @@ async function write(key: Key, value: unknown) {
     .bind(name(key), JSON.stringify(sealed))
     .run();
 }
+
 const remove = (key: Key) =>
   database().prepare("DELETE FROM options WHERE name = ?").bind(name(key)).run();
 
@@ -74,14 +83,17 @@ export async function accessToEdit() {
     throw new Error(
       "This copy of the site is set not to change Square. An admin can turn that on under Plugins, Square.",
     );
+
   return access;
 }
 
 /** For the admin page: what is set up, without any secret. */
 export async function connection() {
   const editing = await canEdit();
+
   try {
     const [access, key] = await Promise.all([read<SquareAccess>("square"), webhookKey()]);
+
     return { connected: !!access, editing, appId: access?.appId ?? "", webhook: !!key };
   } catch {
     // The key is missing or changed.
@@ -94,15 +106,18 @@ export async function connection() {
     };
   }
 }
+
 export type SquareConnection = Awaited<ReturnType<typeof connection>>;
 
 /** Keeps the app's ID and secret until the approval comes back, and gives Square's approval page. */
 export async function startConnecting(input: { appId?: string; appSecret?: string }, user: string) {
   const appId = input.appId?.trim() ?? "";
+
   // Connecting again with the same app needs no retyping.
   const saved = input.appSecret?.trim()
     ? undefined
     : await read<SquareAccess>("square").catch(() => undefined);
+
   const appSecret = input.appSecret?.trim() || (saved?.appId === appId ? saved.appSecret : "");
   if (!appId || !appSecret)
     throw new Error("Enter both the application ID and the application secret.");
@@ -110,7 +125,9 @@ export async function startConnecting(input: { appId?: string; appSecret?: strin
     throw new Error(
       "That isn’t a production application ID. In Square, switch to Production and copy the one that starts sq0idp-.",
     );
+
   const state = crypto.randomUUID();
+
   await write("squarePending", {
     appId,
     appSecret,
@@ -118,6 +135,7 @@ export async function startConnecting(input: { appId?: string; appSecret?: strin
     user,
     until: Date.now() + APPROVAL_MS,
   } satisfies Pending);
+
   return approvalAddress(appId, state);
 }
 
@@ -132,8 +150,10 @@ export async function finishConnecting(input: { code?: string; state?: string },
     pending.until < Date.now()
   )
     throw new Error("That approval didn’t start here, or it took too long. Connect again.");
+
   await remove("squarePending");
   if (!input.code) throw new Error("Square wasn’t given permission, so nothing changed.");
+
   await write("square", await connect(pending, input.code));
   await runRefresh();
 }

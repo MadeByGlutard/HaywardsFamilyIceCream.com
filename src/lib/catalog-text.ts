@@ -24,8 +24,10 @@ export const byName = <T extends { name: string }>(flavors: T[]) =>
 export const typesIn = (listed: string | undefined, flavors: Pick<Flavor, "type">[]) => [
   ...new Set([...lines(listed), ...flavors.map(({ type }) => type)]),
 ];
+
 export function groupFlavors(flavors: Flavor[], listed?: string) {
   const shown = flavors.filter(({ hidden }) => !hidden);
+
   return typesIn(listed, shown).map((name) => ({
     name,
     slug: slugOf(name),

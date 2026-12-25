@@ -30,6 +30,7 @@ type Update = {
   set?: Partial<StoredTubs>;
   delta?: Record<string, { inc: number } | { dec: number }>;
 };
+
 type Collection<T> = {
   getVersioned(id: string): Promise<{ value: T; revision: string } | null>;
   compareAndSet(
@@ -45,6 +46,7 @@ type Collection<T> = {
     limit?: number;
   }): Promise<{ items: Array<{ id: string; data: T }> }>;
 };
+
 interface Storage {
   tubs: Collection<StoredTubs>;
   tubLog: Collection<TubChange>;
@@ -54,6 +56,7 @@ interface Storage {
 export async function readTubs(storage: Storage) {
   const { flavors } = await snapshot();
   const counts = await storage.tubs.getMany(flavors.map(({ id }) => id));
+
   const rows = flavors
     .map(({ id, name, type }) => ({
       id,
@@ -66,7 +69,9 @@ export async function readTubs(storage: Storage) {
         a.name.localeCompare(b.name, "en", { ignorePunctuation: true }) ||
         a.type.localeCompare(b.type),
     );
+
   const { items } = await storage.tubLog.query({ orderBy: { at: "desc" }, limit: 5 });
+
   return { rows, changes: items.map(({ data: { at, text, by } }) => ({ at, text, by })) };
 }
 
@@ -76,9 +81,11 @@ const dec = (n: number) => ({ dec: n });
 /** One guarded update for a change. Returns the change as it went through (with what undo needs), or null. */
 async function apply(storage: Storage, id: string, change: Change): Promise<Change | null> {
   const update = async (args: Update) => (await storage.tubs.updateIf(id, args)).applied;
+
   switch (change.action) {
     case "move": {
       const to = NEXT[change.from];
+
       return (await update({
         where: { [change.from]: { gte: 1 } },
         delta: { [change.from]: dec(1), [to]: inc(1) },
@@ -86,6 +93,7 @@ async function apply(storage: Storage, id: string, change: Change): Promise<Chan
         ? change
         : null;
     }
+
     case "into":
       // A fresh tub replaces the one in the slot, or fills an empty slot. Tried both ways, so
       // the log knows which happened even with someone else tapping at the same moment.
@@ -100,14 +108,17 @@ async function apply(storage: Storage, id: string, change: Change): Promise<Chan
           })
         )
           return { action: "into", swap: false };
+
         const now = await storage.tubs.getVersioned(id);
         if (!now || now.value.front < 1) return null;
       }
+
       return null;
     case "usedUp":
       return (await update({ where: { cab: 1 }, set: { cab: 0 } })) ? change : null;
     case "batch":
       return (await update({ where: {}, delta: { hard: inc(change.count) } })) ? change : null;
+
     case "save": {
       // Only over the counts the sheet opened with, so it can't wipe out someone else's change.
       return change.before &&
@@ -121,15 +132,18 @@ async function apply(storage: Storage, id: string, change: Change): Promise<Chan
 /** Undoes a change the page was told went through. Null when the tubs have moved on since. */
 async function undo(storage: Storage, id: string, change: Change): Promise<boolean> {
   const update = async (args: Update) => (await storage.tubs.updateIf(id, args)).applied;
+
   switch (change.action) {
     case "move": {
       const to = NEXT[change.from];
       const n = change.count ?? 1;
+
       return update({
         where: { [to]: { gte: n } },
         delta: { [to]: dec(n), [change.from]: inc(n) },
       });
     }
+
     case "into":
       // Not once the tub has been used up: there'd be nothing to take back.
       return update({
@@ -162,9 +176,11 @@ async function logChange(
 ) {
   const repeat = repeatKey(change);
   const key = repeat && `${flavor.id}:${repeat}`;
+
   if (key) {
     const { items } = await storage.tubLog.query({ orderBy: { at: "desc" }, limit: 1 });
     const last = items[0];
+
     if (
       last &&
       last.data.key === key &&
@@ -173,6 +189,7 @@ async function logChange(
     ) {
       const n = (last.data.n ?? 1) + 1;
       const at = new Date().toISOString();
+
       await storage.tubLog.put(last.id, {
         at,
         text: logText({ ...change, count: n } as Change, flavor.name),
@@ -180,10 +197,13 @@ async function logChange(
         key,
         n,
       });
+
       return;
     }
   }
+
   const at = new Date().toISOString();
+
   await storage.tubLog.put(`${at}-${Math.random().toString(36).slice(2, 8)}`, {
     at,
     text: logText(change, flavor.name),
@@ -209,17 +229,23 @@ export async function changeTubs(
 ) {
   // Guarded updates need a record; one that's there already stays as it is.
   await storage.tubs.compareAndSet(flavor.id, null, toStored(EMPTY));
+
   if (isUndo) {
     if (!(await undo(storage, flavor.id, change))) return null;
+
     await noted(log(storage, `Undid: ${logText(change, flavor.name)}`, by));
+
     return change;
   }
+
   // One tap is one tub; only an undo can take back several at once.
   const one =
     change.action === "move" || change.action === "into"
       ? ({ ...change, count: undefined } as Change)
       : change;
+
   const done = await apply(storage, flavor.id, one);
   if (done) await noted(logChange(storage, flavor, done, by));
+
   return done;
 }

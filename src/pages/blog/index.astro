@@ -4,12 +4,16 @@ import Base from "../../layouts/Base.astro";
 import PostByline from "../../components/PostByline.astro";
 import { cacheContentPage } from "../../lib/cache";
 import { getPage, pageSeo, photoUrl } from "../../lib/site";
+
 cacheContentPage(Astro);
+
 const [page, { entries }] = await Promise.all([
   getPage("blog"),
   getEmDashCollection("posts", { limit: 100 }),
 ]);
+
 if (!page) return Astro.rewrite("/404");
+
 const posts = entries.toSorted(
   (a, b) => (b.data.publishedAt?.getTime() ?? 0) - (a.data.publishedAt?.getTime() ?? 0),
 );

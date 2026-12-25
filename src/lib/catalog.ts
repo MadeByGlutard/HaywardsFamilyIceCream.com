@@ -29,7 +29,9 @@ export async function menuGroups(part: PartPick | undefined, menu: MenuPick | un
     snapshot(),
     getLocation(),
   ]);
+
   const proper = lines(place.proper_names);
+
   return sectionsOf(menus, menu, part).map((section) => {
     const items = rowsOf(
       section.items,
@@ -44,6 +46,7 @@ export async function menuGroups(part: PartPick | undefined, menu: MenuPick | un
           }
         : { ...siteWords(row, proper), edit: {} },
     );
+
     return {
       name: section.name,
       slug: slugOf(section.name),
@@ -52,11 +55,13 @@ export async function menuGroups(part: PartPick | undefined, menu: MenuPick | un
     };
   });
 }
+
 export type MenuGroup = Awaited<ReturnType<typeof menuGroups>>[number];
 
 /** The flavors by type, in Store info's order. A type with no flavors is kept, because the page says so; one Store info doesn't list comes last. */
 export async function flavorGroups() {
   const [{ flavors }, { data: place }] = await Promise.all([snapshot(), getLocation()]);
+
   return groupFlavors(flavors, place.flavor_types);
 }
 
@@ -69,20 +74,25 @@ export function splitEvenly<T>(list: T[], count: number, weight: (item: T) => nu
   const k = Math.max(1, Math.min(count, n));
   const sums = [0];
   for (const item of list) sums.push(sums.at(-1)! + weight(item));
+
   // best[j][i]: the smallest longest run when the first i items go into j runs.
   const best = Array.from({ length: k + 1 }, () => Array(n + 1).fill(Infinity));
   const cut = Array.from({ length: k + 1 }, () => Array(n + 1).fill(0));
   best[0][0] = 0;
+
   for (let j = 1; j <= k; j++)
     for (let i = j; i <= n; i++)
       for (let m = j - 1; m < i; m++) {
         const longest = Math.max(best[j - 1][m], sums[i] - sums[m]);
+
         if (longest < best[j][i]) {
           best[j][i] = longest;
           cut[j][i] = m;
         }
       }
+
   const runs: T[][] = [];
   for (let j = k, i = n; j > 0; i = cut[j][i], j--) runs.unshift(list.slice(cut[j][i], i));
+
   return runs;
 }

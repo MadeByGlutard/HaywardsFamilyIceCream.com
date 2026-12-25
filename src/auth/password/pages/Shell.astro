@@ -115,24 +115,30 @@ Astro.response.headers.set("X-Frame-Options", "DENY");
           const button = form.querySelector("button")!;
           const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
           alert.textContent = "";
+
           if ("confirm" in data && data.confirm !== data.password) {
             alert.textContent = "The passwords don't match.";
+
             return;
           }
+
           delete data.confirm;
           button.disabled = true;
+
           try {
             const response = await fetch(form.dataset.api!, {
               method: "POST",
               headers: { "Content-Type": "application/json", "X-EmDash-Request": "1" },
               body: JSON.stringify(data),
             });
+
             const result = (await response.json().catch(() => null)) as any;
             if (response.ok) location.assign(form.dataset.next!);
             else alert.textContent = result?.error?.message ?? "Something went wrong. Try again.";
           } catch {
             alert.textContent = "Could not reach the site. Try again.";
           }
+
           button.disabled = false;
         });
       }

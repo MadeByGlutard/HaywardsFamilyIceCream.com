@@ -41,17 +41,21 @@ export interface Snapshot {
   /** What staff may want to put right in Square. */
   notes: string[];
 }
+
 export type Db = Pick<D1Database, "prepare">;
 
 const STORE = "plugin_id = 'haywards-admin' AND collection = 'square'";
+
 /** Records in the plugin's storage in EmDash's database. No form or route writes here directly. */
 export async function readRecord<T>(db: Db, id: string): Promise<T | undefined> {
   const data = await db
     .prepare(`SELECT data FROM _plugin_storage WHERE ${STORE} AND id = ?`)
     .bind(id)
     .first<string>("data");
+
   return data ? JSON.parse(data) : undefined;
 }
+
 export const writeRecord = (db: Db, id: string, data: object) =>
   db
     .prepare(`
@@ -64,6 +68,7 @@ export const writeRecord = (db: Db, id: string, data: object) =>
 /** `read` is false while this is still the one the site was built with. */
 export async function readSnapshot(db: Db): Promise<Snapshot & { read: boolean }> {
   const stored = await readRecord<Snapshot>(db, "snapshot");
+
   return { ...(stored ?? (starting as unknown as Snapshot)), read: !!stored };
 }
 
@@ -74,6 +79,7 @@ async function readPicks(db: Db): Promise<PartPick[]> {
       "SELECT square_part FROM ec_site_pages WHERE status = 'published' AND deleted_at IS NULL AND square_part IS NOT NULL",
     )
     .all<{ square_part: string }>();
+
   return results
     .map(({ square_part }) => JSON.parse(square_part) as PartPick | null)
     .filter((pick) => pick !== null);
@@ -88,12 +94,14 @@ async function replace(db: Db, before: { at: string; read: boolean }, next: Snap
       )
       .bind(JSON.stringify(before))
       .run();
+
   const { meta } = await db
     .prepare(
       `UPDATE _plugin_storage SET data = ?, updated_at = datetime('now') WHERE ${STORE} AND id = 'snapshot' AND json_extract(data, '$.at') = ?`,
     )
     .bind(JSON.stringify(next), before.at)
     .run();
+
   return meta.changes > 0;
 }
 
@@ -130,15 +138,18 @@ export async function refresh(
   for (let attempt = 0; attempt < 5; attempt++) {
     const at = new Date().toISOString();
     const { place } = await readSnapshot(db);
+
     const [catalog, flavors] = await Promise.all([
       outcome(() => readCatalog(access)),
       outcome(async () => {
         const held = await readFlavorList(access, place);
         const list = toFlavors(held);
+
         const photos = await readPhotos(
           access,
           list.flatMap(({ photo }) => photo?.id ?? []),
         );
+
         return {
           held,
           list: list.map((flavor) =>
@@ -149,53 +160,70 @@ export async function refresh(
         };
       }),
     ]);
+
     // Worked out from the snapshot as it is now: another run, or a change made here, may have finished meanwhile.
     const before = await readSnapshot(db);
+
     if (before.read && before.at >= at) {
       if (!settled) return before;
+
       continue;
     }
+
     const built =
       catalog.error === undefined
         ? await outcome(async () => buildMenus(catalog.value!, await readPicks(db)))
         : catalog;
+
     const menuErrors = built.value ? built.value.missing : [built.error];
     const { read: _, ...last } = before;
+
     const next: Snapshot = {
       ...last,
       at,
       notes: [],
       errors: [...new Set([...menuErrors, flavors.error].filter((error) => error !== undefined))],
     };
+
     if (built.value) {
       const { menus, notes } = built.value;
+
       next.choices = {
         menus: menus.map(({ id, name }) => ({ id, name })),
         parts: partsOf(menus),
       };
+
       if (!menuErrors.length) Object.assign(next, { menus, notes });
     }
+
     if (flavors.value) {
       const { held, list } = flavors.value;
+
       Object.assign(next, keepAllergens(list, before.known, settled), {
         deleted: deletedFlavors(before.flavors, before.deleted ?? [], list, settled),
         place: { list: held.list.id, definitions: held.definitions.map(({ id }) => id) },
       });
     }
+
     if (!(await replace(db, before, next))) continue;
+
     // After trouble, clear the pages even if nothing changed since: that may be what failed.
     if (
       before.errors.length ||
       JSON.stringify([before.menus, before.flavors]) !== JSON.stringify([next.menus, next.flavors])
     ) {
       const { error } = await outcome(purge);
+
       if (error) {
         next.errors.push(error);
         await replace(db, { at, read: true }, next);
       }
     }
+
     for (const error of next.errors) console.error("[square]", error);
+
     return next;
   }
+
   throw new Error("Others were changing this at the same moment. Try again.");
 }

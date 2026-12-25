@@ -34,31 +34,38 @@ export function Sheet({
   children: React.ReactNode;
 }) {
   const heading = React.useRef<HTMLDivElement>(null);
+
   // Opening it shouldn't bring up the keyboard: if focus landed in a field, start at the title.
   React.useEffect(() => {
     const wait = window.setTimeout(
       () => document.activeElement?.matches(".tc-sheet input") && heading.current?.focus(),
       60,
     );
+
     return () => window.clearTimeout(wait);
   }, []);
+
   // Keeps the sheet above a phone's keyboard, which covers the bottom of the page.
   React.useEffect(() => {
     const view = window.visualViewport;
     const page = document.documentElement.style;
+
     const fit = () =>
       page.setProperty(
         "--tc-keys",
         `${Math.max(0, Math.round(window.innerHeight - view!.height - view!.offsetTop))}px`,
       );
+
     view?.addEventListener("resize", fit);
     view?.addEventListener("scroll", fit);
+
     return () => {
       view?.removeEventListener("resize", fit);
       view?.removeEventListener("scroll", fit);
       page.removeProperty("--tc-keys");
     };
   }, []);
+
   return (
     <Dialog.Root
       open
@@ -75,6 +82,7 @@ export function Sheet({
     </Dialog.Root>
   );
 }
+
 export const Actions = ({
   save,
   busy,

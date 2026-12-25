@@ -21,26 +21,31 @@ import {
  * repeating the same move adds up under one Undo.
  */
 type Place = "hard" | "back" | "front" | "cab";
+
 interface Row extends Tubs {
   id: string;
   name: string;
   type: string;
 }
+
 interface LogEntry {
   at: string;
   text: string;
   by: string;
 }
+
 interface Reply {
   rows: Row[];
   changes: LogEntry[];
   done?: { text: string; change: Change } | null;
   failed?: string;
 }
+
 type Open =
   | { kind: "flavor"; id: string; from: HTMLElement | null }
   | { kind: "batch"; from: HTMLElement | null }
   | null;
+
 interface Snack {
   id: number;
   text: string;
@@ -49,12 +54,14 @@ interface Snack {
   /** A note (nothing to move, couldn't undo) has no Undo. */
   note?: boolean;
 }
+
 interface Move {
   text: string;
   aria: string;
   stop?: boolean;
   run: () => void;
 }
+
 /** Taps shown under one Undo: what they were, how many, and what the server said went through. */
 interface Group {
   flavor: string;
@@ -70,37 +77,46 @@ const PLACES: Array<[Place, string, string]> = [
   ["front", "Front", "Front freezer"],
   ["cab", "Cabinets", "Cabinets"],
 ];
+
 const HERE: Record<Place, string> = {
   hard: "In Hardening",
   back: "In the back freezer",
   front: "In the front freezer",
   cab: "In the cabinets",
 };
+
 const EMPTY_TITLE: Record<Place, string> = {
   hard: "Nothing in Hardening",
   back: "The back freezer is empty",
   front: "The front freezer is empty",
   cab: "Nothing in the cabinets",
 };
+
 const EMPTY_HINT: Record<Place, string> = {
   hard: "Tap Made a batch when tubs come off the machine.",
   back: "Move tubs here from Hardening.",
   front: "Move tubs here from the back freezer.",
   cab: "Move one up from the front freezer.",
 };
+
 const URL = "/_emdash/api/plugins/haywards-admin/tubs";
 const headers = { "Content-Type": "application/json", "X-EmDash-Request": "1" };
 const has = (r: Row, p: Place) => (p === "cab" ? r.cab : r[p] > 0);
+
 const whole = (v: string, min: number) =>
   /^\d+$/.test(v.trim()) && +v >= min && +v <= MAX_COUNT ? +v : null;
 
 /** Times in Milford, wherever the phone thinks it is. */
 const zone = { timeZone: "America/New_York" } as const;
+
 const when = (at: string) => {
   const d = new Date(at);
+
   const day = (x: Date) =>
     x.toLocaleDateString("en-US", { ...zone, month: "short", day: "numeric" });
+
   const time = d.toLocaleTimeString("en-US", { ...zone, hour: "numeric", minute: "2-digit" });
+
   return day(new Date()) === day(d) ? `Today ${time}` : `${day(d)}, ${time}`;
 };
 
@@ -112,16 +128,20 @@ const total = ({ shown, n }: Group) => (n > 1 ? { ...shown, count: n } : shown) 
 // from the bottom on a phone, and the Undo bar. Colors are the admin's, or 4.5:1 in light and dark.
 const CARD = "overflow-hidden rounded-xl border border-kumo-line bg-kumo-base";
 const TAP = "min-h-11";
+
 const Count = ({ n }: { n: number }) =>
   n ? <span className="font-semibold">{n}</span> : <Dash said="None" />;
+
 const Dash = ({ said }: { said: string }) => (
   <span className="text-kumo-subtle">
     <span aria-hidden="true">–</span>
     <span className="sr-only">{said}</span>
   </span>
 );
+
 const InOut = ({ cab }: { cab: boolean }) =>
   cab ? <Badge variant="success">In</Badge> : <Dash said="Out" />;
+
 const Note = ({ title, children }: { title?: string; children: React.ReactNode }) => (
   <div className="grid gap-1 px-4 py-6 text-center">
     {title && <b className="text-base font-medium">{title}</b>}
@@ -140,6 +160,7 @@ export function TubCounts() {
   const [deskQuery, setDeskQuery] = React.useState("");
   const [sheet, setSheet] = React.useState<Open>(null);
   const [snack, setSnack] = React.useState<Snack | null>(null);
+
   // Changes go to the server one after another, so quick taps are never lost or out of order.
   // Each shows at once; the server's counts replace them once nothing is waiting.
   const queue = React.useRef<Promise<unknown>>(Promise.resolve());
@@ -148,24 +169,29 @@ export function TubCounts() {
   const timer = React.useRef<number | undefined>(undefined);
   const groups = React.useRef(new Map<number, Group>());
   const last = React.useRef<{ key: string; id: number; at: number } | null>(null);
+
   // Rows stay put after their last tub leaves, until you switch places or search.
   const pinned = React.useRef(new Set<string>());
   const focusRow = React.useRef<string | null>(null);
   const root = React.useRef<HTMLDivElement>(null);
+
   /** The counts the server last gave, to go back to when a change doesn't save. */
   const saved = React.useRef<Row[] | null>(null);
   const taps = React.useRef(0);
   const bar = React.useRef<Snack | null>(null);
   const isOpen = React.useRef(false);
   isOpen.current = !!sheet;
+
   /** A flavor's button where it is now, or the place it was in. */
   const spot = (id: string) => {
     const seen = [
       ...(root.current?.querySelectorAll<HTMLElement>(`[data-row="${CSS.escape(id)}"]`) ?? []),
     ].find((el) => el.offsetParent);
+
     const inside = seen?.matches("button")
       ? seen
       : seen?.querySelector<HTMLElement>("[data-move], [data-who]");
+
     return inside ?? root.current?.querySelector<HTMLElement>('[aria-selected="true"]');
   };
 
@@ -173,15 +199,19 @@ export function TubCounts() {
     const body = (await response.json()) as { data?: Reply; error?: { message?: string } };
     if (!response.ok || !body.data)
       throw new Error(body.error?.message || "Couldn’t load the counts.");
+
     return body.data;
   };
+
   const reload = () => {
     const at = taps.current;
+
     return fetch(URL, { headers })
       .then(read)
       .then((data) => {
         // Someone tapped while this was on its way, so it's already old.
         if (at !== taps.current) return;
+
         saved.current = data.rows;
         setRows(data.rows);
         setLog(data.changes);
@@ -189,70 +219,90 @@ export function TubCounts() {
       })
       .catch(() => !saved.current && setError("Check the signal and try again."));
   };
+
   React.useEffect(() => {
     reload();
+
     // Headings stick to the very top of the admin's scrolling area, not below its padding.
     const scroller = root.current?.closest("main");
     if (scroller)
       root.current!.style.setProperty("--tc-sticky", `-${getComputedStyle(scroller).paddingTop}`);
+
     // Other people move tubs too: look again when this phone is picked back up or has signal.
     const refresh = () =>
       document.visibilityState === "visible" && !waiting.current && !isOpen.current && reload();
+
     document.addEventListener("visibilitychange", refresh);
     window.addEventListener("online", refresh);
+
     return () => {
       document.removeEventListener("visibilitychange", refresh);
       window.removeEventListener("online", refresh);
     };
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- once, when the page opens
   }, []);
+
   // After a tap, keep focus on that row even if its button went away.
   React.useLayoutEffect(() => {
     const id = focusRow.current;
     if (!id || root.current?.contains(document.activeElement)) return;
+
     focusRow.current = null;
+
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- after each change to the counts
     spot(id)?.focus();
   }, [rows]);
 
   const setBar = (s: Snack | null) => setSnack((bar.current = s));
+
   const showSnack = (s: Snack) => {
     // Centered on the page, beside the admin's sidebar.
     root.current?.style.setProperty(
       "--tc-left",
       `${root.current.closest("main")?.getBoundingClientRect().left ?? 0}px`,
     );
+
     setBar(s);
     window.clearTimeout(timer.current);
+
     const close = () => {
       // Not while someone has tabbed to Undo.
       if (document.activeElement?.closest(".tc-snack"))
         return void (timer.current = window.setTimeout(close, 2000));
+
       setBar(null);
       last.current = null;
     };
+
     timer.current = window.setTimeout(close, UNDO_MS);
   };
+
   const note = (text: string) => showSnack({ id: ++snackId.current, text, note: true });
+
   /** Says a change didn't happen, without taking away Undo for a different one made since. */
   const failed = (text: string, id?: number) =>
     bar.current && !bar.current.note && bar.current.id !== id
       ? showSnack({ ...bar.current, also: text })
       : note(text);
+
   const local = (flavor: string, next: (r: Row) => Tubs | null) =>
     setRows((all) => all && all.map((r) => (r.id === flavor ? { ...r, ...(next(r) ?? r) } : r)));
+
   /** Queues one request; `body` is read when its turn comes, so an undo can use what the changes before it returned. */
   const post = (body: () => object | null, after: (data: Reply) => void, id?: number) => {
     waiting.current++;
     taps.current++;
+
     queue.current = queue.current
       .then(() => {
         const b = body();
+
         return b && fetch(URL, { method: "POST", headers, body: JSON.stringify(b) }).then(read);
       })
       .then((data) => {
         waiting.current--;
         if (!data) return void (waiting.current === 0 && reload());
+
         saved.current = data.rows;
         if (waiting.current === 0) setRows(data.rows);
         setLog(data.changes);
@@ -262,6 +312,7 @@ export function TubCounts() {
         waiting.current--;
         failed("Not saved. Check the signal and try again.", id);
         if (waiting.current > 0) return;
+
         setRows(saved.current);
         reload();
       });
@@ -283,6 +334,7 @@ export function TubCounts() {
     const now = Date.now();
     let id: number;
     let group: Group;
+
     if (
       key &&
       last.current?.key === key &&
@@ -298,15 +350,18 @@ export function TubCounts() {
       group = { flavor: r.id, shown, n: 1, ok: 0, server: null };
       groups.current.set(id, group);
     }
+
     last.current = key ? { key, id, at: now } : null;
     if (!from) focusRow.current = r.id;
     local(r.id, (t) => applyChange(t, c));
     showSnack({ id, text: changeText(total(group), label(r)) });
+
     post(
       () => ({ flavor: r.id, change: c }),
       (data) => {
         if (data.done) {
           group.ok++;
+
           // The first says what was there before; repeats only add to it.
           group.server ??= data.done.change;
         } else if (data.failed) failed(data.failed, id);
@@ -314,14 +369,17 @@ export function TubCounts() {
       id,
     );
   };
+
   // Undo works straight away: it waits in the queue behind its changes, then takes back the ones that went through.
   const undo = () => {
     const group = snack && !snack.note && groups.current.get(snack.id);
     if (!group) return;
+
     setBar(null);
     last.current = null;
     focusRow.current = group.flavor;
     local(group.flavor, (t) => undoChange(t, total(group)));
+
     post(
       () =>
         group.ok && group.server
@@ -333,13 +391,16 @@ export function TubCounts() {
       (data) => data.failed && failed(data.failed),
     );
   };
+
   const open = (s: { kind: "flavor"; id: string } | { kind: "batch" }, from?: HTMLElement | null) =>
     setSheet({ ...s, from: from ?? (document.activeElement as HTMLElement | null) });
+
   const closeSheet = (restore: boolean) => {
     const from = sheet?.from;
     setSheet(null);
     if (restore) window.setTimeout(() => from?.focus(), 0);
   };
+
   const pickPlace = (p: Place) => {
     setPlace(p);
     setShowAll(false);
@@ -351,11 +412,13 @@ export function TubCounts() {
   const arrows = (e: React.KeyboardEvent<HTMLButtonElement>) => {
     const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
     if (!by) return;
+
     const tabs = [...e.currentTarget.parentElement!.querySelectorAll<HTMLElement>("button")];
     const next = tabs[(tabs.indexOf(e.currentTarget) + by + tabs.length) % tabs.length];
     next.focus();
     next.click();
   };
+
   const where = (r: Row) => {
     const bits: string[] = [];
     if (twin(r)) bits.push(r.type);
@@ -364,8 +427,10 @@ export function TubCounts() {
     if (place !== "front" && r.front) bits.push(`Front ${r.front}`);
     if (place !== "cab" && r.cab) bits.push("In cabinets");
     if (place === "cab" && !r.cab && pinned.current.has(r.id)) bits.unshift("Out now");
+
     return bits.join(" · ") || "None anywhere else";
   };
+
   const pill = (text: string, aria: string, run: () => void, stop = false) => (
     <button
       type="button"
@@ -377,21 +442,25 @@ export function TubCounts() {
       {text}
     </button>
   );
+
   const toCabinets = (r: Row) =>
     r.cab
       ? pill("Swap tub", `Swap tub: a fresh ${label(r)} into the cabinets`, () =>
           change(r, { action: "into" }),
         )
       : pill("Into cabinets", `Into cabinets: ${label(r)}`, () => change(r, { action: "into" }));
+
   const actionFor = (r: Row) => {
     if (place === "hard" || place === "back") {
       if (!r[place]) return null;
+
       return pill(
         place === "hard" ? "To back" : "To front",
         `${place === "hard" ? "To back" : "To front"}: move 1 ${label(r)}`,
         () => change(r, { action: "move", from: place }),
       );
     }
+
     if (r.front) return toCabinets(r);
     if (place === "cab" && r.cab)
       return pill(
@@ -400,8 +469,10 @@ export function TubCounts() {
         () => change(r, { action: "usedUp" }),
         true,
       );
+
     return null;
   };
+
   /** Every move a flavor can make right now, for the top of its sheet. */
   const movesFor = (r: Row): Move[] => [
     ...(r.hard
@@ -444,6 +515,7 @@ export function TubCounts() {
         ]
       : []),
   ];
+
   const row = (r: Row) => (
     <div
       key={r.id}
@@ -467,6 +539,7 @@ export function TubCounts() {
       {actionFor(r) ?? <span />}
     </div>
   );
+
   const group = (title: string, list: Row[], quiet = false) =>
     list.length > 0 && (
       <section>
@@ -486,6 +559,7 @@ export function TubCounts() {
   const deskQ = deskQuery.trim().toLowerCase();
   const deskRows = all.filter((r) => `${r.name} ${r.type}`.toLowerCase().includes(deskQ));
   const counts = (r: Row) => COUNTS.map((k) => (r[k] ? String(r[k]) : "none"));
+
   const pickView = (v: "places" | "all") => {
     setView(v);
     setQuery("");
@@ -506,6 +580,7 @@ export function TubCounts() {
       />
     </div>
   );
+
   const noMatch = (text: string) => (
     <Note title={`No flavor matches “${text.trim()}”`}>
       Check the spelling, or clear the search.
@@ -558,10 +633,12 @@ export function TubCounts() {
                 {PLACES.map(([p, name, full]) => {
                   // Each place shows how many tubs are there; Cabinets counts flavors in.
                   const n = all.reduce((t, r) => t + Number(r[p]), 0);
+
                   const said =
                     p === "cab"
                       ? `${full}, ${n} ${n === 1 ? "flavor" : "flavors"} in`
                       : `${full}, ${n} ${n === 1 ? "tub" : "tubs"}`;
+
                   return (
                     <button
                       key={p}
@@ -634,6 +711,7 @@ export function TubCounts() {
               </div>
               {match.map((r) => {
                 const [h, b, f] = counts(r);
+
                 return (
                   <button
                     key={r.id}
@@ -814,8 +892,10 @@ function Stepper({
   onChange: (v: string) => void;
 }) {
   const n = whole(value, min);
+
   const step = (by: number) =>
     onChange(String(Math.min(MAX_COUNT, Math.max(min, (n ?? (parseInt(value, 10) || 0)) + by))));
+
   return (
     <div className={big ? "tc-step big" : "tc-step"}>
       <button
@@ -870,31 +950,39 @@ function FlavorSheet({
     front: row.front,
     cab: row.cab,
   });
+
   const [draft, setDraft] = React.useState({
     hard: String(row.hard),
     back: String(row.back),
     front: String(row.front),
   });
+
   const [cab, setCab] = React.useState(row.cab);
   const [dirty, setDirty] = React.useState(false);
+
   const fields: Array<[keyof typeof draft, string]> = [
     ["hard", "Hardening"],
     ["back", "Back freezer"],
     ["front", "Front freezer"],
   ];
+
   const values = {
     hard: whole(draft.hard, 0),
     back: whole(draft.back, 0),
     front: whole(draft.front, 0),
   };
+
   const bad = Object.values(values).includes(null);
+
   const save = () => {
     if (bad) return;
+
     const to = { ...(values as Omit<Tubs, "cab">), cab };
     if ((["hard", "back", "front", "cab"] as const).every((k) => to[k] === before[k]))
       onClose(true);
     else onSave(to, before);
   };
+
   return (
     <Sheet title={title} dirty={dirty} onClose={onClose}>
       {/* A move would throw away counts typed below, so it's one or the other. */}
@@ -977,6 +1065,7 @@ function BatchSheet({
   const picks = rows.filter((r) => `${r.name} ${r.type}`.toLowerCase().includes(q));
   const chosen = rows.find((r) => r.id === pick);
   const n = whole(count, 1);
+
   return (
     <Sheet title="Made a batch" dirty={!!pick || count !== "1"} onClose={onClose}>
       <Input

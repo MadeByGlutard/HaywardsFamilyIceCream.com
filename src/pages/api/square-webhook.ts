@@ -14,7 +14,9 @@ const reply = (status: number, text: string) =>
 export const POST: APIRoute = async ({ request, url }) => {
   const key = await webhookKey().catch(() => undefined);
   if (!key) return reply(503, "Not set up");
+
   const body = await request.text();
+
   // Signed for the address given to Square, which is the one it called.
   if (
     !(await isFromSquare(
@@ -25,12 +27,16 @@ export const POST: APIRoute = async ({ request, url }) => {
     ))
   )
     return reply(403, "Bad signature");
+
   let type: unknown;
+
   try {
     type = JSON.parse(body).type;
   } catch {
     return reply(400, "Not JSON");
   }
+
   if (type === "catalog.version.updated") waitUntil(runRefresh());
+
   return reply(200, "OK");
 };

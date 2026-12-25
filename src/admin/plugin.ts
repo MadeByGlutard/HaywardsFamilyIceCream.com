@@ -29,6 +29,7 @@ async function flavorsView() {
     getLocation(),
     accessToEdit().then(() => "", reason),
   ]);
+
   return {
     flavors,
     deleted,
@@ -41,16 +42,20 @@ async function flavorsView() {
     locked,
   };
 }
+
 export type FlavorsView = Awaited<ReturnType<typeof flavorsView>> & { error?: string };
 
 /** Only what the form can set, whatever was sent. */
 function parseFlavor(input: unknown): FlavorDetails {
   const flavor = (input ?? {}) as Record<string, unknown>;
+
   const allergens = Array.isArray(flavor.allergens)
     ? flavor.allergens.map(text).filter(Boolean)
     : undefined;
+
   // A missing list is a mistake, never "contains nothing".
   if (!allergens) throw new Error("The allergens didn’t come through. Try again.");
+
   return {
     name: text(flavor.name).replace(/'/g, "’"),
     type: text(flavor.type),
@@ -60,12 +65,17 @@ function parseFlavor(input: unknown): FlavorDetails {
     hidden: !!flavor.hidden,
   };
 }
+
 const names = (value: unknown) => (Array.isArray(value) ? value.map(text).filter(Boolean) : []);
+
 function parsePhoto(input: unknown): FlavorEdit["photo"] {
   if (input === null || input === undefined) return input;
+
   const [, type, data] =
     text(input).match(/^data:(image\/(?:jpeg|png));base64,([A-Za-z0-9+/=]+)$/) ?? [];
+
   if (!data) throw new Error("That photo can’t be used. Choose a JPEG or PNG.");
+
   return { type, bytes: Uint8Array.from(atob(data), (c) => c.charCodeAt(0)).buffer };
 }
 
@@ -79,7 +89,9 @@ async function squareView() {
     getEmDashCollection("menu_wording", { limit: 500 }),
     connection(),
   ]);
+
   const items = allItems(menus);
+
   return {
     connected,
     editing,
@@ -94,12 +106,14 @@ async function squareView() {
     /** Items the site words itself, whose name or choices have changed in Square since. */
     changed: entries.flatMap((entry) => {
       const now = changedSince((entry.data.square_items ?? []) as SquareItem[], items);
+
       return now.length
         ? [{ id: entry.data.id as string, name: entry.data.name as string, now }]
         : [];
     }),
   };
 }
+
 export type SquareView = Awaited<ReturnType<typeof squareView>>;
 
 export const createPlugin = () =>
@@ -148,8 +162,10 @@ export const createPlugin = () =>
         permission: "content:publish_any",
         handler: async (ctx): Promise<FlavorsView> => {
           if (ctx.request.method !== "POST") throw new Error("Nothing to do.");
+
           const input = (ctx.input ?? {}) as Record<string, unknown>;
           let error: string | undefined;
+
           try {
             const access = await accessToEdit();
             if (Array.isArray(input.settle))
@@ -175,6 +191,7 @@ export const createPlugin = () =>
           } catch (failed) {
             error = reason(failed);
           }
+
           return { ...(await flavorsView()), error };
         },
       },
@@ -183,6 +200,7 @@ export const createPlugin = () =>
         permission: "content:create",
         handler: async (ctx) => {
           const storage = ctx.storage as any;
+
           if (ctx.request.method === "POST") {
             // { flavor, change } makes a change; { flavor, undo } takes back one the page was told about.
             const input = (ctx.input ?? {}) as {
@@ -190,15 +208,19 @@ export const createPlugin = () =>
               change?: unknown;
               undo?: unknown;
             };
+
             const change = parseChange(input.undo ?? input.change);
             const { rows } = await readTubs(storage);
             const row = rows.find((r) => r.id === input.flavor);
             if (!row || !change) throw new Error("Unknown flavor or change");
+
             const name =
               row.type && rows.filter((r) => r.name === row.name).length > 1
                 ? `${row.name} (${row.type})`
                 : row.name;
+
             const isUndo = input.undo !== undefined;
+
             const done = await changeTubs(
               storage,
               { id: row.id, name },
@@ -206,17 +228,22 @@ export const createPlugin = () =>
               ctx.user?.name || ctx.user?.email || "",
               isUndo,
             );
+
             const whyNot = () => {
               if (isUndo) return "Couldn’t undo. Those tubs have moved on since.";
+
               return change.action === "save"
                 ? `${name} changed while you had it open, so nothing was saved. Check the counts and set them again.`
                 : `No ${name} there to move. Someone may have just done it.`;
             };
+
             const result = done
               ? { done: isUndo ? null : { text: changeText(done, name), change: done } }
               : { failed: whyNot() };
+
             return { ...(await readTubs(storage)), ...result };
           }
+
           return readTubs(storage);
         },
       },
@@ -225,6 +252,7 @@ export const createPlugin = () =>
         permission: "content:read",
         handler: async (ctx) => {
           if (ctx.request.method === "POST") await runRefresh();
+
           return squareView();
         },
       },
@@ -233,6 +261,7 @@ export const createPlugin = () =>
         permission: "settings:manage",
         handler: async (ctx) => {
           if (ctx.request.method !== "POST") return connection();
+
           const input = (ctx.input ?? {}) as {
             action?: string;
             appId?: string;
@@ -242,15 +271,19 @@ export const createPlugin = () =>
             webhookKey?: string;
             on?: boolean;
           };
+
           const user = ctx.user?.id;
           if (!user) throw new Error("Sign in first");
+
           try {
             if (input.action === "start") return { go: await startConnecting(input, user) };
+
             if (input.action === "finish") await finishConnecting(input, user);
             else if (input.action === "webhook" && input.webhookKey?.trim())
               await saveWebhookKey(input.webhookKey.trim());
             else if (input.action === "editing") await setEditing(input.on === true);
             else throw new Error("Nothing to save.");
+
             return connection();
           } catch (error) {
             return { ...(await connection()), error: reason(error) };
@@ -259,4 +292,5 @@ export const createPlugin = () =>
       },
     },
   });
+
 export default createPlugin;

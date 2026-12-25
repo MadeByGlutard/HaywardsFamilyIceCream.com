@@ -12,15 +12,19 @@ type Connected = SquareConnection & { error?: string; go?: string };
 function Standing({ connected, failed }: { connected: boolean; failed: boolean }) {
   if (!connected) return <Badge variant="secondary">Not connected</Badge>;
   if (failed) return <Badge variant="warning">Needs a look</Badge>;
+
   return <Badge variant="success">Following Square</Badge>;
 }
+
 function Webhook({ live, on }: { live: boolean; on: boolean }) {
   if (!live) return <Badge variant="secondary">Live site only</Badge>;
+
   return on ? <Badge variant="success">On</Badge> : <Badge variant="warning">Not set up</Badge>;
 }
 
 export function SquarePage() {
   const [view, setView] = React.useState<SquareView>();
+
   /** Only admins get this; for everyone else it stays empty and the controls don't show. */
   const [app, setApp] = React.useState<Connected>();
   const [busy, setBusy] = React.useState("load");
@@ -35,54 +39,70 @@ export function SquarePage() {
     const result = (await action().catch((error: Error) => ({ error: error.message }))) ?? {};
     setSaid(result);
     setBusy("");
+
     if (result.error || ("done" in result && result.done))
       requestAnimationFrame(() => {
         top.current?.focus({ preventScroll: true });
         top.current?.scrollIntoView({ block: "center" });
       });
   };
+
   const load = async () => setView(await call<SquareView>("square"));
+
   const check = () =>
     run("check", async () => {
       const next = await call<SquareView>("square", {});
       setView(next);
+
       return next.errors.length ? {} : { done: "The site has the latest from Square." };
     });
+
   const change = async (body: object): Promise<Said | void> => {
     const next = await call<Connected>("square-connect", body);
+
     // Off to Square's approval page: keep the button busy until the browser leaves.
     if (next.go) return new Promise(() => location.assign(next.go!));
+
     setApp(next);
     if (next.error) return { error: next.error };
+
     setOpen(false);
     await load();
+
     return { done: "Saved." };
   };
+
   React.useEffect(() => {
     // Square comes back here with ?code&state, or ?error&state. Take them out of the address first.
     const back = new URLSearchParams(location.search);
     const returned = back.has("state") && (back.has("code") || back.has("error"));
     if (returned) history.replaceState(history.state, "", location.pathname);
+
     void run("load", async () => {
       const [, mine] = await Promise.all([
         load(),
         call<Connected>("square-connect").catch(() => undefined),
       ]);
+
       setApp(mine);
       if (!returned || !mine) return;
+
       const result = await change({
         action: "finish",
         code: back.get("code") ?? "",
         state: back.get("state"),
       });
+
       return result?.error ? result : { done: "Connected to Square." };
     });
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- once, when the page opens
   }, []);
+
   const submit = (action: string) => (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
     const values = Object.fromEntries(new FormData(form));
+
     void run(action, () => change({ action, ...values })).then(() =>
       form
         .querySelectorAll<HTMLInputElement>("input[type=password]")
@@ -91,10 +111,13 @@ export function SquarePage() {
   };
 
   const live = location.origin === LIVE;
+
   const onSite = [...(view?.choices.menus ?? []).map(({ name }) => name), "the Flavors list"]
     .join(", ")
     .replace(/, ([^,]+)$/, " and $1");
+
   const failed = !!view?.errors.length;
+
   return (
     <div className="max-w-4xl pb-6">
       <Title

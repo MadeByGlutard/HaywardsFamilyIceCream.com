@@ -25,8 +25,10 @@ test("password length rules", () => {
 
 test("changing passwords and making reset links are not public routes", () => {
   const { publicRoutes } = password();
+
   for (const route of ["change", "reset-link"])
     assert.ok(!publicRoutes.some((path) => path.endsWith(`/${route}`)));
+
   assert.ok(!publicRoutes.some((path) => path.endsWith("/")));
 });
 

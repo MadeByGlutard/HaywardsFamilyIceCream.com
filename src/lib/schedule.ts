@@ -18,6 +18,7 @@ import {
 } from "./schedule-dates";
 
 export type PeriodEntry = BaseEntry<Schedule>;
+
 export * from "./schedule-dates";
 
 export interface ScheduleContext {
@@ -57,8 +58,10 @@ export interface ScheduleContext {
 function previewParams(Astro: AstroGlobal) {
   const allowed = import.meta.env.DEV || __ACCESS_SIGN_IN__ || !!Astro.locals.user;
   if (!allowed) return {};
+
   const period = Astro.url.searchParams.get("period")?.trim().toLowerCase() || undefined;
   const today = Astro.url.searchParams.get("today")?.trim();
+
   return {
     period,
     today:
@@ -73,33 +76,41 @@ const cache = new WeakMap<Request, Promise<ScheduleContext>>();
 /** Period context for this request (memoised, so layout and page share one query). */
 export function getScheduleContext(Astro: AstroGlobal): Promise<ScheduleContext> {
   let pending = cache.get(Astro.request);
+
   if (!pending) {
     pending = build(Astro);
     cache.set(Astro.request, pending);
   }
+
   return pending;
 }
 
 async function build(Astro: AstroGlobal): Promise<ScheduleContext> {
   const { entries, error } = await getEmDashCollection("schedule", { limit: 200 });
   if (error) throw error;
+
   const toPeriod = (entry: (typeof entries)[number], start: string): PeriodEntry => ({
     slug: entry.id,
     data: entry.data as Schedule,
     edit: entry.edit as unknown as PeriodEntry["edit"],
     start,
   });
+
   // A period with no first day isn't on the calendar yet, even if it's published.
   const periods = scheduleOrder(
     entries.flatMap((entry) => {
       const start = milfordDay(entry.data.start_date);
+
       return start ? [toPeriod(entry, start)] : [];
     }),
   );
+
   const preview = previewParams(Astro);
   let today = preview.today ?? milfordDay(new Date())!;
+
   // Previewing a period: look at it from its own first day. One with no first day yet is shown as of today.
   const undated = entries.filter((entry) => !milfordDay(entry.data.start_date));
+
   const asked = preview.period
     ? (periods.filter((period) => period.slug.startsWith(preview.period!)).at(-1) ??
       undated
@@ -107,6 +118,7 @@ async function build(Astro: AstroGlobal): Promise<ScheduleContext> {
         .map((entry) => toPeriod(entry, today))
         .at(-1))
     : undefined;
+
   if (asked && !preview.today) today = asked.start;
   const active = asked ?? pickPeriod(periods, today);
   if (!active)
@@ -119,14 +131,18 @@ async function build(Astro: AstroGlobal): Promise<ScheduleContext> {
   const treesOpen = isTrees(active.data);
   const closed = isClosed(active.data);
   const nextTrees = periods.find((period) => isTrees(period.data) && period.start > today);
+
   const endedTrees = periods
     .filter((period) => {
       const end = lastDay(period, periods);
+
       return isTrees(period.data) && !!end && end < today && daysBetween(end, today) <= 60;
     })
     .at(-1);
+
   // Closed just before the tree lot (Thanksgiving): its photos already.
   const treesNext = closed && !!nextTrees && periods[periods.indexOf(active) + 1] === nextTrees;
+
   return {
     today,
     active,

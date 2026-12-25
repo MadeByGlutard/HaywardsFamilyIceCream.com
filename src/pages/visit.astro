@@ -4,9 +4,11 @@ import { getLocation, getPage, photoUrl, telephone, pageSeo } from "../lib/site"
 import { getScheduleContext } from "../lib/schedule";
 import { withSentences } from "../lib/text";
 import { cacheContentPage } from "../lib/cache";
+
 cacheContentPage(Astro);
 const [page, location] = await Promise.all([getPage("visit"), getLocation()]);
 if (!page) return Astro.rewrite("/404");
+
 const place = location.data;
 const schedule = await getScheduleContext(Astro);
 const status = schedule.status;

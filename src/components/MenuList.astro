@@ -8,15 +8,19 @@ import type { PartPick } from "../square/menus.ts";
 import { getScheduleContext } from "../lib/schedule";
 import Photo from "./Photo.astro";
 import { photoUrl, type SitePage, pageSeo } from "../lib/site";
+
 interface Props {
   page: SitePage;
 }
+
 const { page } = Astro.props;
 const { photo } = page.data;
 const { menu } = await getScheduleContext(Astro);
 const groups = await menuGroups(page.data.square_part as PartPick, menu);
+
 // On a wide screen a photo takes the third column.
 const columns = photo ? 2 : 3;
+
 // In the menu's own order, split into columns of about equal length.
 const columnsOf = splitEvenly(groups, columns, (group) => group.items.length + 2);
 ---

@@ -4,9 +4,11 @@ import Base from "../layouts/Base.astro";
 import Photo from "../components/Photo.astro";
 import { getPage, photoUrl, pageSeo } from "../lib/site";
 import { cacheContentPage } from "../lib/cache";
+
 cacheContentPage(Astro);
 const story = await getPage("history");
 if (!story) return Astro.rewrite("/404");
+
 const photo = story.data.photo;
 ---
 

@@ -27,11 +27,13 @@ const SETUP_COOKIE = "emdash_setup_nonce";
 export const POST: APIRoute = async (context) => {
   const db = database(context);
   if (!db) return apiError("NOT_CONFIGURED", "EmDash is not initialized", 500);
+
   try {
     const options = new OptionsRepository(db);
     const complete = await options.get("emdash:setup_complete");
     if (complete === true || complete === "true")
       return apiError("SETUP_COMPLETE", "Setup is already complete.", 400);
+
     // Written by the wizard's account step, along with a cookie for the browser running setup.
     const state = (await options.get("emdash:setup_state")) as {
       step?: string;
@@ -39,6 +41,7 @@ export const POST: APIRoute = async (context) => {
       name?: string;
       nonce?: string;
     } | null;
+
     const nonce = context.cookies.get(SETUP_COOKIE)?.value;
     if (
       state?.step !== "admin" ||
@@ -61,6 +64,7 @@ export const POST: APIRoute = async (context) => {
 
     const id = generateToken();
     const now = new Date().toISOString();
+
     // One statement, so two simultaneous requests can't both become the first admin.
     const { rows } = await sql`
 			INSERT INTO users (id, email, name, role, email_verified, created_at, updated_at)
@@ -68,12 +72,14 @@ export const POST: APIRoute = async (context) => {
 			WHERE NOT EXISTS (SELECT 1 FROM users)
 			RETURNING id
 		`.execute(db);
+
     if (!rows.length) return apiError("ADMIN_EXISTS", "An admin already exists.", 400);
 
     context.cookies.delete(SETUP_COOKIE, { path: "/_emdash/" });
     await setPassword(db, id, body.password as string);
     await finalizeSetup(db);
     await startSession(context, db, id);
+
     return apiSuccess({ success: true });
   } catch (error) {
     return handleError(error, "Could not create the admin", "PASSWORD_SETUP_ERROR");

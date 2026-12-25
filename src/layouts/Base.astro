@@ -12,6 +12,7 @@ import "@fontsource-variable/dm-sans";
 import "@fontsource-variable/newsreader/opsz-italic.css";
 import "@phosphor-icons/web/regular";
 import "../styles/theme.css";
+
 interface Props {
   title: string;
   description?: string;
@@ -20,23 +21,30 @@ interface Props {
   /** From the SEO panel: "noindex, nofollow" hides the page from search engines. */
   robots?: string;
 }
+
 const { title, content, robots } = Astro.props;
+
 const [settings, menu, location, { entries: sitePages }] = await Promise.all([
   getSiteSettings(),
   getMenu("primary"),
   getLocation(),
   getEmDashCollection("site_pages", { limit: 100 }),
 ]);
+
 const place = location.data;
+
 // A page without its own description or share image uses the site's tagline and default share image (Settings).
 const description = Astro.props.description || settings.tagline || undefined;
 const image = Astro.props.image || (settings.seo?.defaultOgImage as any)?.url || undefined;
+
 // "Milford, NH 03055" in Store info, split for search engines.
 const [, town = place.locality, region, postalCode] =
   place.locality.match(/^(.+?),\s*([A-Z]{2})\s+(\d{5}(?:-\d{4})?)$/) ?? [];
+
 const schedule = await getScheduleContext(Astro);
 const status = schedule.status;
 const preview = schedule.preview;
+
 // "We'll post our reopening day on Facebook": the notice links there.
 const linkSocial = (html: string) =>
   [
@@ -47,11 +55,13 @@ const linkSocial = (html: string) =>
       url ? out!.replace(new RegExp(`\\b${name}\\b`), `<a href="${url}">${name}</a>`) : out,
     html,
   );
+
 const statusEdit = status.edit;
 const siteTitle = place.name;
 const fullTitle = `${title} | ${siteTitle} · ${[town, region].filter(Boolean).join(", ")}`;
 const path = Astro.url.pathname.replace(/\/$/, "") || "/";
 const canonical = new URL(path, Astro.site).href;
+
 const page = createPublicPageContext({
   Astro,
   kind: content ? "content" : "custom",
@@ -64,6 +74,7 @@ const page = createPublicPageContext({
   siteName: siteTitle,
   ...(robots ? { seo: { robots } } : {}),
 });
+
 const structured = {
   "@context": "https://schema.org",
   "@type": "IceCreamShop",
@@ -86,6 +97,7 @@ const structured = {
 // (and the phone Menu) has only the pages ticked "Show in the top menu". Trees & wreaths shows
 // in the periods ticked "Show Trees & wreaths in the menu".
 const promoted = new Set(sitePages.filter((entry) => entry.data.top_menu).map((entry) => entry.id));
+
 const navItems = (menu?.items ?? [])
   .map((item) => ({
     label: item.label,
@@ -93,6 +105,7 @@ const navItems = (menu?.items ?? [])
     top: promoted.has(item.url.replace(/^\//, "").split("/")[0]),
   }))
   .filter((item) => item.url !== "/trees" || schedule.treesNav);
+
 const visit = sitePages.find((entry) => entry.id === "visit");
 const topItems = navItems.filter((item) => item.top);
 const showStrip = !!status.strip;
@@ -265,12 +278,14 @@ const themeColor = schedule.accent === "green" ? "#2e5a3c" : "#a71d2a";
     </footer>
     <script>
       import "../scripts/menu";
+
       // A link to #sources opens the sources it links to.
       const openTarget = () =>
         document
           .getElementById(location.hash.slice(1))
           ?.querySelector("details")
           ?.setAttribute("open", "");
+
       addEventListener("hashchange", openTarget);
       openTarget();
     </script>
@@ -279,14 +294,18 @@ const themeColor = schedule.accent === "green" ? "#2e5a3c" : "#a71d2a";
         // Design review: keep ?period= / ?today= when following internal links.
         (function () {
           var keep = new URLSearchParams();
+
           new URLSearchParams(location.search).forEach(function (v, k) {
             if (k === "period" || k === "today") keep.set(k, v);
           });
+
           document.querySelectorAll('a[href^="/"]:not([href^="/_emdash"])').forEach(function (a) {
             var url = new URL(a.getAttribute("href"), location.origin);
+
             keep.forEach(function (v, k) {
               if (!url.searchParams.has(k)) url.searchParams.set(k, v);
             });
+
             a.setAttribute("href", url.pathname + url.search + url.hash);
           });
         })();
