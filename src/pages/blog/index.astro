@@ -1,0 +1,59 @@
+---
+import { getEmDashCollection } from "emdash";
+import Base from "../../layouts/Base.astro";
+import PostByline from "../../components/PostByline.astro";
+import { cacheContentPage } from "../../lib/cache";
+import { getLocation, getPage, pageSeo, photoUrl } from "../../lib/site";
+
+cacheContentPage(Astro);
+
+const [page, { entries }, location] = await Promise.all([
+  getPage("blog"),
+  getEmDashCollection("posts", { limit: 100 }),
+  getLocation(),
+]);
+
+if (!page) return Astro.rewrite("/404");
+
+const posts = entries.toSorted(
+  (a, b) => (b.data.publishedAt?.getTime() ?? 0) - (a.data.publishedAt?.getTime() ?? 0),
+);
+---
+
+<Base
+  {...pageSeo(page, { description: page.data.excerpt })}
+  content={{ collection: "site_pages", id: page.data.id, slug: "blog" }}
+>
+  <section class="page-heading wrap">
+    <h1 {...page.headlineEdit}>{page.headline}</h1>
+    {page.data.excerpt && <p {...page.edit.excerpt}>{page.data.excerpt}</p>}
+  </section>
+  <section class="post-list wrap">
+    {posts.length === 0 && location.data.blog_empty && (
+      <p {...location.edit.blog_empty}>{location.data.blog_empty}</p>
+    )}
+    {posts.map((post) => (
+      <article>
+        <div>
+          <h2>
+            <a href={`/blog/${post.id}`} {...post.edit.title}>
+              {post.data.title}
+            </a>
+          </h2>
+          {post.data.excerpt && <p {...post.edit.excerpt}>{post.data.excerpt}</p>}
+          <PostByline byline={post.data.byline} date={post.data.publishedAt} compact />
+        </div>
+        {post.data.photo && (
+          <img
+            class="post-thumb"
+            src={photoUrl(post.data.photo)}
+            alt=""
+            width="160"
+            height="160"
+            loading="lazy"
+          />
+        )}
+      </article>
+    ))}
+  </section>
+</Base>

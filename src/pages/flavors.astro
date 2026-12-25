@@ -1,0 +1,126 @@
+---
+import MenuNote from "../components/MenuNote.astro";
+import Base from "../layouts/Base.astro";
+import Photo from "../components/Photo.astro";
+import { flavorGroups, menuGroups } from "../lib/catalog";
+import { getScheduleContext } from "../lib/schedule";
+import { fillSummary, getLocation, getPage, photoUrl, pageSeo } from "../lib/site";
+import type { PartPick } from "../square/menus.ts";
+import { cacheContentPage } from "../lib/cache";
+
+cacheContentPage(Astro);
+
+const [page, schedule, [main, ...rest], location] = await Promise.all([
+  getPage("flavors"),
+  getScheduleContext(Astro),
+  flavorGroups(),
+  getLocation(),
+]);
+
+if (!page) return Astro.rewrite("/404");
+
+const [sizes, ...extras] = await menuGroups(
+  page.data.square_part as PartPick | undefined,
+  schedule.menu,
+);
+
+const place = location.data;
+
+// The first heading in Square, Sizes, runs as sentences under the page's own. The others (cones,
+// toppings) sit under the first type of flavor, in the wide column; the rest of the types go down the side.
+// Plain sizes read as one list; anything with its own options (soft serve) gets its own label.
+const plain = sizes?.items.filter((item) => !item.options) ?? [];
+const own = sizes?.items.filter((item) => item.options) ?? [];
+---
+
+<Base
+  {...pageSeo(page, {
+    description:
+      fillSummary(page.data.summary, { flavors: main?.flavors.length }) || page.data.excerpt,
+    image: photoUrl(page.data.photo),
+  })}
+  content={{ collection: "site_pages", id: page.data.id, slug: "flavors" }}
+>
+  <section class="page-heading wrap">
+    <h1 {...page.headlineEdit}>{page.headline}</h1>
+    <MenuNote lead={page.data.excerpt} edit={page.edit.excerpt} />
+  </section>
+  {sizes && (
+    <div class="size-lines wrap">
+      {plain.length > 0 && (
+        <p>
+          <strong>{sizes.name}</strong>{" "}
+          {plain.map((item, i) => (
+            <>
+              {i > 0 && ", "}
+              <span {...item.edit.name}>{i > 0 ? item.name.toLowerCase() : item.name}</span>
+            </>
+          ))}
+        </p>
+      )}
+      {own.map((item) => (
+        <p>
+          <strong {...item.edit.name}>{item.name}</strong>{" "}
+          <span {...item.edit.options}>{item.options}</span>
+        </p>
+      ))}
+    </div>
+  )}
+  <div class="menu-layout wrap">
+    <div class="flavor-main">
+      {main && (
+        <section id={main.slug}>
+          <div class="section-rule">
+            <h2>{main.name}</h2>
+          </div>
+          <ul class="flavor-list" role="list">
+            {main.flavors.map((flavor) => (
+              <li>
+                <span class="row-name">{flavor.name}</span>
+                {flavor.description && <p>{flavor.description}</p>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <div class="flavor-extra">
+        {extras
+          .flatMap((group) => group.items)
+          .map((item) => (
+            <section>
+              <div class="section-rule">
+                <h2 {...item.edit.name}>{item.name}</h2>
+              </div>
+              <p {...item.edit.options}>{item.options}</p>
+            </section>
+          ))}
+      </div>
+    </div>
+    <div class="flavor-side">
+      {rest.map((type) => (
+        <section id={type.slug}>
+          <div class="section-rule">
+            <h2>{type.name}</h2>
+          </div>
+          {type.flavors.length > 0 ? (
+            <ul class="flavor-list" role="list">
+              {type.flavors.map((flavor) => (
+                <li>
+                  <span class="row-name">{flavor.name}</span>
+                  {flavor.description && <p>{flavor.description}</p>}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p {...location.edit.empty_note}>{place.empty_note}</p>
+          )}
+        </section>
+      ))}
+      {page.data.photo && (
+        <figure class="menu-photo">
+          <Photo image={page.data.photo} sizes="(max-width: 740px) 100vw, 400px" />
+        </figure>
+      )}
+    </div>
+  </div>
+</Base>

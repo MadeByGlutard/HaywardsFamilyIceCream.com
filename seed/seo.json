@@ -1,0 +1,18 @@
+[
+  {
+    "slug": "home",
+    "title": "Homemade ice cream"
+  },
+  {
+    "slug": "flavors",
+    "title": "Ice cream flavors"
+  },
+  {
+    "slug": "trees",
+    "title": "Christmas trees & wreaths"
+  },
+  {
+    "slug": "not-found",
+    "hidden": true
+  }
+]
