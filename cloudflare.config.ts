@@ -3,10 +3,10 @@ import { bindings, defineConfig, triggers } from "cf/config";
 // EMDASH_ENCRYPTION_KEY is a Worker secret. Locally it lives in .env
 // (see .env.example); in production it is uploaded with `cf deploy --secrets-file`.
 
-/** Empty until EmDash's setup fills it at launch. The port's own database, haywardsfamilyicecream-com, stays as it is. */
+/** Empty until EmDash's setup fills it at launch. It held the first EmDash port until that was backed up and cleared. */
 export const PRODUCTION_D1 = {
-  name: "haywards-website",
-  id: "629ca49b-6f5c-418b-91d1-fc6164d8ba79",
+  name: "haywardsfamilyicecream-com",
+  id: "406e55ec-a241-4bad-a648-15dc41f01810",
 };
 export const PRODUCTION_R2 = "haywardsfamilyicecream-com";
 

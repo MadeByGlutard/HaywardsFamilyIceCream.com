@@ -378,8 +378,8 @@ into the seed first, or is edited again after launch.
    doesn't build this repository as Gatsby. The live site stays as it is. Then squash and merge into
    `main`, so the photos this branch once held never reach its history.
 2. **Deploy:** check the `EMDASH_ENCRYPTION_KEY` secret exists, then `npm run deploy` from `main` (it
-   refuses anything else). It uses a new, empty database (`haywards-website`); the port's database isn't
-   touched. The domain isn't either.
+   refuses anything else). It uses the empty database `haywardsfamilyicecream-com`. The domain isn't
+   touched.
 3. **Set up:** open the `workers.dev` address's `/admin` (behind Access) and go through EmDash's setup.
    Keep the title and tagline, keep the sample content ticked (it is the seed), choose
    "Email and password". The starting photos are already in the bucket; setup stops and names any that aren't. Do this before the domain moves: whoever opens setup first becomes the admin.
