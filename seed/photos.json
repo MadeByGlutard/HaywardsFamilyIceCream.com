@@ -174,5 +174,16 @@
     "height": 750,
     "blurhash": "LJJa_o^*emx[*Jo$M{xuETS$NHof",
     "dominant_color": "rgb(160,158,136)"
+  },
+  {
+    "id": "01M8CAXF38N02AZQ0X06GQ3KK0",
+    "filename": "jennifer.jpg",
+    "storage_key": "01M8CAXF1W95CN1AW28D68MMK5.jpg",
+    "content_hash": "sha1:19859c983649fdda5979a27e798e95748de18411",
+    "size": 33427,
+    "width": 320,
+    "height": 320,
+    "blurhash": "LcD^AptR.9xb?wj[WCWAtSjYRiWV",
+    "dominant_color": "rgb(103,114,125)"
   }
 ]

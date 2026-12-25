@@ -2559,8 +2559,9 @@
   "bylines": [
     {
       "id": "byline-jennifer",
-      "slug": "jennifer",
-      "displayName": "Jennifer"
+      "slug": "jennifer-robinson",
+      "displayName": "Jennifer Robinson",
+      "avatar": { "storageKey": "01M8CAXF1W95CN1AW28D68MMK5.jpg" }
     }
   ]
 }

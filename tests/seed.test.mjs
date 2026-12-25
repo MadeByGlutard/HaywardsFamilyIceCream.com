@@ -64,6 +64,10 @@ test('the menu and the bands lead to pages that exist', () => {
   assert.deepEqual(bands, [{ page: 'home', target: 'history' }, { page: 'trees', target: 'visit' }]);
 });
 
+test('the blog post has its author, with the photo', () => {
+  assert.deepEqual(db.rows('SELECT b.display_name, m.filename FROM _emdash_bylines b JOIN media m ON m.id = b.avatar_media_id'), [{ display_name: 'Jennifer Robinson', filename: 'jennifer.jpg' }]);
+});
+
 test('every photo the content uses is added, once, and is the file it says it is', () => {
   const used = [...new Set(JSON.stringify([seed.content, seed.settings]).match(/01[A-HJKMNP-TV-Z0-9]{24}(?=")/g))];
   for (const id of used) assert.ok(photos.some((photo) => photo.id === id), id);
