@@ -1,4 +1,5 @@
 ---
+import Icon from "../components/Icon.astro";
 import { getEmDashCollection } from "emdash";
 import { PortableText } from "emdash/ui";
 import Base from "../layouts/Base.astro";
@@ -64,14 +65,15 @@ const rules = blocks.slice(split);
       )}
       <p class="job-actions">
         <a class="button" href={telephone(place.phone)}>
-          <i class="ph ph-phone" aria-hidden="true"></i>Call {place.phone}
+          <Icon name="phone" />
+          Call {place.phone}
         </a>
         {place.email && place.email_button && (
           <a
             class="button button-line"
             href={`mailto:${place.email}?subject=${encodeURIComponent(page.data.title)}`}
           >
-            <i class="ph ph-envelope-simple" aria-hidden="true"></i>
+            <Icon name="envelope-simple" />
             {place.email_button}
           </a>
         )}

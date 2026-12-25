@@ -44,7 +44,6 @@ export const fromStored = (s: StoredTubs): Tubs => ({
 });
 
 export const EMPTY: Tubs = { hard: 0, back: 0, front: 0, cab: false };
-export const tubsInAll = (t: Tubs) => t.hard + t.back + t.front + (t.cab ? 1 : 0);
 
 /**
  * One change, as the page sends it. `swap` and `before` let it be undone: the server fills in
@@ -144,8 +143,6 @@ const WHERE: Record<Count, string> = {
   back: "the back freezer",
   front: "the front freezer",
 };
-
-export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** What the snackbar and the change log say. */
 export function changeText(change: Change, name: string) {

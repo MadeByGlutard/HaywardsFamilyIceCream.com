@@ -1,4 +1,5 @@
 ---
+import Icon from "../components/Icon.astro";
 import { getEmDashCollection, getMenu, getSiteSettings } from "emdash";
 import { EmDashHead, EmDashBodyStart, EmDashBodyEnd } from "emdash/ui";
 import { createPublicPageContext } from "emdash/page";
@@ -10,7 +11,6 @@ import "@fontsource-variable/fraunces/opsz.css";
 import "@fontsource-variable/dm-sans";
 // Newsreader italic sets the site's italic lines (tagline, kickers, footer labels).
 import "@fontsource-variable/newsreader/opsz-italic.css";
-import "@phosphor-icons/web/regular";
 import "../styles/theme.css";
 
 interface Props {
@@ -165,10 +165,11 @@ const themeColor = schedule.accent === "green" ? "#2e5a3c" : "#a71d2a";
           <em>{place.tagline}</em>
         </p>
         <a class="menu-button" href="#pages" aria-haspopup="dialog">
-          <i class="ph ph-list" aria-hidden="true"></i>Menu
+          <Icon name="list" />
+          Menu
         </a>
         <a class="brand" href="/" aria-label={`${siteTitle}, home`}>
-          <img src="/brand/logo.png" alt={siteTitle} width="768" height="216" />
+          <img src="/brand/logo.webp" alt={siteTitle} width="768" height="216" />
         </a>
         <p class="masthead-contact">
           <a href={place.directions}>
@@ -178,7 +179,8 @@ const themeColor = schedule.accent === "green" ? "#2e5a3c" : "#a71d2a";
           <a href={telephone(place.phone)}>{place.phone}</a>
         </p>
         <a class="call-link" href={telephone(place.phone)} aria-label={`Call ${place.phone}`}>
-          <i class="ph ph-phone" aria-hidden="true"></i>Call
+          <Icon name="phone" />
+          Call
         </a>
       </div>
       <div class="nav-bar">
@@ -209,7 +211,7 @@ const themeColor = schedule.accent === "green" ? "#2e5a3c" : "#a71d2a";
               </a>
             </span>
             <a class="directions-link" href={place.directions}>
-              <i class="ph ph-map-pin" aria-hidden="true"></i>
+              <Icon name="map-pin" />
               <span>{place.address}</span>
               <span class="sr-only">, directions</span>
             </a>
@@ -222,7 +224,8 @@ const themeColor = schedule.accent === "green" ? "#2e5a3c" : "#a71d2a";
       <div class="menu-panel">
         <div class="menu-top">
           <button class="menu-button" type="button" data-close>
-            <i class="ph ph-x" aria-hidden="true"></i>Close
+            <Icon name="x" />
+            Close
           </button>
         </div>
         <nav aria-label="Pages">
@@ -234,10 +237,12 @@ const themeColor = schedule.accent === "green" ? "#2e5a3c" : "#a71d2a";
         </nav>
         <p class="menu-actions">
           <a class="button" href={place.directions}>
-            <i class="ph ph-map-pin" aria-hidden="true"></i>Directions
+            <Icon name="map-pin" />
+            Directions
           </a>
           <a class="button button-line" href={telephone(place.phone)}>
-            <i class="ph ph-phone" aria-hidden="true"></i>Call
+            <Icon name="phone" />
+            Call
           </a>
         </p>
       </div>

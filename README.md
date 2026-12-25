@@ -91,8 +91,10 @@ EmDash's passkey-first login and invite screens to it:
   once their password has changed since it was made.
 
 Cloudflare Access (Zero Trust team `misty-night-ed60`) separately guards the `workers.dev`
-address and previews, for developers only. The real domain has no Access in front of it, so
-finish setup before attaching it: until then, whoever opens the wizard first becomes admin.
+address and previews, for developers only. The real domain has no Access in front of it.
+
+Keep two people as admins, so one can reset the other's password, and don't use the stand's public
+email address to sign in.
 
 ## Previews
 
@@ -103,8 +105,6 @@ copy of production, so the two can be compared, and then keeps its own edits:
 - `npm run preview:deploy` creates them the first time, copies production's content and photos in, and
   runs `cf previews deploy`. Production is only read. Later runs keep the preview's content;
   `-- --fresh` throws its content and photos away and copies production again. The log says what it did.
-- **Until production is set up** there is nothing to copy, so a preview starts from `seed/seed.json`, with
-  the starting photos from production's bucket. One that did keeps that content after launch, until `-- --fresh`.
 - **What stays behind:** staff accounts, passwords, invites, sessions and tokens, who wrote or moved what,
   plugins' settings (the Square connection among them), the live site's address and the switch that lets a copy change
   Square. The menu and flavors last read from Square and the tub counts come along. `scripts/clone.mjs` lists the
@@ -243,8 +243,9 @@ Anything staff can manage in the admin lives there, not in this repository:
 - **Photos** are in the Media library and each page's Photo and Photos fields (Home's Photos, the
   Trees gallery, a menu page's photo, History's postcard and its caption). A schedule period's Home
   page photos replace the Home page's while it's on (the tree lot's also show while closed just
-  before it). Crops follow each photo's focal point. `seed/photos.json` lists the
-  starting set, which setup adds to the library once. The files are only in production's bucket
+  before it). Crops follow each photo's focal point. Each is sent as WebP at
+  about the size it's shown, on the addresses listed in `astro.config.mjs` (`image.remotePatterns`).
+  `seed/photos.json` lists the starting set, which setup adds to the library once. The files are only in production's bucket
   (`haywardsfamilyicecream-com`, uploaded 2026-12-25), not in this repository.
 - **History's sources** are its Sources field.
 - **Search engines:** each page's title, description, share image and "hide from search engines"
@@ -321,7 +322,7 @@ Each copy of the site is connected from its own admin, with the Square applicati
    address the page shows. The app holds only one, and it is only used while connecting, so changing it doesn't
    disconnect another copy.
 2. Enter the application ID and secret, press Connect Square and approve.
-3. Live site only, after the domain has moved: under Webhooks, Production, subscribe
+3. Live site only: under Webhooks, Production, subscribe
    `https://haywardsfamilyicecream.com/api/square-webhook` to `catalog.version.updated` and save its
    signature key on the same page. Previews have no cron and Square can't get past Access, so there
    Check Square now is the only way to update.
@@ -381,15 +382,9 @@ Launched December 25, 2026. `haywardsfamilyicecream.com` is a custom domain of t
 
 Left to do after launch:
 
-1. Set the Site URL in Settings → General, or invites link to `workers.dev`, which staff can't open.
-2. Add Square's webhook (Connecting). Rename a flavor in Square and see it change on the site. On the
-   preview, turn off "Change flavors in Square" if it was on.
-3. Turn on daily backups in Settings → Backups.
-4. Invite staff. Make two people admins, so one can reset the other's password, and don't use the
-   stand's public email address to sign in.
-5. In Google Search Console, submit `https://haywardsfamilyicecream.com/sitemap.xml` in place of
+1. In Google Search Console, submit `https://haywardsfamilyicecream.com/sitemap.xml` in place of
    Gatsby's `/sitemap-index.xml`.
-6. Rotate the Google Maps key that `main` once committed.
+2. See Square's webhook arrive (Connecting): rename a flavor in Square and see it change on the site.
 
 ## Guardrails
 

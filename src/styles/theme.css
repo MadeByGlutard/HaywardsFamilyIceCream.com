@@ -227,8 +227,12 @@ figcaption {
   object-fit: cover;
 }
 
-.ph {
-  line-height: 1;
+.icon {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.0625em;
+  fill: currentColor;
 }
 
 .sr-only {
@@ -300,7 +304,7 @@ mark.placeholder {
   color: var(--white);
 }
 
-.button .ph {
+.button .icon {
   font-size: 1.15em;
 }
 
@@ -516,8 +520,8 @@ mark.placeholder {
   display: inline-flex;
 }
 
-.menu-button .ph,
-.call-link .ph {
+.menu-button .icon,
+.call-link .icon {
   font-size: 22px;
 }
 
@@ -763,7 +767,7 @@ html:has(.menu-sheet[open]) {
   text-decoration: none;
 }
 
-.news-columns h2 .ph {
+.news-columns h2 .icon {
   font-size: 0.75em;
   color: var(--accent);
 }
@@ -789,7 +793,7 @@ html:has(.menu-sheet[open]) {
   text-decoration: none;
 }
 
-.trees-line .ph {
+.trees-line .icon {
   font-size: 0.75em;
   color: var(--accent);
 }
@@ -887,16 +891,14 @@ html:has(.menu-sheet[open]) {
   padding-top: 10px;
 }
 
-.menu-group .section-rule,
-.trees-group .section-rule {
+.menu-group .section-rule {
   flex-wrap: wrap;
   gap: 4px var(--s3);
 }
 
 .flavor-main h2,
 .flavor-side h2,
-.menu-group h2,
-.trees-group h2 {
+.menu-group h2 {
   font-size: 1.5rem;
 }
 
@@ -1068,7 +1070,7 @@ html:has(.menu-sheet[open]) {
   display: none;
 }
 
-.sources details[open] summary .ph {
+.sources details[open] summary .icon {
   transform: rotate(45deg);
 }
 
@@ -1774,7 +1776,7 @@ main:has(> .end-band:last-child) + .footer {
     display: inline;
   }
 
-  .directions-link .ph {
+  .directions-link .icon {
     display: none;
   }
 }

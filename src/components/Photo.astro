@@ -12,6 +12,11 @@ interface Props {
 }
 
 const { image, sizes, priority = false } = Astro.props;
+
+// Never wider than the photo itself: Astro doesn't know its size and would offer enlarged copies.
+const widths = [400, 640, 750, 828, 1080, 1280, 1600, 1920].filter((w) => w < image?.width);
+if (image?.width <= 1920) widths.push(image.width);
 ---
 
-{image && <Image image={image} sizes={sizes} priority={priority} />}
+{/* At the default quality, a full-size WebP is larger than the JPEG it's made from. */}
+{image && <Image image={image} sizes={sizes} priority={priority} quality={75} {...{ widths }} />}
