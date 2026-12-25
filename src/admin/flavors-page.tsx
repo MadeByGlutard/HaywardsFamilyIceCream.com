@@ -60,12 +60,14 @@ export function FlavorsPage() {
 		setView(next);
 		return next.error ?? "";
 	};
-	const settle = async (ids: string[], putBack: boolean) => {
+	const settle = async (name: string, body: object, said: string) => {
 		setDone("");
-		const failed = await send(String(putBack), { settle: ids, putBack });
+		const failed = await send(name, body);
 		setError(failed);
-		if (!failed) setDone(putBack ? "The allergens are back in Square." : "Noted. The site follows Square again.");
+		if (!failed) setDone(said);
 	};
+	const settleLost = (putBack: boolean) => settle(`lost ${putBack}`, { settle: lost.map((flavor) => ({ id: flavor.id, allergens: flavor.lost })), putBack }, putBack ? "The allergens are back in Square." : "Noted. The site follows Square again.");
+	const settleDeleted = ({ id, name }: Flavor, putBack: boolean) => settle(`${id} ${putBack}`, { deleted: id, putBack }, putBack ? `${name} is back in Square and on the site’s list.` : `Noted. ${name} is gone.`);
 	const close = () => {
 		setOpen(undefined);
 		from.current?.focus();
@@ -84,7 +86,7 @@ export function FlavorsPage() {
 			<Title name="Flavors" about="This is the Flavors list in Square. What you save here changes there, and on the site."
 				action={view && !view.locked && <Button variant="primary" className="min-h-11" onClick={(event: React.MouseEvent<HTMLElement>) => { from.current = event.currentTarget; setDone(""); setOpen("new"); }}>Add a flavor</Button>} />
 			<div className="mt-6 grid gap-6">
-				<div role="status" aria-live="polite" className={!view || error || done || view.locked || view.errors.length || lost.length ? "grid gap-3" : "sr-only"}>
+				<div role="status" aria-live="polite" className={!view || error || done || view.locked || view.errors.length || lost.length || view.deleted.length ? "grid gap-3" : "sr-only"}>
 					{!view && !error && <div className="flex items-center gap-2 text-sm text-kumo-subtle"><Loader />Loading…</div>}
 					{error && <Banner variant="error" title="That didn’t work" description={error === FAILED ? "Reload the page and try again." : error} />}
 					{done && <Banner title={done} />}
@@ -94,10 +96,17 @@ export function FlavorsPage() {
 						<List names={lost.map((flavor) => <><strong>{flavor.name}</strong>: {flavor.lost!.join(", ")}</>)} />
 						<p>They were listed before. The site keeps them until someone says which is right.</p>
 						{!view?.locked && <div className="flex flex-wrap gap-2">
-							<Button variant="primary" loading={busy === "true"} disabled={!!busy} onClick={() => settle(lost.map(({ id }) => id), true)}>Put {lost.length === 1 ? "it" : "them"} back in Square</Button>
-							<Button loading={busy === "false"} disabled={!!busy} onClick={() => settle(lost.map(({ id }) => id), false)}>They were taken off on purpose</Button>
+							<Button variant="primary" loading={busy === "lost true"} disabled={!!busy} onClick={() => settleLost(true)}>Put {lost.length === 1 ? "it" : "them"} back in Square</Button>
+							<Button loading={busy === "lost false"} disabled={!!busy} onClick={() => settleLost(false)}>They were taken off on purpose</Button>
 						</div>}
 					</div>} />}
+					{view?.deleted.map((flavor) => <Banner key={flavor.id} variant="alert" title={`${flavor.name} was deleted in Square`} description={<div className="grid gap-3 text-kumo-default">
+						<p>So it’s off the site. Its details{flavor.allergens.length ? `, with its allergens (${flavor.allergens.join(", ").toLowerCase()}),` : ""} are still kept here, and nowhere else.</p>
+						{!view.locked && <div className="flex flex-wrap gap-2">
+							<Button variant="primary" loading={busy === `${flavor.id} true`} disabled={!!busy} onClick={() => settleDeleted(flavor, true)}>Put it back in Square</Button>
+							<Button loading={busy === `${flavor.id} false`} disabled={!!busy} onClick={() => settleDeleted(flavor, false)}>It’s gone for good</Button>
+						</div>}
+					</div>} />)}
 				</div>
 				{view && <Input size="lg" type="search" className="w-full" placeholder="Find a flavor" aria-label="Find a flavor" autoComplete="off" value={find} onChange={(event) => setFind(event.target.value)} />}
 				{view && q && !groups.length && <p className="text-sm text-kumo-subtle">No flavor matches “{find.trim()}”.</p>}
@@ -161,7 +170,7 @@ function Editor({ flavor, view, busy, onClose, onSave }: { flavor?: Flavor; view
 	const save = async () => {
 		setFailed("");
 		const was = flavor && { ...detailsOf(flavor), allergens: flavor.allergens.filter((name) => !flavor.lost?.includes(name)) };
-		const problem = await onSave({ id: flavor?.id, flavor: { ...draft, allergens }, was, photo }, draft.name.trim());
+		const problem = await onSave({ id: flavor?.id, flavor: { ...draft, allergens }, was, seen: flavor?.allergens, photo }, draft.name.trim());
 		if (problem) setFailed(problem);
 	};
 	return (
@@ -191,7 +200,7 @@ function Editor({ flavor, view, busy, onClose, onSave }: { flavor?: Flavor; view
 					await shrink(picked).then((data) => { setPhoto(data); setTouched(true); setFailed(""); }, (error) => setFailed(error.message));
 				}} />
 			</div>
-			{failed && <div role="alert"><Banner variant="error" title="Not saved" description={failed} /></div>}
+			{failed && <div role="alert"><Banner variant="error" title="That didn’t go through" description={failed} /></div>}
 			<Actions save="Save" busy={busy} disabled={!draft.name.trim() || left < 0 || (!!flavor && !touched)} onSave={save} onClose={onClose} />
 		</Sheet>
 	);

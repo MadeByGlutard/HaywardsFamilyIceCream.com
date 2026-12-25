@@ -9,7 +9,7 @@
 import starting from '../../seed/square.json' with { type: 'json' };
 import { SQUARE_TAG } from '../lib/cache.ts';
 import { readCatalog, readFlavorList, readPhotos, type ListPlace, type SquareAccess } from './api.ts';
-import { keepAllergens, toFlavors, type Flavor, type KnownAllergens } from './flavors.ts';
+import { deletedFlavors, keepAllergens, toFlavors, type Flavor, type KnownAllergens, type Settled } from './flavors.ts';
 import { buildMenus, type SquareMenus } from './menus.ts';
 
 export interface Snapshot {
@@ -18,6 +18,8 @@ export interface Snapshot {
   menus: SquareMenus;
   flavors: Flavor[];
   known: KnownAllergens[];
+  /** Deleted in Square, and nobody here has said that's right yet. Not on the site. */
+  deleted?: Flavor[];
   place: ListPlace;
   /** What went wrong the last time, if anything. */
   errors: string[];
@@ -63,12 +65,12 @@ const outcome = <T>(work: () => T | Promise<T>): Promise<{ value: T; error?: und
 
 export interface RefreshOptions {
   purge?: () => Promise<void>;
-  /** Flavors whose allergens someone here has just checked, so Square's word for them stands. */
-  settled?: string[];
+  /** What someone here has just decided. Given at all, even empty, Square is read again whoever else is reading it. */
+  settled?: Settled[];
 }
 
 /** One reading of Square, start to finish. Never throws for Square's sake: what went wrong is in `errors`. */
-export async function refresh(db: Db, access: SquareAccess, { purge = purgePages, settled = [] }: RefreshOptions = {}): Promise<Snapshot> {
+export async function refresh(db: Db, access: SquareAccess, { purge = purgePages, settled }: RefreshOptions = {}): Promise<Snapshot> {
   for (let attempt = 0; attempt < 5; attempt++) {
     const at = new Date().toISOString();
     const { place } = await readSnapshot(db);
@@ -84,7 +86,7 @@ export async function refresh(db: Db, access: SquareAccess, { purge = purgePages
     // Worked out from the snapshot as it is now: another run, or a change made here, may have finished meanwhile.
     const before = await readSnapshot(db);
     if (before.read && before.at >= at) {
-      if (!settled.length) return before;
+      if (!settled) return before;
       continue;
     }
     const menus = catalog.error === undefined ? await outcome(() => buildMenus(catalog.value!, before.menus)) : catalog;
@@ -93,7 +95,7 @@ export async function refresh(db: Db, access: SquareAccess, { purge = purgePages
     if (menus.error === undefined) Object.assign(next, menus.value);
     if (flavors.value) {
       const { held, list } = flavors.value;
-      Object.assign(next, keepAllergens(list, before.known, settled), { place: { list: held.list.id, definitions: held.definitions.map(({ id }) => id) } });
+      Object.assign(next, keepAllergens(list, before.known, settled), { deleted: deletedFlavors(before.flavors, before.deleted ?? [], list, settled), place: { list: held.list.id, definitions: held.definitions.map(({ id }) => id) } });
     }
     if (!(await replace(db, before, next))) continue;
     // After trouble, clear the pages even if nothing changed since: that may be what failed.

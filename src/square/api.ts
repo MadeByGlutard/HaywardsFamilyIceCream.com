@@ -19,13 +19,19 @@ const VERSION = '2026-11-18';
 const TIMEOUT_MS = 20_000;
 const MAX_PAGES = 20;
 
+/** Down, or too slow to answer. */
+export class SquareUnreachable extends Error {
+  constructor() { super('Square isn’t answering right now.'); }
+}
+
 async function post(path: string, body: unknown, token?: string) {
   const response = await fetch(`${SQUARE}${path}`, {
     method: 'POST',
     headers: { ...(body instanceof FormData ? {} : { 'Content-Type': 'application/json' }), 'Square-Version': VERSION, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: body instanceof FormData ? body : JSON.stringify(body),
     signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
+  }).catch(() => { throw new SquareUnreachable(); });
+  if (response.status >= 500) throw new SquareUnreachable();
   const json = (await response.json().catch(() => ({}))) as any;
   return { status: response.status, ok: response.ok && !json.errors?.length, json };
 }
@@ -35,7 +41,7 @@ const reason = (what: string, { status, json }: { status: number; json: any }) =
   new Error(status === 401 ? 'Square no longer accepts this connection. Reconnect it under Plugins, Square.' : `${what}: ${status} ${json.errors?.map((error: any) => error.detail || error.code).join('; ') || json.message || ''}`.trim());
 
 /**
- * Access tokens are kept in memory only, never in the database (previews copy it). They last a day
+ * Access tokens are kept in memory only, never in the database (or in a backup). They last a day
  * and a new one costs one request, so there is nothing to renew on a schedule.
  */
 const cached = new Map<string, { from: string; token: string; until: number }>();
@@ -131,7 +137,9 @@ export async function uploadPhoto(access: SquareAccess, name: string, { bytes, t
 /** The only way anything but a photo's file is written to Square. All of it or none; gives what Square then holds. */
 export async function writeFlavors(access: SquareAccess, objects: CatalogObject[], held: FlavorList, photos: string[] = []) {
   onlyFlavors(objects, held, photos);
-  const result = await ask(access, '/v2/catalog/batch-upsert', { idempotency_key: crypto.randomUUID(), batches: [{ objects }] }, EDIT);
+  const result = await ask(access, '/v2/catalog/batch-upsert', { idempotency_key: crypto.randomUUID(), batches: [{ objects }] }, EDIT).catch((error) => {
+    throw error instanceof SquareUnreachable ? new Error('Square stopped answering part way, so this may or may not have been saved. Check it before trying again.') : error;
+  });
   if (result.json.errors?.some((error: any) => error.code === 'VERSION_MISMATCH' || error.code === 'CONFLICT')) throw new SquareConflict('Someone changed this in Square at the same moment. Try again.');
   if (!result.ok) throw refusal(result);
   return (result.json.objects ?? []) as CatalogObject[];

@@ -143,23 +143,35 @@ export const sameDetails = (a: FlavorDetails, b: FlavorDetails) =>
 
 /** Every flavor ever known to contain something, so that can't quietly go missing in Square. */
 export interface KnownAllergens { id: string; name: string; allergens: string[] }
+/** A flavor someone here has just decided about, and the allergens they saw. */
+export interface Settled { id: string; allergens: string[] }
 const keyOf = (flavor: Pick<Flavor, 'name' | 'type'>) => squareName(flavor).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 
 /**
  * Puts back any allergen a flavor was known to have and Square no longer lists, and marks it as
  * lost for staff to settle. A flavor deleted and made again in Square is known by its name.
- * `settled` are flavors whose allergens someone here has just checked: Square's word stands.
+ * `settled` is what someone here was just looking at. Square's word stands for those allergens, and
+ * any other that has gone missing since is still marked.
  */
-export function keepAllergens(flavors: Flavor[], known: KnownAllergens[], settled: string[] = []) {
+export function keepAllergens(flavors: Flavor[], known: KnownAllergens[], settled: Settled[] = []) {
   const kept = flavors.map((flavor): Flavor => {
-    if (settled.includes(flavor.id)) return flavor;
+    const seen = settled.filter(({ id }) => id === flavor.id).flatMap(({ allergens }) => allergens);
     const before = known.filter((one) => one.id === flavor.id || one.name === keyOf(flavor)).flatMap((one) => one.allergens);
-    const lost = [...new Set(before)].filter((allergen) => !flavor.allergens.includes(allergen));
+    const lost = [...new Set(before)].filter((allergen) => !flavor.allergens.includes(allergen) && !seen.includes(allergen));
     return lost.length ? { ...flavor, allergens: [...flavor.allergens, ...lost], lost } : flavor;
   });
   const now = kept.filter(({ allergens }) => allergens.length).map((flavor) => ({ id: flavor.id, name: keyOf(flavor), allergens: flavor.allergens }));
   const gone = known.filter((one) => !kept.some((flavor) => flavor.id === one.id || keyOf(flavor) === one.name));
   return { flavors: kept, known: [...now, ...gone] };
+}
+
+/**
+ * Flavors deleted in Square, as they last were, until someone here puts them back or lets them go.
+ * Our details go with a flavor when it's deleted there, so this is the only place they're still kept.
+ */
+export function deletedFlavors(before: Flavor[], deleted: Flavor[], now: Flavor[], settled: Settled[] = []): Flavor[] {
+  const gone = [...deleted, ...before].filter((flavor) => !settled.some(({ id }) => id === flavor.id) && !now.some((one) => one.id === flavor.id || keyOf(one) === keyOf(flavor)));
+  return [...new Map(gone.map(({ lost: _, ...flavor }) => [keyOf(flavor), flavor])).values()];
 }
 
 /**

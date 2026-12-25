@@ -277,8 +277,12 @@ Anything staff can manage in the admin lives there, not in this repository:
 - **The gate:** permission to edit items covers the whole catalog, prices included, so
   `onlyFlavors` lets through only our list's flavors: name, our four attributes, hidden online, and photos
   the site uploaded. Everything else on a flavor goes back exactly as it came. Reads use a read-only token.
-- **Changing Square is off on every copy but the live site.** Every copy shares Hayward's one Square
-  account. An admin can turn it on for a preview in Plugins → Square.
+- **A flavor deleted in Square** takes our details with it there, and the Dashboard can't show them in the
+  first place. The snapshot keeps it as it last was, off the site, and the Flavors page offers to put it
+  back until someone says it's gone for good. Put back, it is a new modifier: tub counts start over, and a price or
+  sold out set in Square isn't restored.
+- **Changing Square is off on every copy**, the live site included, until an admin turns it on there in
+  Plugins → Square. They all share Hayward's one Square account.
 - **Secrets** (the app's secret, the refresh token, the webhook key) are in `options`, encrypted with
   `EMDASH_ENCRYPTION_KEY`, and never go back to a browser. The refresh token doesn't expire.
 
@@ -364,7 +368,7 @@ into the seed first, or is edited again after launch.
    - Publish a banner change in the admin and see it at once (purge on publish).
    - `/login` works with a password; `/admin` asks for it.
    - The cron trigger runs (Worker logs, every minute).
-   - Connect Square and add the webhook (Connecting). Rename a flavor in Square and see it change on the
+   - Connect Square, turn on "Change flavors in Square" and add the webhook (Connecting). Rename a flavor in Square and see it change on the
      site. On the preview, turn off "Change flavors in Square" if it was on.
    - In Google Search Console, submit `https://haywardsfamilyicecream.com/sitemap.xml` in place of
      Gatsby's `/sitemap-index.xml`.

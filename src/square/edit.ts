@@ -3,8 +3,8 @@
  * goes through the gate in flavors.ts, is checked against what Square says it saved, and ends with
  * the site reading Square again.
  */
-import { readFlavorList, SquareConflict, uploadPhoto, writeFlavors, type PhotoFile, type SquareAccess } from './api.ts';
-import { missingDefinitions, modifiersOf, problemWith, sameDetails, squareName, toFlavor, toModifier, type FlavorDetails, type FlavorList } from './flavors.ts';
+import { readFlavorList, readPhotos, SquareConflict, uploadPhoto, writeFlavors, type PhotoFile, type SquareAccess } from './api.ts';
+import { missingDefinitions, modifiersOf, problemWith, sameDetails, squareName, toFlavor, toModifier, type FlavorDetails, type FlavorList, type Settled } from './flavors.ts';
 import { readSnapshot, refresh, type Db, type RefreshOptions } from './snapshot.ts';
 import type { CatalogObject } from './menus.ts';
 
@@ -14,9 +14,15 @@ export interface FlavorEdit {
   flavor: FlavorDetails;
   /** What the form opened with, so a change made in Square meanwhile isn't written over. */
   was?: FlavorDetails;
+  /** The allergens it showed, with any missing in Square. Leaving one of these out is deliberate. */
+  seen?: string[];
   /** A new photo, null to take it off, or undefined to leave it. */
   photo?: PhotoFile | null;
 }
+
+/** Square's list as it is now. Every change starts here, so when Square is down nothing has been sent. */
+const current = async (db: Db, access: SquareAccess) =>
+  readFlavorList(access, (await readSnapshot(db)).place).catch((error: Error) => { throw new Error(`${error.message} Nothing was saved.`); });
 
 async function withDefinitions(access: SquareAccess, held: FlavorList, flavors: FlavorDetails[]): Promise<FlavorList> {
   const missing = missingDefinitions(held.definitions, flavors);
@@ -32,8 +38,8 @@ function check(saved: CatalogObject[], wanted: FlavorDetails[], { definitions }:
 }
 
 /** Writes, then reads Square again even if the write failed part way. Gives the new snapshot. */
-async function thenRefresh(db: Db, access: SquareAccess, options: RefreshOptions | undefined, work: () => Promise<string[]>) {
-  let settled: string[] = [];
+async function thenRefresh(db: Db, access: SquareAccess, options: RefreshOptions | undefined, work: () => Promise<Settled[]>) {
+  let settled: Settled[];
   try {
     settled = await work();
   } catch (error) {
@@ -43,9 +49,9 @@ async function thenRefresh(db: Db, access: SquareAccess, options: RefreshOptions
   return refresh(db, access, { ...options, settled });
 }
 
-export async function saveFlavor(db: Db, access: SquareAccess, { id, flavor, was, photo }: FlavorEdit, options?: RefreshOptions) {
+export async function saveFlavor(db: Db, access: SquareAccess, { id, flavor, was, seen = [], photo }: FlavorEdit, options?: RefreshOptions) {
   return thenRefresh(db, access, options, async () => {
-    const read = await readFlavorList(access, (await readSnapshot(db)).place);
+    const read = await current(db, access);
     const existing = id ? modifiersOf(read.list).find((modifier) => modifier.id === id) : undefined;
     if (id && !existing) throw new Error('This flavor isn’t in Square any more.');
     if (existing && was && !sameDetails(toFlavor(existing, read.definitions), was)) throw new SquareConflict('Someone changed this flavor in Square while you had it open. Look at it again, then save.');
@@ -55,29 +61,44 @@ export async function saveFlavor(db: Db, access: SquareAccess, { id, flavor, was
     const image = photo ? await uploadPhoto(access, squareName(flavor), photo) : photo;
     const saved = await writeFlavors(access, [toModifier(flavor, held, existing, image)], held, image ? [image] : []);
     check(saved, [flavor], held);
-    return saved.map((object) => object.id);
+    return id ? [{ id, allergens: seen }] : [];
   });
 }
 
 /**
  * Allergens that went missing in Square. Putting them back writes them there again; saying they were
- * taken off on purpose lets Square's list stand. Either way someone here has looked.
+ * taken off on purpose lets Square's list stand. `seen` are the ones the page showed, and only those are settled.
  */
-export async function settleAllergens(db: Db, access: SquareAccess, ids: string[], putBack: boolean, options?: RefreshOptions) {
-  if (!putBack) return refresh(db, access, { ...options, settled: ids });
+export async function settleAllergens(db: Db, access: SquareAccess, seen: Settled[], putBack: boolean, options?: RefreshOptions) {
+  if (!putBack) return refresh(db, access, { ...options, settled: seen });
   return thenRefresh(db, access, options, async () => {
-    const { place, flavors } = await readSnapshot(db);
-    const read = await readFlavorList(access, place);
-    const lost = flavors.filter((flavor) => flavor.lost && ids.includes(flavor.id));
-    const pairs = lost.flatMap((flavor) => {
-      const existing = modifiersOf(read.list).find(({ id }) => id === flavor.id);
+    const read = await current(db, access);
+    const pairs = seen.flatMap(({ id, allergens }) => {
+      const existing = modifiersOf(read.list).find((modifier) => modifier.id === id);
       if (!existing) return [];
       const now = toFlavor(existing, read.definitions);
-      return [{ existing, flavor: { ...now, allergens: [...new Set([...now.allergens, ...flavor.lost!])] } }];
+      return [{ existing, flavor: { ...now, allergens: [...new Set([...now.allergens, ...allergens])] } }];
     });
     if (!pairs.length) return [];
     const held = await withDefinitions(access, read, pairs.map(({ flavor }) => flavor));
     check(await writeFlavors(access, pairs.map(({ flavor, existing }) => toModifier(flavor, held, existing)), held), pairs.map(({ flavor }) => flavor), held);
-    return pairs.map(({ flavor }) => flavor.id);
+    return [];
+  });
+}
+
+/** A flavor deleted in Square: made again there just as it last was, or let go. */
+export async function settleDeleted(db: Db, access: SquareAccess, id: string, putBack: boolean, options?: RefreshOptions) {
+  if (!putBack) return refresh(db, access, { ...options, settled: [{ id, allergens: [] }] });
+  return thenRefresh(db, access, options, async () => {
+    const flavor = (await readSnapshot(db)).deleted?.find((one) => one.id === id);
+    if (!flavor) throw new Error('Someone has already settled this one.');
+    const read = await current(db, access);
+    const problem = problemWith(flavor, undefined, read);
+    if (problem) throw new Error(problem);
+    const held = await withDefinitions(access, read, [flavor]);
+    // Its photo stays in Square when a flavor goes, unless someone deleted that too.
+    const photo = flavor.photo && (await readPhotos(access, [flavor.photo.id])).has(flavor.photo.id) ? flavor.photo.id : undefined;
+    check(await writeFlavors(access, [toModifier(flavor, held, undefined, photo)], held, photo ? [photo] : []), [flavor], held);
+    return [];
   });
 }

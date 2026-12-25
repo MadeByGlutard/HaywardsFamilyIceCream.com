@@ -3,7 +3,7 @@ import { changeText, parseChange } from "./tub-flow";
 import { typesIn } from "../lib/catalog-text";
 import { neededBySite } from "../lib/needed.ts";
 import { accessToEdit, connection, database, finishConnecting, runRefresh, saveWebhookKey, setEditing, snapshot, startConnecting } from "../square/connection.ts";
-import { saveFlavor, settleAllergens, type FlavorEdit } from "../square/edit.ts";
+import { saveFlavor, settleAllergens, settleDeleted, type FlavorEdit } from "../square/edit.ts";
 import type { FlavorDetails } from "../square/flavors.ts";
 import { allItems, changedSince, type SquareItem } from "../square/menus.ts";
 import { getLocation } from "../lib/site";
@@ -16,8 +16,8 @@ const text = (value: unknown) => (typeof value === "string" ? value.trim() : "")
 const ALLERGENS = ["Gluten", "Nuts", "Eggs", "Soy"];
 
 async function flavorsView() {
-	const [{ flavors, at, errors }, { data: place }, locked] = await Promise.all([snapshot(), getLocation(), accessToEdit().then(() => "", reason)]);
-	return { flavors, at, errors, types: typesIn(place.flavor_types, flavors), allergens: [...new Set([...ALLERGENS, ...flavors.flatMap((flavor) => flavor.allergens)])], locked };
+	const [{ flavors, deleted = [], at, errors }, { data: place }, locked] = await Promise.all([snapshot(), getLocation(), accessToEdit().then(() => "", reason)]);
+	return { flavors, deleted, at, errors, types: typesIn(place.flavor_types, flavors), allergens: [...new Set([...ALLERGENS, ...flavors.flatMap((flavor) => flavor.allergens)])], locked };
 }
 export type FlavorsView = Awaited<ReturnType<typeof flavorsView>> & { error?: string };
 
@@ -29,6 +29,7 @@ function parseFlavor(input: unknown): FlavorDetails {
 	if (!allergens) throw new Error("The allergens didn’t come through. Try again.");
 	return { name: text(flavor.name).replace(/'/g, "’"), type: text(flavor.type), description: text(flavor.description), allergens: [...new Set(allergens)], halfGallon: !!flavor.halfGallon, hidden: !!flavor.hidden };
 }
+const names = (value: unknown) => (Array.isArray(value) ? value.map(text).filter(Boolean) : []);
 function parsePhoto(input: unknown): FlavorEdit["photo"] {
 	if (input === null || input === undefined) return input;
 	const [, type, data] = text(input).match(/^data:(image\/(?:jpeg|png));base64,([A-Za-z0-9+/=]+)$/) ?? [];
@@ -37,11 +38,12 @@ function parsePhoto(input: unknown): FlavorEdit["photo"] {
 }
 
 async function squareView() {
-	const [{ menus, at, errors, notes, read, flavors }, { entries }, { connected, editing }] = await Promise.all([snapshot(), getEmDashCollection("menu_wording", { limit: 500 }), connection()]);
+	const [{ menus, at, errors, notes, read, flavors, deleted = [] }, { entries }, { connected, editing }] = await Promise.all([snapshot(), getEmDashCollection("menu_wording", { limit: 500 }), connection()]);
 	return {
 		connected, editing, read, at, errors, notes,
 		items: allItems(menus),
 		lost: flavors.filter((flavor) => flavor.lost).length,
+		deleted: deleted.map(({ name }) => name),
 		/** Items the site words itself, whose name or choices have changed in Square since. */
 		changed: entries.flatMap((entry) => {
 			const now = changedSince((entry.data.square_items ?? []) as SquareItem[], menus);
@@ -76,7 +78,8 @@ export const createPlugin = () =>
 		routes: {
 			// The Flavors list in Square, as the site last read it.
 			flavors: { permission: "content:read", handler: flavorsView },
-			// { id?, flavor, was, photo? } saves one in Square; { settle, putBack } settles allergens that went missing there.
+			// { id?, flavor, was, photo? } saves one in Square; { settle, putBack } settles allergens
+			// that went missing there, and { deleted, putBack } a flavor deleted there.
 			"flavors-save": {
 				permission: "content:publish_any",
 				handler: async (ctx): Promise<FlavorsView> => {
@@ -85,8 +88,9 @@ export const createPlugin = () =>
 					let error: string | undefined;
 					try {
 						const access = await accessToEdit();
-						if (Array.isArray(input.settle)) await settleAllergens(database(), access, input.settle.map(text), !!input.putBack);
-						else await saveFlavor(database(), access, { id: text(input.id) || undefined, flavor: parseFlavor(input.flavor), was: input.was ? parseFlavor(input.was) : undefined, photo: parsePhoto(input.photo) });
+						if (Array.isArray(input.settle)) await settleAllergens(database(), access, input.settle.map((one) => ({ id: text(one?.id), allergens: names(one?.allergens) })), !!input.putBack);
+						else if (input.deleted) await settleDeleted(database(), access, text(input.deleted), !!input.putBack);
+						else await saveFlavor(database(), access, { id: text(input.id) || undefined, flavor: parseFlavor(input.flavor), was: input.was ? parseFlavor(input.was) : undefined, seen: names(input.seen), photo: parsePhoto(input.photo) });
 					} catch (failed) {
 						error = reason(failed);
 					}

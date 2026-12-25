@@ -73,13 +73,14 @@ export function SquarePage() {
 			<Title name="Square" about="The menu and the flavors on the site come from Square"
 				action={view?.connected && <Button variant="primary" loading={busy === "check"} disabled={!!busy} onClick={check}>Check Square now</Button>} />
 			<div className="mt-6 grid gap-8">
-				<div ref={top} tabIndex={-1} role="status" aria-live="polite" className={said.error || said.done || app?.problem || failed || view?.notes.length || view?.lost || view?.changed.length || !view ? "grid gap-3 outline-none" : "sr-only"}>
+				<div ref={top} tabIndex={-1} role="status" aria-live="polite" className={said.error || said.done || app?.problem || failed || view?.notes.length || view?.lost || view?.deleted.length || view?.changed.length || !view ? "grid gap-3 outline-none" : "sr-only"}>
 					{!view && busy && <div className="flex items-center gap-2 text-sm text-kumo-subtle"><Loader />Loading…</div>}
 					{said.error && <Banner variant="error" title="That didn’t work" description={said.error === FAILED ? "Reload the page and try again." : said.error} />}
 					{said.done && <Banner title={said.done} />}
 					{app?.problem && <Banner variant="error" title="The Square connection needs setting up again" description={app.problem} />}
 					{failed && <Banner variant="error" title="The site couldn’t read everything from Square" description={`${view!.errors.join(" ")} The site keeps what it had${live ? ", and tries again every hour" : ""}.`} />}
 					{!!view?.lost && <Banner variant="error" title={`${view.lost === 1 ? "A flavor is" : `${view.lost} flavors are`} missing allergens in Square`} description={<a className="underline" href="/_emdash/admin/plugins/haywards-admin/flavors">Check under Flavors</a>} />}
+					{!!view?.deleted.length && <Banner variant="alert" title={`Deleted in Square: ${view.deleted.join(", ")}`} description={<a className="underline" href="/_emdash/admin/plugins/haywards-admin/flavors">Put back or confirm under Flavors</a>} />}
 					{!!view?.notes.length && <Banner variant="secondary" title="Worth a look in Square" description={<List names={view.notes} />} />}
 					{!!view?.changed.length && <Banner variant="secondary" title="Changed in Square, but worded here" description={<div className="grid gap-2">
 						<p>The site has its own wording for these. Open one to see what Square says now.</p>

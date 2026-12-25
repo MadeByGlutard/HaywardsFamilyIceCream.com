@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { approvalAddress, connect, isFromSquare } from '../src/square/api.ts';
-import { saveFlavor, settleAllergens } from '../src/square/edit.ts';
+import { saveFlavor, settleAllergens, settleDeleted } from '../src/square/edit.ts';
 import { onlyFlavors } from '../src/square/flavors.ts';
 import { buildMenus, changedSince, rowsOf, sectionsOf, siteWords } from '../src/square/menus.ts';
 import { readSnapshot, refresh } from '../src/square/snapshot.ts';
@@ -24,8 +24,9 @@ async function site() {
   const read = async (more) => { await pause(); return refresh(db, access, { ...options, ...more }); };
   const save = async (edit) => { await pause(); return saveFlavor(db, access, edit, options); };
   const settle = async (...args) => { await pause(); return settleAllergens(db, access, ...args, options); };
+  const settleGone = async (...args) => { await pause(); return settleDeleted(db, access, ...args, options); };
   await read();
-  return { db, catalog, square, purged, read, save, settle, find: (name, { flavors }) => flavors.find((f) => f.name === name) };
+  return { db, catalog, square, purged, read, save, settle, settleGone, find: (name, { flavors }) => flavors.find((f) => f.name === name) };
 }
 const known = seed.flavors.find(({ allergens, type }) => allergens.length === 1 && type === 'Ice cream');
 const plain = seed.flavors.find(({ allergens, type }) => !allergens.length && type === 'Ice cream');
@@ -151,13 +152,13 @@ test('an allergen that goes missing in Square stays on the site and is flagged u
   assert.deepEqual([missing.allergens, missing.lost], [known.allergens, known.allergens]);
   assert.deepEqual(find(known.name, await read()).lost, known.allergens, 'and stays flagged');
 
-  const back = find(known.name, await settle([known.id], true));
+  const back = find(known.name, await settle([{ id: known.id, allergens: known.allergens }], true));
   assert.deepEqual([back.allergens, back.lost], [known.allergens, undefined]);
   assert.ok(catalog.find(known.id).custom_attribute_values.flavor_allergens);
 
   strip();
   await read();
-  const gone = find(known.name, await settle([known.id], false));
+  const gone = find(known.name, await settle([{ id: known.id, allergens: known.allergens }], false));
   assert.deepEqual([gone.allergens, gone.lost], [[], undefined]);
   assert.equal(find(known.name, await read()).lost, undefined, 'settled for good');
 });
@@ -173,9 +174,43 @@ test('a flavor deleted and made again in Square still has its allergens', async 
   assert.deepEqual([again.id, again.lost], ['AGAIN', known.allergens]);
 });
 
+test('settling one missing allergen never settles another that nobody was shown', async () => {
+  const { catalog, read, save, settle, find } = await site();
+  const both = [known.allergens[0], 'Sesame'];
+  await save({ id: known.id, was: details(known), seen: known.allergens, flavor: { ...details(known), allergens: both } });
+  catalog.edit(catalog.find(known.id), (m) => { delete m.custom_attribute_values.flavor_allergens; });
+  await read();
+  assert.deepEqual(find(known.name, await settle([{ id: known.id, allergens: [both[0]] }], false)).lost, ['Sesame']);
+});
+
+test('a flavor deleted in Square leaves the site but can be put back just as it was', async () => {
+  const { catalog, read, settleGone, find } = await site();
+  const remove = () => catalog.edit(catalog.list(), (list) => { list.modifier_list_data.modifiers = list.modifier_list_data.modifiers.filter((m) => m.modifier_data.name !== known.name); });
+  remove();
+  await read();
+  const without = await read();
+  assert.equal(find(known.name, without), undefined);
+  assert.deepEqual(without.deleted.map(details), [details(known)], 'kept through later readings');
+
+  const back = await settleGone(known.id, true);
+  assert.deepEqual(details(find(known.name, back)), details(known));
+  assert.deepEqual(back.deleted, []);
+
+  remove();
+  const { deleted: [again] } = await read();
+  assert.deepEqual((await settleGone(again.id, false)).deleted, []);
+  assert.deepEqual((await read()).deleted, [], 'let go for good');
+});
+
+test('when Square is down, a save says nothing was saved', async () => {
+  const { square, save } = await site();
+  square.down = true;
+  await assert.rejects(save({ id: plain.id, was: details(plain), flavor: { ...details(plain), name: 'New' } }), /isn’t answering.*Nothing was saved/);
+});
+
 test('taking an allergen off in the form is deliberate, so it isn’t flagged', async () => {
   const { read, save, find } = await site();
-  await save({ id: known.id, was: details(known), flavor: { ...details(known), allergens: [] } });
+  await save({ id: known.id, was: details(known), seen: known.allergens, flavor: { ...details(known), allergens: [] } });
   assert.equal(find(known.name, await read()).lost, undefined);
 });
 

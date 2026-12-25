@@ -16,6 +16,7 @@
 // PREVIEW_ACCESS_CLIENT_ID and PREVIEW_ACCESS_CLIENT_SECRET.
 
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 
 const PREFIX = "haywardsfamilyicecream-com";
@@ -56,7 +57,9 @@ const slug = branch
 	.slice(0, 63 - PREFIX.length - 1)
 	.replace(/-+$/g, "");
 if (!slug) throw new Error(`Cannot make a resource name from branch "${branch}".`);
-const name = `${PREFIX}-${slug}`;
+// `a/b` and `a-b` make the same slug. Unless the slug is the branch's own name, a hash keeps their storage apart.
+const hash = createHash("sha256").update(branch).digest("hex").slice(0, 6);
+const name = `${PREFIX}-${slug === branch ? slug : `${slug.slice(0, 63 - PREFIX.length - 8).replace(/-+$/, "")}-${hash}`}`;
 
 // ---------------------------------------------------------------- Cloudflare API
 

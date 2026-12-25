@@ -116,6 +116,9 @@ async function logChange(storage: Storage, flavor: { id: string; name: string },
 	await storage.tubLog.put(`${at}-${Math.random().toString(36).slice(2, 8)}`, { at, text: logText(change, flavor.name), by, ...(key && { key, n: 1 }) });
 }
 
+/** The counts have changed by now. Failing over the log would have staff make the same change twice. */
+const noted = (work: Promise<void>) => work.catch((error) => console.error("[tubs] couldn’t log a change:", error));
+
 /**
  * Applies one change, or undoes one. Returns the change as it went through, so the page can
  * offer Undo, or null when there was nothing to take.
@@ -125,12 +128,12 @@ export async function changeTubs(storage: Storage, flavor: { id: string; name: s
 	await storage.tubs.compareAndSet(flavor.id, null, toStored(EMPTY));
 	if (isUndo) {
 		if (!(await undo(storage, flavor.id, change))) return null;
-		await log(storage, `Undid: ${logText(change, flavor.name)}`, by);
+		await noted(log(storage, `Undid: ${logText(change, flavor.name)}`, by));
 		return change;
 	}
 	// One tap is one tub; only an undo can take back several at once.
 	const one = change.action === "move" || change.action === "into" ? ({ ...change, count: undefined } as Change) : change;
 	const done = await apply(storage, flavor.id, one);
-	if (done) await logChange(storage, flavor, done, by);
+	if (done) await noted(logChange(storage, flavor, done, by));
 	return done;
 }

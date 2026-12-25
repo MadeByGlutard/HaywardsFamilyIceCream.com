@@ -44,9 +44,8 @@ export async function runRefresh() {
   }
 }
 
-/** Previews and local copies share Hayward's one Square account, so only the live build changes it without being asked. */
-const EDITS_BY_DEFAULT = !__ACCESS_SIGN_IN__ && !import.meta.env.DEV;
-export const canEdit = async () => (await readRecord<{ on: boolean }>(database(), 'editing'))?.on ?? EDITS_BY_DEFAULT;
+/** Every copy of the site shares Hayward's one Square account, so none changes it until an admin turns that on there. */
+export const canEdit = async () => !!(await readRecord<{ on: boolean }>(database(), 'editing'))?.on;
 export const setEditing = (on: boolean) => writeRecord(database(), 'editing', { on });
 
 /** Access for a write, or why there is none. */
