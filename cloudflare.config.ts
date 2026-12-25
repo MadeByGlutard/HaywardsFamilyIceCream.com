@@ -3,7 +3,7 @@ import { bindings, defineConfig, triggers } from "cf/config";
 // EMDASH_ENCRYPTION_KEY is a Worker secret. Locally it lives in .env
 // (see .env.example); in production it is uploaded with `cf deploy --secrets-file`.
 
-/** Empty until EmDash's setup fills it at launch. It held the first EmDash port until that was backed up and cleared. */
+/** The live site's content. Previews only read it. */
 export const PRODUCTION_D1 = {
   name: "haywardsfamilyicecream-com",
   id: "406e55ec-a241-4bad-a648-15dc41f01810",
@@ -14,16 +14,9 @@ export const PRODUCTION_R2 = "haywardsfamilyicecream-com";
 const PRODUCTION_KV = "1527cf00766d419599a8ef696b19dac9";
 
 /**
- * Going live (README, "Going live"): set to true in the commit that moves the domain. Until then
- * haywardsfamilyicecream.com and www stay on Cloudflare Pages and this Worker serves neither.
- * Moving back is setting it to false and deploying, then reattaching the Pages project's domains.
+ * The live address. www isn't here: a Cloudflare Page Rule redirects it to this one before any Worker runs.
  */
-const SERVE_LIVE_DOMAIN = false;
-
-const LIVE_DOMAINS = [
-  { hostname: "haywardsfamilyicecream.com", production: true, previews: false },
-  { hostname: "www.haywardsfamilyicecream.com", production: true, previews: false },
-];
+const LIVE_DOMAIN = { hostname: "haywardsfamilyicecream.com", production: true, previews: false };
 
 /**
  * Each preview gets its own D1 database, R2 bucket and KV namespace (sign-in sessions). They are
@@ -55,15 +48,14 @@ export default defineConfig(({ isPreview }) => {
       name: "haywardsfamilyicecream-com",
       // workers.dev and preview URLs sit behind Cloudflare Access (invited emails
       // only), configured in Zero Trust. Access covers the workers.dev hostname and
-      // this Worker's previews, so the custom domain stays public after cutover.
+      // this Worker's previews, so the custom domain stays public.
       workersDev: true,
       previewUrls: true,
       // Previews also answer at <branch>.previews.haywardsfamilyicecream.com (behind the same
-      // Access app). Preview-only: this hostname never serves production, and the live site's
-      // apex and www records are untouched.
+      // Access app). Preview-only: this hostname never serves production.
       domains: [
         { hostname: "previews.haywardsfamilyicecream.com", production: false, previews: true },
-        ...(SERVE_LIVE_DOMAIN ? LIVE_DOMAINS : []),
+        LIVE_DOMAIN,
       ],
       compatibilityDate: "2026-11-22",
       compatibilityFlags: ["nodejs_compat"],

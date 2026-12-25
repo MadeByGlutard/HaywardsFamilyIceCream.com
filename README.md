@@ -365,47 +365,31 @@ Limits:
   which publishing in production does not purge, and its requests don't show in the logs.
 - The adapter ignores the result of a purge, so a refused one (over the rate limit) is silent.
 
-## Going live
+## The live site
 
-The live domain is on Cloudflare Pages (`main`, Gatsby) until this is done. Nothing below has
-been run. To go back at any step before 7: set `SERVE_LIVE_DOMAIN` to `false`, deploy, and reattach
-the domains to the Pages project, which keeps its last deployment.
+Launched December 25, 2026. `haywardsfamilyicecream.com` is a custom domain of the Worker
+`haywardsfamilyicecream-com`; a Cloudflare Page Rule redirects `www` to it.
 
-The live site starts from `seed/seed.json`. Anything edited on the preview that should be live goes
-into the seed first, or is edited again after launch.
+- **Deploy:** `npm run deploy` from an up-to-date `main` (it refuses anything else). Pushing to `main`
+  doesn't deploy.
+- **Undo a deploy:** pick an earlier version under the Worker's Deployments in Cloudflare.
+- **The old site:** the Pages project `haywardsfamilyicecream-com` keeps the last Gatsby build, with
+  automatic builds off. To go back to it, remove the domain from the Worker, add it to the Pages project,
+  and point the domain's CNAME at `haywardsfamilyicecream-com.pages.dev`.
+- **Photos:** production's bucket has the only copy. EmDash's backups (Settings → Backups) don't hold
+  photo files, so keep one somewhere else too.
 
-1. **Pause Pages:** turn off automatic deployments on the Pages project, so pushing to `main`
-   doesn't build this repository as Gatsby. The live site stays as it is. Then squash and merge into
-   `main`, so the photos this branch once held never reach its history.
-2. **Deploy:** check the `EMDASH_ENCRYPTION_KEY` secret exists, then `npm run deploy` from `main` (it
-   refuses anything else). It uses the empty database `haywardsfamilyicecream-com`. The domain isn't
-   touched.
-3. **Set up:** open the `workers.dev` address's `/admin` (behind Access) and go through EmDash's setup.
-   Keep the title and tagline, keep the sample content ticked (it is the seed), choose
-   "Email and password". The starting photos are already in the bucket; setup stops and names any that aren't. Do this before the domain moves: whoever opens setup first becomes the admin.
-4. **Look it over.** The site is open to search engines from the start (`staging` is off in the seed),
-   which matters only once the domain moves.
-5. **Backups:** Settings → Backups, daily. They don't hold photo files, and neither does this
-   repository: the bucket has the only copy, so keep one somewhere else too.
-6. **Move the domain:** remove `haywardsfamilyicecream.com` and `www` from the Pages project's
-   custom domains, set `SERVE_LIVE_DOMAIN = true`, commit, push and `npm run deploy` in a terminal:
-   `cf` asks before replacing Pages' DNS records.
-7. **Check:**
-   - A new branch's preview log says "Copied production".
-   - `curl -s https://haywardsfamilyicecream.com/ | grep -i noindex` finds nothing.
-   - `curl -sI https://haywardsfamilyicecream.com/` twice: `cf-cache-status: HIT` the second time.
-   - `www` redirects to the main address: add a Cloudflare redirect rule, or sign-ins differ between the two.
-   - Publish a banner change in the admin and see it at once (purge on publish).
-   - `/login` works with a password; `/admin` asks for it.
-   - The cron trigger runs (Worker logs, every minute).
-   - Connect Square, turn on "Change flavors in Square" and add the webhook (Connecting). Rename a flavor in Square and see it change on the
-     site. On the preview, turn off "Change flavors in Square" if it was on.
-   - In Google Search Console, submit `https://haywardsfamilyicecream.com/sitemap.xml` in place of
-     Gatsby's `/sitemap-index.xml`.
-8. **Invite staff:** first set the Site URL in Settings → General, or invites link to `workers.dev`,
-   which staff can't open. Make two people admins, so one can reset the other's password, and don't
-   use the stand's public email address to sign in.
-9. **Afterwards:** rotate the Google Maps key that `main` once committed.
+Left to do after launch:
+
+1. Set the Site URL in Settings → General, or invites link to `workers.dev`, which staff can't open.
+2. Add Square's webhook (Connecting). Rename a flavor in Square and see it change on the site. On the
+   preview, turn off "Change flavors in Square" if it was on.
+3. Turn on daily backups in Settings → Backups.
+4. Invite staff. Make two people admins, so one can reset the other's password, and don't use the
+   stand's public email address to sign in.
+5. In Google Search Console, submit `https://haywardsfamilyicecream.com/sitemap.xml` in place of
+   Gatsby's `/sitemap-index.xml`.
+6. Rotate the Google Maps key that `main` once committed.
 
 ## Guardrails
 
