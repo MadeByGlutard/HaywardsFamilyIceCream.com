@@ -1,0 +1,10 @@
+---
+/** Menu headings as ruled lists: the item, then its options on the same line when they fit. */
+import type { MenuGroup } from '../lib/catalog';
+interface Props { groups: MenuGroup[] }
+const { groups } = Astro.props;
+---
+{groups.map((group) => <section class="menu-group" id={group.slug}>
+  <div class="section-rule"><h2>{group.name}</h2>{group.shared && <span class="flavor-count">{group.shared}</span>}</div>
+  <ul class="menu-list" role="list">{group.items.map((item) => <li><span class="row-name" {...item.edit.name}>{item.name}</span>{item.options && item.options !== group.shared && <span class="row-options" {...item.edit.options}>{item.options}</span>}</li>)}</ul>
+</section>)}

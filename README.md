@@ -1,3 +1,380 @@
 # Hayward's Family Ice Cream
 
-![](./src/assets/logo.svg)
+HaywardsFamilyIceCream.com on Astro + [EmDash](https://docs.emdashcms.com/), running on
+Cloudflare Workers with D1 (content) and R2 (media).
+
+Every fact has one owner:
+
+- **Square** has the menu: which items there are, their headings and order, and the flavors with
+  everything about them (type, description, allergens, half gallons, photo, sold out). The site
+  keeps one checked copy, the snapshot, and pages read that.
+- **EmDash** has everything else: hours (Schedule), pages, blog, jobs, store info and photos of the
+  place. Staff edit it at `/admin`, and edits go live without a rebuild.
+
+The two places they meet are in the admin: Flavors edits Square's list, and Menu wording lets the
+site call a Square item something else.
+
+## Commands
+
+| Command             | What it does                                                         |
+| ------------------- | -------------------------------------------------------------------- |
+| `npm run dev`       | Local server with simulated D1/R2 (workerd)                          |
+| `npm test`          | The seed on EmDash's real tables, Square against a stand-in, schedule, cache, passwords |
+| `npm run typecheck` | `astro check`                                                        |
+| `npm run build`     | Production Worker build into `.cloudflare/output/`                   |
+| `npm run preview`   | Serve the production build locally                                   |
+| `npm run deploy`    | Build and deploy production with `cf deploy` (config in `cloudflare.config.ts`) |
+| `npm run preview:deploy` | Deploy the current branch as a Worker Preview with its own D1/R2 (see Previews) |
+| `npm run preview:delete` | Delete the current branch's preview and its D1/R2                    |
+
+### Run locally (fresh clone, macOS)
+
+Requires Node 24.22 or later (`.nvmrc` pins 24; the `cf` CLI needs 24.22+) and npm. No Cloudflare account or login is needed.
+
+```sh
+git clone <repo-url> haywardsfamilyicecream && cd haywardsfamilyicecream
+nvm install && nvm use            # reads .nvmrc (Node 24); or fnm use / volta
+npm ci                             # exact versions from package-lock.json
+cp .env.example .env
+npx emdash secrets generate --write .env --force   # fills EMDASH_ENCRYPTION_KEY
+npm run dev                        # http://localhost:4321
+```
+
+Then open this URL once:
+
+http://localhost:4321/_emdash/api/setup/dev-bypass?redirect=/
+
+It applies `seed/seed.json`, adds the starting photos, creates a local `dev@emdash.local` admin and signs you in. The admin is at
+http://localhost:4321/_emdash/admin. Later, to sign in again without re-seeding, use
+http://localhost:4321/_emdash/api/auth/dev-bypass?redirect=/_emdash/admin. Both URLs only
+exist in development. Deployed sites use email and password (see Sign-in).
+
+Everything runs locally:
+
+- `astro dev` runs the Worker in workerd.
+- D1, R2 and KV are emulated in `.cloudflare/state/`. `remoteBindings: false` is set in
+  `astro.config.mjs`, and no binding in `cloudflare.config.ts` is marked remote.
+- To start over with an empty database, stop the server, delete `.cloudflare/state/`, start again
+  and open the setup URL.
+- `.env`, `.cloudflare/` and `.emdash/` are git-ignored.
+
+To try the production build locally: `npm run build`, then `npm run preview`.
+The setup URL is disabled in that mode, so seed with `npm run dev` first.
+
+## Sign-in
+
+The admin is at `/admin`, which redirects to EmDash's fixed `/_emdash/admin`. Sign-in is at
+`/login`. The admin's name, logo and hidden menu items are set in `astro.config.mjs`.
+
+Staff sign in with an email and password. EmDash has no password login of its own, so
+`src/auth/password/` adds one as an EmDash auth provider, and `src/middleware.ts` sends
+EmDash's passkey-first login and invite screens to it:
+
+- **First admin:** in the setup wizard, choose "Email and password" on the last step.
+- **Invites only:** an admin invites people from the Users screen, and EmDash emails the invite
+  (see Email). There is no sign-up page.
+- **Forgotten password:** an admin makes a one-time link, good for 24 hours, at
+  `/_emdash/password/users`. Anyone signed in can change their own at `/_emdash/password/account`.
+- **Storage:** scrypt hashes (OWASP's 16 MiB setting) in EmDash's `_plugin_storage` table.
+  Reset tokens are stored hashed.
+- **Limits:** per 15 minutes, 10 sign-in attempts per email and 30 per IP address.
+- Changing or resetting a password signs out every other device: a session remembers which
+  password it signed in under (`src/auth/password/current.ts`), and `src/middleware.ts` ends
+  sessions from an older one. Only the newest reset link for a person works, and none works
+  once their password has changed since it was made.
+
+Cloudflare Access (Zero Trust team `misty-night-ed60`) separately guards the `workers.dev`
+address and previews, for developers only. The real domain has no Access in front of it, so
+finish setup before attaching it: until then, whoever opens the wizard first becomes admin.
+
+## Previews
+
+Every branch other than `main` can have a Worker Preview with its own D1 database, R2 bucket
+and KV namespace (sign-in sessions), named `haywardsfamilyicecream-com-<branch>`:
+
+- `npm run preview:deploy` creates them the first time, runs `cf previews deploy`, and has EmDash
+  set the new site up from `seed/seed.json`. Nothing is read from production. Later runs keep the
+  preview's content; `-- --reseed` throws it away and starts over.
+- `npm run preview:delete` deletes the preview, its database, its bucket and its namespace.
+- Preview URLs are `https://<branch>.previews.haywardsfamilyicecream.com` and
+  `https://<branch>-haywardsfamilyicecream-com.tuckerwhitehouse.workers.dev`, both behind the
+  same Access application (it lists `*.previews.haywardsfamilyicecream.com`). The custom domain
+  is preview-only (`domains` in `cloudflare.config.ts`) and doesn't touch the live site's apex
+  and `www` records. It was applied with `cf workers triggers deploy`, which sets routes and
+  domains without uploading code; a full deploy applies it too. Previews send
+  `X-Robots-Tag: noindex`.
+- The admin needs no second login on previews: Access's signed token signs people in
+  (`accessSignIn` in `astro.config.mjs`). New people become admins; existing accounts keep their
+  role. Every page shows EmDash's Edit button, so there is no need to open the admin first.
+  Production builds keep email and password.
+- Credentials: `CLOUDFLARE_API_TOKEN` (needs D1 Edit and Workers R2 Storage Edit as well as
+  the Workers permissions).
+- `.github/workflows/previews.yml` runs `preview:deploy` on every push to a branch other than
+  `main`, and `preview:delete` when a branch is deleted (GitHub only runs that from the default
+  branch, so cleanup starts once the workflow is on `main`). It needs the
+  `CLOUDFLARE_API_TOKEN` secret and the `CLOUDFLARE_ACCOUNT_ID` variable.
+- Setup gets past Access with a service token (allowed by the previews' Access app, expires November
+  2027) in the `PREVIEW_ACCESS_CLIENT_ID` and `PREVIEW_ACCESS_CLIENT_SECRET` secrets.
+- A preview starts with no Square connection, and even once connected it can't change Square until
+  an admin turns that on (see [Square](#square)).
+- Previews send no email: `cloudflareEmail` and the `EMAIL` binding are production only.
+- Previews don't inherit production's secrets. `EMDASH_ENCRYPTION_KEY` is set in the Worker's
+  Previews Base config with
+  `npx wrangler preview base-config secret put EMDASH_ENCRYPTION_KEY --worker-name haywardsfamilyicecream-com`,
+  and every new preview starts with it. It should be a key of its own (`npx emdash secrets generate`),
+  not production's. The Square connection is encrypted with it, so changing a key means connecting
+  Square again there.
+
+## Email
+
+The admin sends mail (invites) through Cloudflare's Email Service with EmDash's
+`cloudflareEmail` plugin and the `EMAIL` binding. Mail comes from
+`cms@mail.haywardsfamilyicecream.com`; replies go to the stand's Gmail. Sending is set up on
+the `mail` subdomain only, so the main domain's mail records are untouched. Settings, Email
+in the admin sends a test message.
+
+## Plugins
+
+`cloudflareEmail` comes with EmDash; "Hayward's admin" is `src/admin/`. The sandbox is on, so an
+admin can install plugins from EmDash's registry; those run in their own isolates (the `LOADER`
+binding, a Workers Paid feature).
+
+EmDash indexes where media is used only while its Media screen is open, so `src/admin/shared.ts`
+moves it along whenever someone opens the admin.
+
+## Content model (`seed/seed.json`)
+
+| In the admin | Collection     | What it holds                                                       |
+| ------------ | -------------- | ------------------------------------------------------------------- |
+| Schedule     | `schedule`     | Periods: first day, hours, headline, banner, photos, which food menu |
+| Menu wording | `menu_wording` | The site's own name and sizes for a Square item (optional)          |
+| Store info   | `store`        | One entry: phone, email, address, notes, the order of flavor types  |
+| Pages        | `site_pages`   | One per page; its slug is its address                               |
+| Jobs         | `jobs`         | Positions on Join our team                                          |
+| Blog         | `posts`        | Posts                                                               |
+
+The seed is the only definition of these: there are no upgrades in code. After launch, a new field is
+added under Content Types on the live site and to the seed, so new copies have it too.
+`src/lib/first-run.ts` does the three things a seed can't: add the photos (`seed/photos.json`), keep
+Page not found out of search engines, and take out EmDash's stock categories and tags.
+
+EmDash's own Menus hold the navigation (`primary`, which links to Pages: all of them are in the footer, and those ticked "Show in the top menu" in Pages are in the top menu too). Facebook and Instagram are Settings, Social links.
+
+- **Pages:** every page has an entry, and its slug is its address (`home` is `/`). Unpublishing
+  one takes the page down and out of the navigation. Home's headline comes from the Schedule.
+- **Jobs:** the positions on `/jobs` (Join our team, linked from the footer), A to Z. "Hiring
+  now" marks the ones open. No pay, ages or hours unless Hayward's gives them.
+- **Schedule:** there is always a period, and it is the only source of the hours, the banner
+  and the home page headline. A period runs until the next one starts, so there is no end
+  date: a winter break lasts until staff schedule what comes after. Once a later open period has a
+  date, a closed one names that day in place of its hours line, and of any sentence about
+  reopening in its banner, unless staff wrote a day there themselves (`reopeningText`). `kind` sets the color,
+  photos, Trees & wreaths link and home page button. Summer hours (until 9pm) are their own
+  period with no first day yet, so it isn't on the calendar: staff give it one, then add a period back to 8pm when summer hours end.
+- **Blog** (`posts`, `/blog` and `/blog/<slug>`): title, introduction, photo, text and sources (shown
+  folded up at the end, like History's); the author is the
+  post's EmDash byline (Jennifer on the first post), shown with the byline's avatar or, without one,
+  its initial. Bylines (and their avatars) are under Bylines in the admin, and the editor's Bylines
+  panel sets a post's author. The landing page's title and introduction are the Blog entry in Pages.
+  Join our team and Blog are footer-only pages in Main navigation (see Pages, "Show in the top menu").
+- Staff can preview another date with `?today=2026-12-01` or a period with `?period=trees` (or `summer`;
+  a published period with no start date yet is shown as of today).
+- **Tub counts** (Plugins → Tub counts, `src/admin/tubs.ts`, `tub-flow.ts` and `tub-counts.tsx`):
+  staff only, built around where a tub is: Hardening (just made) → Back freezer → Front freezer →
+  Cabinets. The first three are counts; Cabinets is In or Out, one tub per flavor in its slot. On a
+  wide screen (1024px and up) the page is one table of every flavor A–Z with a search box, "Made a
+  batch" and the last 5 changes; clicking a row opens that flavor in a dialog with its next moves
+  (To back, To front, Into cabinets or Swap tub, Used up) above all four values. On phones and
+  tablets a switch picks Places or All flavors. Places has tabs for each place (with its tubs;
+  Cabinets counts flavors in), each listing the flavors there with their one next move; a row
+  stays, greyed, after its last tub leaves until you switch places or search. All flavors is a
+  compact list of every flavor's counts. A flavor's sheet (a bottom sheet on phones, a dialog from
+  768px) has the same moves plus every count. Every change shows Undo for 15 seconds, and repeating
+  the same move adds up ("Moved 3 Chocolate to the front freezer") under one Undo. Counts live in
+  the plugin's storage with a short change log. Each tap is one guarded update, so simultaneous
+  taps can't go below zero, and a sheet only saves over the counts it opened with. The page looks
+  again when a phone is picked back up, and says so when a change didn't save. Its frame is Kumo
+  (EmDash's components); what's tapped at the freezer is its own. Counts never change the website.
+- `src/admin/` is the "Hayward's admin" plugin: Flavors, Tub counts and Square, the Square items
+  field in Menu wording, and the sidebars everyone starts with (no ownership or URL panels).
+
+### Managed in EmDash, not in code
+
+Anything staff can manage in the admin lives there, not in this repository:
+
+- **Redirects** are under Redirects in the admin. The seed starts them with `/home` → `/`: EmDash
+  gives the Home page the address `/home`, which its View link and the sitemap use. EmDash also
+  adds one when a page's slug changes.
+- **The sitemap** is EmDash's own (`/sitemap.xml`): published pages and posts, minus any marked
+  "hide from search engines" in a page's SEO panel. `robots.txt` points to it.
+- **Page text** is in each page's fields, not the templates: the Summary (the homepage's menu
+  columns and the search-engine description; `{flavors}` is the number of ice cream flavors), the
+  band at the bottom (headline, button, and the page it links to, picked from Pages), the Jobs page's "Want to work here?" (its Text:
+  heading and first paragraph above the buttons, the rest below), and the Trees page's
+  Introduction (before the season) and Text after the season. A band that links to an
+  unpublished page, and the Trees page outside the season, use the Hours & directions page's band.
+- **Site-wide notes** are in Store info: the allergy note on the menu pages (its opening question
+  is bold), the line for an empty flavor list, and the small headings on Hours & directions.
+- **Page not found** is a page in Pages (address `not-found`, hidden from search engines and left
+  out of the menus). Unpublished, the 404 still shows a plain "Page not found".
+- **Small headings above a headline** (History, the Trees page between seasons) are each page's
+  "Small heading above the headline"; an empty one shows nothing.
+- **Photos** are in the Media library and each page's Photo and Photos fields (Home's Photos, the
+  Trees gallery, a menu page's photo, History's postcard and its caption). A schedule period's Home
+  page photos replace the Home page's while it's on (the tree lot's also show while closed just
+  before it). Crops follow each photo's focal point. `public/images` and `seed/photos.json` are
+  only the starting set: setup copies them into the library once.
+- **History's sources** are its Sources field.
+- **Search engines:** each page's title, description, share image and "hide from search engines"
+  come from its SEO panel, then its own text. Pages without either use Settings: the site tagline
+  and the default share image. The business details for search engines (address, phone) come
+  from Store info.
+- **Trees & wreaths in the menu** (and its list of trees) shows in the schedule periods ticked
+  "Show Trees & wreaths in the menu": the tree lot and the Thanksgiving closure before it.
+- **Food and Sundaes columns** follow the order in Square, split into columns of about equal length.
+- **Menus** drop a page while it's unpublished.
+- **The food menu** is picked by each schedule period's Food menu: Summer or Winter, the two menus in
+  Square (the tree lot starts on Winter).
+- **The Flavors page** runs Sizes as a sentence under the heading, whatever Square calls that
+  heading; the other menu items (cones, toppings) sit under the first type of flavor, and the
+  remaining types go down the side. The homepage's flavor count is the first type's.
+
+## Square
+
+`src/square/` is everything about Square, and the only code that talks to it:
+
+| File            | What it does                                                                |
+| --------------- | --------------------------------------------------------------------------- |
+| `api.ts`        | Square's API: tokens, reading, writing, connecting, the webhook's signature |
+| `menus.ts`      | Square's categories and items → the site's pages. Nothing else in it        |
+| `flavors.ts`    | Square's modifiers ↔ flavors, and the gate every write passes               |
+| `snapshot.ts`   | The one stored copy, and replacing it                                       |
+| `edit.ts`       | Saving a flavor, settling allergens                                         |
+| `connection.ts` | The saved connection, and whether this copy may change Square               |
+
+- **The snapshot** is one record in the plugin's storage: both menus and every flavor. A reading
+  replaces it only if it is complete and valid, the menus and the flavors each by themselves. If Square is
+  down, or a page is missing or empty there, the last good one stays and Plugins → Square says why.
+  Until Square is first read, `seed/square.json` stands in, read from Square on 2026-12-24.
+- **When it's read:** on Square's `catalog.version.updated` webhook (`/api/square-webhook`), once
+  an hour at :17, on Check Square now, and after every change made here. If anything changed, the
+  cached pages that show it are cleared.
+- **The menus** are two categories in Square, **Website Summer** and **Website Winter**. Their groups are
+  the site's pages, and the groups' groups the headings (`SEASONS` and `GROUPS` in `menus.ts`). A
+  period's Food menu picks which one; Trees & wreaths is only on the winter one and shows from there in
+  any period. Names show in sentence case. Prices are never stored.
+- **Menu wording** replaces an item's name and sizes where the site should say it differently. One can stand
+  for several items (balsam's sizes) and several for one. When Square changes such an item, Plugins → Square and
+  the entry itself say so.
+- **Flavors** are one modifier list called **Flavors**. Type, description, allergens and half gallons are
+  custom attributes only this app can see; the photo is Square's own, and "On the website" is Square's
+  "hidden online". The type is in the name in Square for anything but ice cream ("Vanilla (Vegan)"). A new type is a
+  new line in Store info. Flavors are never deleted from here: take one off the website, or delete it in Square.
+- **Allergens** can't quietly disappear. The snapshot remembers every one ever listed. If one goes
+  missing in Square, by mistake or because the flavor was deleted and made again, the site keeps it and the Flavors
+  and Square pages show it until someone puts it back or says it was meant. None listed never means "free of".
+  The site doesn't show allergens, half gallons or photos yet.
+- **The gate:** permission to edit items covers the whole catalog, prices included, so
+  `onlyFlavors` lets through only our list's flavors: name, our four attributes, hidden online, and photos
+  the site uploaded. Everything else on a flavor goes back exactly as it came. Reads use a read-only token.
+- **Changing Square is off on every copy but the live site.** Every copy shares Hayward's one Square
+  account. An admin can turn it on for a preview in Plugins → Square.
+- **Secrets** (the app's secret, the refresh token, the webhook key) are in `options`, encrypted with
+  `EMDASH_ENCRYPTION_KEY`, and never go back to a browser. The refresh token doesn't expire.
+
+### Connecting
+
+Each copy of the site is connected from its own admin, with the Square application "Hayward's Website":
+
+1. Open Plugins → Square. In Square's Developer Console (Production, OAuth), set the redirect URL to the
+   address the page shows. The app holds only one, and it is only used while connecting, so changing it doesn't
+   disconnect another copy.
+2. Enter the application ID and secret, press Connect Square and approve.
+3. Live site only, after the domain has moved: under Webhooks, Production, subscribe
+   `https://haywardsfamilyicecream.com/api/square-webhook` to `catalog.version.updated` and save its
+   signature key on the same page. Previews have no cron and Square can't get past Access, so there
+   Check Square now is the only way to update.
+
+## Caching
+
+Pages are cached at Cloudflare's edge until their content changes:
+
+- `cloudflare.config.ts` turns on the Workers cache, which sits in front of the Worker:
+  `cache: { enabled: true }`.
+- `astro.config.mjs` sets `cache: { provider: cacheCloudflare() }` from
+  `@astrojs/cloudflare/cache`.
+- Every content page is tagged with all the collections it can show (`CONTENT_TAGS` in
+  `src/lib/cache.ts`). The provider turns those into `Cache-Tag` and `Cloudflare-CDN-Cache-Control`.
+- When an entry is saved, published, unpublished, deleted or restored in the admin, EmDash's
+  write route calls `cache.invalidate({ tags: [collection, entryId] })`. That purges every
+  cached page that read the entry or its collection. No rebuild and no fixed delay.
+- The edge TTL (`maxAge`) is the number of seconds left until the next midnight in
+  America/New_York, when hours and schedule periods can change. The calculation is DST-aware.
+- Browsers get `Cache-Control: public, max-age=0, must-revalidate`, so they always ask the
+  edge and see a purge immediately.
+- Other routes declare no cache intent, so the adapter marks them
+  `Cloudflare-CDN-Cache-Control: no-store`. This covers the 404 page, sitemaps,
+  `/_emdash/*` and the admin.
+- Editors are never served a cached page: EmDash marks responses that carry the editor
+  toolbar `private, no-store`, and they skip the route cache.
+
+Limits:
+
+- `astro dev` uses a no-op route cache. When `Astro.cache.enabled` is false, the page falls
+  back to `Cache-Control: public, max-age=60, s-maxage=300`.
+- `npm run preview` cannot test the edge behaviour. Local workerd does not run the Workers
+  cache layer, and its `cloudflare:workers` `cache` has no `purge()`. A publish there logs
+  `[cache] Failed to invalidate ... cache.purge is not a function`. EmDash catches this, so
+  the write still succeeds.
+- Purge on publish was checked on the deployed Worker on 2026-11-23: a cached homepage went
+  from HIT to MISS with the new banner within a second of publishing, then back to HIT.
+- Only signed-out visits fill the cache; signed-in responses are `no-store`. Once the page is
+  cached, signed-in visits get the cached copy too, which is why `toolbar: "client"` is set.
+- A version address (`<version>-haywardsfamilyicecream-com...workers.dev`) has its own cache,
+  which publishing in production does not purge, and its requests don't show in the logs.
+- The adapter ignores the result of a purge, so a refused one (over the rate limit) is silent.
+
+## Going live
+
+The live domain is on Cloudflare Pages (`main`, Gatsby) until this is done. Nothing below has
+been run. To go back at any step before 7: set `SERVE_LIVE_DOMAIN` to `false`, deploy, and reattach
+the domains to the Pages project, which keeps its last deployment.
+
+The live site starts from `seed/seed.json`. Anything edited on the preview that should be live goes
+into the seed first, or is edited again after launch.
+
+1. **Pause Pages:** turn off automatic deployments on the Pages project, so pushing to `main`
+   doesn't build this repository as Gatsby. The live site stays as it is. Then merge into `main`.
+2. **Deploy:** check the `EMDASH_ENCRYPTION_KEY` secret exists, then `npm run deploy` from `main` (it
+   refuses anything else). It uses a new, empty database (`haywards-website`); the port's database isn't
+   touched. The domain isn't either.
+3. **Set up:** open the `workers.dev` address's `/admin` (behind Access) and go through EmDash's setup.
+   Keep the title and tagline, keep the sample content ticked (it is the seed), choose
+   "Email and password". Do this before the domain moves: whoever opens setup first becomes the admin.
+4. **Look it over.** The site is open to search engines from the start (`staging` is off in the seed),
+   which matters only once the domain moves.
+5. **Backups:** Settings → Backups, daily. They hold content, not photo files.
+6. **Move the domain:** remove `haywardsfamilyicecream.com` and `www` from the Pages project's
+   custom domains, set `SERVE_LIVE_DOMAIN = true`, commit, push and `npm run deploy` in a terminal:
+   `cf` asks before replacing Pages' DNS records.
+7. **Check:**
+   - `curl -s https://haywardsfamilyicecream.com/ | grep -i noindex` finds nothing.
+   - `curl -sI https://haywardsfamilyicecream.com/` twice: `cf-cache-status: HIT` the second time.
+   - `www` redirects to the main address: add a Cloudflare redirect rule, or sign-ins differ between the two.
+   - Publish a banner change in the admin and see it at once (purge on publish).
+   - `/login` works with a password; `/admin` asks for it.
+   - The cron trigger runs (Worker logs, every minute).
+   - Connect Square and add the webhook (Connecting). Rename a flavor in Square and see it change on the
+     site. On the preview, turn off "Change flavors in Square" if it was on.
+   - In Google Search Console, submit `https://haywardsfamilyicecream.com/sitemap.xml` in place of
+     Gatsby's `/sitemap-index.xml`.
+8. **Invite staff:** first set the Site URL in Settings → General, or invites link to `workers.dev`,
+   which staff can't open. Make two people admins, so one can reset the other's password, and don't
+   use the stand's public email address to sign in.
+9. **Afterwards:** rotate the Google Maps key that `main` once committed.
+
+## Guardrails
+
+`public/` holds static assets only. `tests/public.test.mjs` fails if `public/index.html` or
+any `public/*.js` exists, because Workers would serve those ahead of the Astro routes.
+Never commit `.env`, `.cloudflare/`, `.emdash/`, `dist/` or `node_modules/`.

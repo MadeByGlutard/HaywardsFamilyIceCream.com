@@ -1,0 +1,27 @@
+# Hayward’s Family Ice Cream — Milford
+
+Astro and EmDash on Cloudflare Workers, D1 and R2. This is the Milford stand at 383 Elm Street, the same business as the live site.
+
+## Commands
+
+- `npm run dev`: local server and simulated Cloudflare bindings.
+- `npm test`: the seed on EmDash's real tables, Square against a stand-in, schedule, cache, passwords.
+- `npm run typecheck`: Astro/TypeScript checks.
+- `npm run build`: Cloudflare Worker production build.
+
+Read README.md first. EmDash's docs: https://docs.emdashcms.com/
+
+## Architecture
+
+- One owner per fact: Square has the menu and the flavors, EmDash has everything else. Don't copy one into the other.
+- `src/square/`: the only code that talks to Square. Pages and the admin read `snapshot()`. Every write goes through the gate in `flavors.ts`; never add a way around it.
+- `seed/seed.json`: schema and starting content, the only definition of both. Keep the forms short: add a field only when staff will use it. `seed/square.json`: the menus and flavors a new copy starts with.
+- `src/lib/site.ts`: store info, pages and their bands. `src/lib/catalog.ts`: the menu and flavors as pages show them. `src/lib/schedule.ts`: which period is on.
+- `src/admin/`: Flavors, Tub counts and Square in the admin.
+- `src/layouts/Base.astro`: common masthead, menu, SEO hooks and footer.
+- `src/pages/`: server-rendered pages.
+- `src/styles/theme.css`: responsive newspaper design.
+- `public/`: authentic logo, photos and favicons/manifest only (`brand/`, `images/`, `favicon.ico`, `apple-touch-icon.png`, `site.webmanifest`); a test rejects leftover static build output. See `docs/assets.md`.
+- `docs/history-research.md`: sources, contradictions and unresolved dates.
+
+All CMS pages remain server-rendered. Never infer gluten-free or other allergen safety from an empty allergen list. Do not invent prices, closing times or a founding year. Use high-contrast type, the red logo and existing Milford photos. Do not commit `.env`, local D1 state, credentials or node_modules. Preserve EmDash's Cloudflare worker and loader wiring. Run browser QA when changing layout or interactions.

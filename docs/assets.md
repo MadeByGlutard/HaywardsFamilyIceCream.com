@@ -1,0 +1,40 @@
+# Image provenance
+
+No generated photography is used in the implemented website.
+
+| File | Source | Use |
+| --- | --- | --- |
+| `public/brand/logo.png`, `docs/brand/logo.svg`, `docs/brand/icon.png` | Existing website repository | Authentic Milford branding |
+| `public/images/sundae.jpg` | Existing repository, gallery image 02 | Home product photo |
+| `public/images/scoops-caramel.jpg` | Existing repository, gallery image 06 | Home photo |
+| `public/images/two-cups.jpg` | Existing repository, gallery image 07 | Flavors photo |
+| `public/images/two-scoops.jpg` | Existing repository, gallery image 03 | Sundaes & frappes photo |
+| `public/images/milford-stand.jpg` | BringFido's Milford listing, credited there to `@Haywardsofmilford` | Hours and History only |
+
+Building reference: https://photos.bringfido.com/restaurants/2/7/7/93772/93772_350010.jpg?density=2x&size=tile
+
+The building source is 720 × 480. It works as a concept reference but is visibly softer when enlarged. Obtain the owner's original, confirm usage, and replace this file before production. The source credits the business; that attribution alone does not establish a reproduction license. The archival postcard is linked as evidence only, not reproduced.
+
+## Favicons and manifest
+
+`public/favicon.ico`, `public/apple-touch-icon.png`, `public/brand/icons/*` and `public/site.webmanifest` are generated from `docs/brand/icon.png` (64 × 92), padded to square on the paper colour. The 512 px sizes are upscaled and slightly soft; replace them if the owner supplies a vector or high-resolution cone mark. The old Gatsby build output (`*.LICENSE.txt`, webpack stats, `_redirects`, `icons/`) was removed; `tests/public.test.mjs` fails if `public/index.html` or `public/*.js` reappears.
+
+## Tree-lot photos
+
+From the family's shared iCloud album "Haywards Tree Season" (2015–2022, Milford stand only), downloaded at the album's 2048px size and cropped. Album positions (oldest first) in brackets.
+
+| File | Use |
+| --- | --- |
+| `public/images/trees-stand-dusk.jpg` (1800 × 1037) [#89, Dec 2016] | Tree-lot home hero. Cropped to drop the parking lot and a person at the right edge; the delivery truck behind reads "Since 1940", tiny at this size. |
+| `public/images/trees-single.jpg` (1350 × 1800) [#36, Dec 2015] | Tree-lot home secondary photo |
+| `public/images/trees-on-racks.jpg` (1760 × 1420) [#229, Nov 2022] | `/trees` lead and share image. Cropped to drop two small tree tags. |
+| `public/images/trees-netted.jpg` (1350 × 1800) [#107, Nov 2017] | `/trees` photo row |
+| `public/images/trees-snowmen.jpg` (1800 × 1486) [#155, Nov 2017] | `/trees` photo row |
+| `public/images/trees-porch.jpg` (1350 × 1800) [#206, Dec 2019] | `/trees` photo row. The green lattice sign reads "Christmas", no price. |
+| `public/images/trees-wreaths-dusk.jpg` (1010 × 640) [#10, Nov 2015] | `/trees` photo row. The album only keeps 1136 × 640; cropped to drop a newspaper box. |
+| `public/images/trees-bows.jpg` (1536 × 1800) [#208, Nov 2020] | `/trees` photo row |
+| `public/images/trees-pinecone.jpg` (1800 × 1200) [#211, Jan 2021] | `/trees` photo row. The white tips look painted, not snow; taken after the season, place unknown, so nothing claims it is at the stand. |
+
+Photos, alt text and captions are managed in the admin (Media library and each page's Photo and Photos fields). The starting set is `seed/photos.json`; see README, "Managed in EmDash, not in code".
+
+Flavors in the scoop photos are not identified anywhere, so captions and alt text describe what is visible. EmDash makes the smaller sizes.

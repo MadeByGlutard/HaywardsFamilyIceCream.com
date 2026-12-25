@@ -1,0 +1,2566 @@
+{
+  "$schema": "https://emdashcms.com/seed.schema.json",
+  "version": "1",
+  "meta": {
+    "name": "Hayward's Family Ice Cream",
+    "description": "Flavors, banner and contact details for HaywardsFamilyIceCream.com",
+    "author": "Hayward's Family Ice Cream"
+  },
+  "settings": {
+    "title": "Hayward's Family Ice Cream",
+    "timezone": "America/New_York",
+    "tagline": "Homemade ice cream at 383 Elm Street in Milford, New Hampshire. Explore the flavors, read our story, and plan your visit.",
+    "social": {
+      "facebook": "Haywardsofmilford",
+      "instagram": "haywards_icecream"
+    },
+    "staging": false,
+    "seo": {
+      "defaultOgImage": {
+        "mediaId": "01M8H83TNWJVY2YNAQVYKV48J7",
+        "alt": "The white Hayward’s stand on Elm Street in Milford"
+      }
+    }
+  },
+  "collections": [
+    {
+      "slug": "schedule",
+      "label": "Schedule",
+      "labelSingular": "Schedule period",
+      "description": "What’s going on at the stand. Each period runs until the next one starts, and sets the hours, banner and home page.",
+      "icon": "calendar",
+      "supports": [
+        "drafts",
+        "revisions"
+      ],
+      "routable": false,
+      "hasSeo": false,
+      "sortOrder": 1,
+      "titleField": "title",
+      "dateField": "start_date",
+      "fields": [
+        {
+          "slug": "title",
+          "label": "Name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "slug": "kind",
+          "label": "What’s happening",
+          "type": "select",
+          "required": true,
+          "validation": {
+            "options": [
+              "Open",
+              "Closed",
+              "Trees & wreaths"
+            ]
+          }
+        },
+        {
+          "slug": "start_date",
+          "label": "Starts",
+          "type": "datetime",
+          "required": true,
+          "indexed": true
+        },
+        {
+          "slug": "status_text",
+          "label": "Hours",
+          "type": "string",
+          "required": true
+        },
+        {
+          "slug": "hero_headline",
+          "label": "Home page headline",
+          "type": "text",
+          "required": true,
+          "options": {
+            "rows": 2
+          }
+        },
+        {
+          "slug": "hero_deck",
+          "label": "Home page sentence",
+          "type": "text",
+          "required": true,
+          "options": {
+            "rows": 2
+          }
+        },
+        {
+          "slug": "banner_text",
+          "label": "Banner",
+          "type": "text",
+          "options": {
+            "rows": 2
+          }
+        },
+        {
+          "slug": "trees_in_menu",
+          "label": "Show Trees & wreaths in the menu",
+          "type": "boolean"
+        },
+        {
+          "slug": "food_menu",
+          "label": "Food menu",
+          "type": "select",
+          "validation": {
+            "options": [
+              "Summer",
+              "Winter"
+            ]
+          },
+          "defaultValue": "Summer"
+        },
+        {
+          "slug": "photos",
+          "label": "Home page photos",
+          "type": "repeater",
+          "validation": {
+            "subFields": [
+              {
+                "slug": "image",
+                "label": "Photo",
+                "type": "image"
+              }
+            ]
+          }
+        }
+      ],
+      "admin": {
+        "quickCreate": false
+      }
+    },
+    {
+      "slug": "menu_wording",
+      "label": "Menu wording",
+      "labelSingular": "Wording",
+      "icon": "hamburger",
+      "supports": [
+        "drafts",
+        "revisions"
+      ],
+      "routable": false,
+      "hasSeo": false,
+      "sortOrder": 3,
+      "titleField": "name",
+      "description": "Square decides what’s on the menu, and most items show the name and sizes they have there. Add one here only to word it differently on the site.",
+      "admin": {
+        "quickCreate": false
+      },
+      "fields": [
+        {
+          "slug": "name",
+          "label": "Name",
+          "type": "string",
+          "required": true,
+          "searchable": true
+        },
+        {
+          "slug": "options",
+          "label": "Sizes or kinds",
+          "type": "string"
+        },
+        {
+          "slug": "square_items",
+          "label": "Takes the place of",
+          "type": "json",
+          "required": true,
+          "widget": "haywards-admin:square-items"
+        },
+        {
+          "slug": "position",
+          "label": "Order, when two or more take the place of the same Square item",
+          "type": "integer"
+        }
+      ]
+    },
+    {
+      "slug": "store",
+      "label": "Store info",
+      "labelSingular": "Store info",
+      "description": "Address, contact details and notes shown around the site. Facebook and Instagram are under Settings, Social links.",
+      "icon": "storefront",
+      "supports": [
+        "drafts",
+        "revisions"
+      ],
+      "routable": false,
+      "hasSeo": false,
+      "sortOrder": 5,
+      "titleField": "address",
+      "fields": [
+        {
+          "slug": "phone",
+          "label": "Phone",
+          "type": "string",
+          "required": true
+        },
+        {
+          "slug": "email",
+          "label": "Email",
+          "type": "string"
+        },
+        {
+          "slug": "address",
+          "label": "Street address",
+          "type": "string",
+          "required": true
+        },
+        {
+          "slug": "locality",
+          "label": "Town, state and ZIP",
+          "type": "string",
+          "required": true
+        },
+        {
+          "slug": "hours_label",
+          "label": "Hours & directions: heading above the hours",
+          "type": "string"
+        },
+        {
+          "slug": "address_label",
+          "label": "Hours & directions: heading above the address",
+          "type": "string"
+        },
+        {
+          "slug": "contact_label",
+          "label": "Hours & directions: heading above the phone",
+          "type": "string"
+        },
+        {
+          "slug": "allergy_note",
+          "label": "Allergy note (menu pages)",
+          "type": "string"
+        },
+        {
+          "slug": "empty_note",
+          "label": "When a flavor list is empty",
+          "type": "string"
+        },
+        {
+          "slug": "flavor_types",
+          "label": "Flavors page: headings, in order, one to a line",
+          "type": "text",
+          "options": {
+            "rows": 6
+          }
+        }
+      ],
+      "admin": {
+        "quickCreate": false
+      }
+    },
+    {
+      "slug": "jobs",
+      "label": "Jobs",
+      "labelSingular": "Job",
+      "description": "The positions on Join our team. Turn on Hiring now when you’re looking.",
+      "icon": "briefcase",
+      "supports": [
+        "drafts",
+        "revisions"
+      ],
+      "routable": false,
+      "hasSeo": false,
+      "sortOrder": 5,
+      "titleField": "name",
+      "admin": {
+        "listColumns": [
+          "hiring"
+        ],
+        "quickCreate": false
+      },
+      "fields": [
+        {
+          "slug": "name",
+          "label": "Position",
+          "type": "string",
+          "required": true
+        },
+        {
+          "slug": "description",
+          "label": "What the work is",
+          "type": "text",
+          "required": true,
+          "options": {
+            "rows": 3
+          }
+        },
+        {
+          "slug": "hiring",
+          "label": "Hiring now",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "slug": "site_pages",
+      "label": "Pages",
+      "labelSingular": "Page",
+      "icon": "file",
+      "supports": [
+        "drafts",
+        "revisions",
+        "seo"
+      ],
+      "routable": true,
+      "hasSeo": false,
+      "sortOrder": 6,
+      "titleField": "title",
+      "fields": [
+        {
+          "slug": "title",
+          "label": "Name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "slug": "label",
+          "label": "Small heading above the headline",
+          "type": "string"
+        },
+        {
+          "slug": "headline",
+          "label": "Headline",
+          "type": "text",
+          "options": {
+            "rows": 2
+          }
+        },
+        {
+          "slug": "excerpt",
+          "label": "Introduction",
+          "type": "text",
+          "options": {
+            "rows": 2
+          }
+        },
+        {
+          "slug": "top_menu",
+          "label": "Show in the top menu",
+          "type": "boolean"
+        },
+        {
+          "slug": "summary",
+          "label": "Summary (home page and search engines)",
+          "type": "text",
+          "options": {
+            "rows": 2
+          }
+        },
+        {
+          "slug": "band_headline",
+          "label": "Band at the bottom: headline",
+          "type": "text",
+          "options": {
+            "rows": 2
+          }
+        },
+        {
+          "slug": "band_button",
+          "label": "Band at the bottom: button",
+          "type": "string"
+        },
+        {
+          "slug": "band_page",
+          "label": "Band at the bottom: page it links to",
+          "type": "reference",
+          "validation": {
+            "targetCollection": "site_pages"
+          }
+        },
+        {
+          "slug": "after_season",
+          "label": "Text after the season",
+          "type": "text",
+          "options": {
+            "rows": 2
+          }
+        },
+        {
+          "slug": "content",
+          "label": "Text",
+          "type": "portableText"
+        },
+        {
+          "slug": "photo",
+          "label": "Photo",
+          "type": "image"
+        },
+        {
+          "slug": "photos",
+          "label": "Photos",
+          "type": "repeater",
+          "validation": {
+            "subFields": [
+              {
+                "slug": "image",
+                "label": "Photo",
+                "type": "image"
+              }
+            ]
+          }
+        },
+        {
+          "slug": "sources",
+          "label": "Sources",
+          "type": "portableText"
+        }
+      ],
+      "urlPattern": "/{slug}",
+      "description": "One for every page of the site. Every page in Main navigation is in the footer; tick “Show in the top menu” to put it in the top menu too. Home’s headline comes from the Schedule.",
+      "admin": {
+        "quickCreate": false
+      }
+    },
+    {
+      "slug": "posts",
+      "label": "Blog",
+      "labelSingular": "Post",
+      "icon": "newspaper",
+      "supports": [
+        "drafts",
+        "revisions",
+        "seo"
+      ],
+      "routable": true,
+      "hasSeo": false,
+      "sortOrder": 7,
+      "titleField": "title",
+      "urlPattern": "/blog/{slug}",
+      "description": "Posts at /blog. The author is the post's byline.",
+      "fields": [
+        {
+          "slug": "title",
+          "label": "Title",
+          "type": "string",
+          "required": true
+        },
+        {
+          "slug": "excerpt",
+          "label": "Introduction",
+          "type": "text",
+          "options": {
+            "rows": 2
+          }
+        },
+        {
+          "slug": "photo",
+          "label": "Photo",
+          "type": "image"
+        },
+        {
+          "slug": "content",
+          "label": "Text",
+          "type": "portableText"
+        },
+        {
+          "slug": "sources",
+          "label": "Sources",
+          "type": "portableText"
+        }
+      ],
+      "admin": {
+        "quickCreate": false
+      }
+    }
+  ],
+  "content": {
+    "schedule": [
+      {
+        "id": "ice-cream-2026",
+        "slug": "ice-cream-2026",
+        "status": "published",
+        "data": {
+          "title": "Ice cream season 2027",
+          "kind": "Open",
+          "start_date": "2027-01-10T05:00:00.000Z",
+          "status_text": "Open daily, 11am to 8pm",
+          "hero_headline": "A Milford tradition.\nOne scoop at a time.",
+          "hero_deck": "Good ice cream. Good company. Right here on Elm Street.",
+          "trees_in_menu": false,
+          "food_menu": "Summer"
+        }
+      },
+      {
+        "id": "thanksgiving-2026",
+        "slug": "thanksgiving-2026",
+        "status": "published",
+        "data": {
+          "title": "Thanksgiving break 2026",
+          "kind": "Closed",
+          "start_date": "2026-11-22T05:00:00.000Z",
+          "status_text": "Reopening Friday, Nov 27th at 11am",
+          "banner_text": "Closed until Friday, November 27th - Reopening at 11am!",
+          "hero_headline": "See you Friday\nwith the trees.",
+          "hero_deck": "Christmas trees, wreaths and kissing balls, plus ice cream at the window.",
+          "trees_in_menu": true,
+          "food_menu": "Summer"
+        }
+      },
+      {
+        "id": "trees-2026",
+        "slug": "trees-2026",
+        "status": "published",
+        "data": {
+          "title": "Trees & wreaths 2026",
+          "kind": "Trees & wreaths",
+          "start_date": "2026-11-27T05:00:00.000Z",
+          "status_text": "Open daily from 11am",
+          "banner_text": "Christmas trees, wreaths and kissing balls are on the lot.",
+          "hero_headline": "Trees and wreaths\nare on the lot.",
+          "hero_deck": "Balsam and Fraser firs, wreaths and kissing balls. Food and ice cream at the window.",
+          "trees_in_menu": true,
+          "food_menu": "Winter",
+          "photos": [
+            {
+              "image": {
+                "provider": "local",
+                "id": "01M8H8417B8FBFRTE55WPVP4A3",
+                "filename": "trees-stand-dusk.jpg",
+                "mimeType": "image/jpeg",
+                "width": 1800,
+                "height": 1037,
+                "blurhash": "LrF6CGbcI[kCt:bcW=ofEUofs-j[",
+                "dominantColor": "rgb(114,117,119)",
+                "meta": {
+                  "storageKey": "01M8H841314MJCSK4S3HN6DHCQ.jpg"
+                },
+                "alt": "The Hayward’s stand at dusk, its curved roof edged in white lights, with wreaths and red bows across the front and red-draped tables outside",
+                "focalX": 0.5,
+                "focalY": 0.22
+              }
+            },
+            {
+              "image": {
+                "provider": "local",
+                "id": "01M8H841787VV8S93VD8BN6FDC",
+                "filename": "trees-single.jpg",
+                "mimeType": "image/jpeg",
+                "width": 1350,
+                "height": 1800,
+                "blurhash": "LmD0WKS%xut8%%kXt7o#x_W?a{og",
+                "dominantColor": "rgb(90,91,93)",
+                "meta": {
+                  "storageKey": "01M8H840YFJPC80G7JJSHEQ5EY.jpg"
+                },
+                "alt": "A full Christmas tree standing on its own by a white picket fence under a clear blue sky",
+                "focalX": 0.5,
+                "focalY": 0.3
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "winter-2026",
+        "slug": "winter-2026",
+        "status": "published",
+        "data": {
+          "title": "Winter break 2026",
+          "kind": "Closed",
+          "start_date": "2026-12-24T05:00:00.000Z",
+          "status_text": "Closed for a winter break",
+          "banner_text": "We’re on winter break. We’ll post our reopening day on Facebook and Instagram.",
+          "hero_headline": "See you soon,\nMilford.",
+          "hero_deck": "Thank you for another year on Elm Street.",
+          "trees_in_menu": false,
+          "food_menu": "Summer"
+        }
+      },
+      {
+        "id": "summer-2027",
+        "slug": "summer-2027",
+        "status": "published",
+        "data": {
+          "title": "Summer hours 2027",
+          "kind": "Open",
+          "status_text": "Open daily, 11am to 9pm",
+          "hero_headline": "A Milford tradition.\nOne scoop at a time.",
+          "hero_deck": "Good ice cream. Good company. Right here on Elm Street.",
+          "trees_in_menu": false,
+          "food_menu": "Summer"
+        }
+      }
+    ],
+    "store": [
+      {
+        "id": "milford",
+        "slug": "milford",
+        "status": "published",
+        "data": {
+          "phone": "603-672-8383",
+          "email": "haywardsofmilford@gmail.com",
+          "address": "383 Elm Street",
+          "locality": "Milford, NH 03055",
+          "allergy_note": "Food allergies? Please talk with our team before ordering.",
+          "empty_note": "Changes often. Ask at the window.",
+          "hours_label": "Hours",
+          "address_label": "Find us",
+          "contact_label": "Call or write",
+          "flavor_types": "Ice cream\nSherbet\nFrozen yogurt\nSorbet\nVegan\nNo sugar added"
+        }
+      }
+    ],
+    "menu_wording": [
+      {
+        "id": "cones-and-toppings-cones",
+        "slug": "cones-and-toppings-cones",
+        "status": "published",
+        "data": {
+          "name": "Cones",
+          "options": "Sugar cone, waffle cone, dipped waffle cone or waffle bowl",
+          "square_items": [
+            {
+              "id": "3ZBM3NZ5WM4LWR5NHXKFG4JJ",
+              "name": "IC Add On",
+              "options": [
+                "Sprinkles",
+                "Extra Topping",
+                "Extra Syrup",
+                "Banana",
+                "Malt",
+                "Whipped Cream",
+                "Sugar Cone",
+                "Waffle Cone",
+                "Waffle Bowl",
+                "Dipped Waffle Cone",
+                "Brownie",
+                "Cookie"
+              ]
+            }
+          ],
+          "position": 1
+        }
+      },
+      {
+        "id": "cones-and-toppings-toppings",
+        "slug": "cones-and-toppings-toppings",
+        "status": "published",
+        "data": {
+          "name": "Toppings",
+          "options": "Sprinkles, whipped cream, banana, malt, brownie, cookie and more",
+          "square_items": [
+            {
+              "id": "3ZBM3NZ5WM4LWR5NHXKFG4JJ",
+              "name": "IC Add On",
+              "options": [
+                "Sprinkles",
+                "Extra Topping",
+                "Extra Syrup",
+                "Banana",
+                "Malt",
+                "Whipped Cream",
+                "Sugar Cone",
+                "Waffle Cone",
+                "Waffle Bowl",
+                "Dipped Waffle Cone",
+                "Brownie",
+                "Cookie"
+              ]
+            }
+          ],
+          "position": 2
+        }
+      },
+      {
+        "id": "sundaes-holiday-sundaes",
+        "slug": "sundaes-holiday-sundaes",
+        "status": "published",
+        "data": {
+          "name": "Holiday sundaes",
+          "options": "Around Valentine’s Day, St. Patrick’s Day, Easter, the Fourth and more",
+          "square_items": [
+            {
+              "id": "U4GKU6RGZH5RC57EI2OD7DAE",
+              "name": "Specialty Sundae",
+              "options": [
+                "Valentine's Day Sundae",
+                "St Patty's Sundae",
+                "St. Patty's Shake",
+                "Easter Sundae",
+                "Mother's Day Sundae",
+                "Mother's Day Shake",
+                "Father's Day",
+                "Freedom Sundae",
+                "Apple Crisp Sundae",
+                "Blueberry Sundae",
+                "Trick or Treat Sundae"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "shakes-and-floats-ice-cream-soda",
+        "slug": "shakes-and-floats-ice-cream-soda",
+        "status": "published",
+        "data": {
+          "name": "Ice cream soda",
+          "square_items": [
+            {
+              "id": "AWWETTHWOU2Q7G2UFZC7KSHH",
+              "name": "Ice Cream Soda",
+              "options": [
+                "Regular",
+                "No Ice Cream"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "twisters-and-treats-twister",
+        "slug": "twisters-and-treats-twister",
+        "status": "published",
+        "data": {
+          "name": "Twister",
+          "options": "Oreo, peanut butter, s’mores, cheesecake, banana, Choc-Nado or dirt cup",
+          "square_items": [
+            {
+              "id": "BAO3HKGVLB74FFSZEFBAQ3UV",
+              "name": "Twister",
+              "options": []
+            }
+          ]
+        }
+      },
+      {
+        "id": "twisters-and-treats-cookie-sandwich",
+        "slug": "twisters-and-treats-cookie-sandwich",
+        "status": "published",
+        "data": {
+          "name": "Cookie sandwich",
+          "options": "Vanilla or M&M",
+          "square_items": [
+            {
+              "id": "V7FE7DUWDN6CBWE3HFP2O46I",
+              "name": "IC Cookie Sandwich",
+              "options": [
+                "Vanilla",
+                "M+M"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "take-home-2-5-gallon-tub",
+        "slug": "take-home-2-5-gallon-tub",
+        "status": "published",
+        "data": {
+          "name": "2.5-gallon tub",
+          "square_items": [
+            {
+              "id": "KFBWWE2MC7XI5C5O5UOEI556",
+              "name": "2.5 Gallon Tub",
+              "options": [
+                "Any",
+                "Vanilla",
+                "Chocolate",
+                "Coffee",
+                "Oreo",
+                "Black Raspberry",
+                "Strawberry",
+                "Cookie Dough",
+                "Sorbet"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "hot-dogs-hot-dog",
+        "slug": "hot-dogs-hot-dog",
+        "status": "published",
+        "data": {
+          "name": "Hot dog",
+          "options": "Add chili, cheese, kraut, bacon or mac and cheese",
+          "square_items": [
+            {
+              "id": "JPNJQMVG56QZFUHXP4V3EEGS",
+              "name": "Hot Dog",
+              "options": []
+            }
+          ]
+        }
+      },
+      {
+        "id": "grilled-cheese-and-melts-tuna-melt",
+        "slug": "grilled-cheese-and-melts-tuna-melt",
+        "status": "published",
+        "data": {
+          "name": "Tuna melt",
+          "options": "Sharp cheddar, American, Swiss or pepper jack",
+          "square_items": [
+            {
+              "id": "DRHNGC7YWLDIOJUB5DUISOMP",
+              "name": "Tuna Melt",
+              "options": [
+                "Sharp Cheddar",
+                "American",
+                "Swiss",
+                "Pepper Jack",
+                "No Cheese"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "rolls-wraps-and-subs-blt",
+        "slug": "rolls-wraps-and-subs-blt",
+        "status": "published",
+        "data": {
+          "name": "BLT",
+          "options": "Wrap, sub or grilled",
+          "square_items": [
+            {
+              "id": "5KYZIVTII3BD2HATYNWVPHUL",
+              "name": "BLT",
+              "options": [
+                "Wrap",
+                "Sub",
+                "Grilled BLT"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "mac-chili-and-sides-mac-and-cheese",
+        "slug": "mac-chili-and-sides-mac-and-cheese",
+        "status": "published",
+        "data": {
+          "name": "Mac and cheese",
+          "options": "Small or large",
+          "square_items": [
+            {
+              "id": "SU4XL4JBRWB4YJJ6AABUNOLI",
+              "name": "Small Mac",
+              "options": []
+            }
+          ]
+        }
+      },
+      {
+        "id": "mac-chili-and-sides-franks-homemade-chili",
+        "slug": "mac-chili-and-sides-franks-homemade-chili",
+        "status": "published",
+        "data": {
+          "name": "Frank’s homemade chili",
+          "options": "By the pint",
+          "square_items": [
+            {
+              "id": "CMSGKHOUNAORLSVLWVFJBVS7",
+              "name": "Frank's Homemade Chili (Pint)",
+              "options": []
+            }
+          ]
+        }
+      },
+      {
+        "id": "mac-chili-and-sides-applesauce",
+        "slug": "mac-chili-and-sides-applesauce",
+        "status": "published",
+        "data": {
+          "name": "Applesauce",
+          "square_items": [
+            {
+              "id": "IXPKWH7EFLJKIBRIELWOJ42N",
+              "name": "Apple Sauce",
+              "options": []
+            }
+          ]
+        }
+      },
+      {
+        "id": "cold-drinks-rickey",
+        "slug": "cold-drinks-rickey",
+        "status": "published",
+        "data": {
+          "name": "Rickey",
+          "options": "Lime or raspberry, small or large",
+          "square_items": [
+            {
+              "id": "USOR3BDQGKVNRQDABX3UNUPY",
+              "name": "Rickey",
+              "options": [
+                "Small",
+                "Large"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "cold-drinks-cold-brew-coffee",
+        "slug": "cold-drinks-cold-brew-coffee",
+        "status": "published",
+        "data": {
+          "name": "Cold brew coffee",
+          "options": "Small or large",
+          "square_items": [
+            {
+              "id": "FJXFZ3IZLH6UTJICI5XWATOJ",
+              "name": "Cold Brew Coffee",
+              "options": [
+                "Small 16oz",
+                "Large 24oz"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "cold-drinks-bottled-water",
+        "slug": "cold-drinks-bottled-water",
+        "status": "published",
+        "data": {
+          "name": "Bottled water",
+          "square_items": [
+            {
+              "id": "KOUCATZMIGUD3R5MDFESV2TX",
+              "name": "Bottled Water",
+              "options": [
+                "Dasani",
+                "Poland Springs"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "cold-drinks-milk-or-juice-box",
+        "slug": "cold-drinks-milk-or-juice-box",
+        "status": "published",
+        "data": {
+          "name": "Milk or juice box",
+          "options": "For kids",
+          "square_items": [
+            {
+              "id": "OPOLU5NYHNHFA542PDDKOIWN",
+              "name": "Kid's Milk",
+              "options": []
+            }
+          ]
+        }
+      },
+      {
+        "id": "tree-balsam-fir",
+        "slug": "tree-balsam-fir",
+        "status": "published",
+        "data": {
+          "name": "Balsam fir",
+          "options": "4–5, 5–6, 6–7 or 7–8 ft",
+          "square_items": [
+            {
+              "id": "W3LGI6Y24WTV5SUR76M5WMVQ",
+              "name": "4-6 Balsam (Black)",
+              "options": []
+            },
+            {
+              "id": "JWXIWWQYXPSA3PVAPR434RVA",
+              "name": "5-7 Balsam (Green)",
+              "options": []
+            },
+            {
+              "id": "5DIPTVSFN7XOO2OGFG6XH542",
+              "name": "6-7 Balsam (Blue)",
+              "options": []
+            },
+            {
+              "id": "LUSLMYEECAWFDYRRORN2SSK6",
+              "name": "7-8 Balsam (Red)",
+              "options": []
+            }
+          ]
+        }
+      },
+      {
+        "id": "tree-fraser-fir",
+        "slug": "tree-fraser-fir",
+        "status": "published",
+        "data": {
+          "name": "Fraser fir",
+          "options": "7–8 ft",
+          "square_items": [
+            {
+              "id": "OXH6UJP3B5BX34VBGIYZRZBP",
+              "name": "7-8 Fraser (White)",
+              "options": []
+            }
+          ]
+        }
+      },
+      {
+        "id": "tree-table-top-tree",
+        "slug": "tree-table-top-tree",
+        "status": "published",
+        "data": {
+          "name": "Table top tree",
+          "square_items": [
+            {
+              "id": "6ZEDBBDULRMAQVOKPPLZZJA3",
+              "name": "Table Top",
+              "options": []
+            }
+          ]
+        }
+      },
+      {
+        "id": "wreath-plain",
+        "slug": "wreath-plain",
+        "status": "published",
+        "data": {
+          "name": "Plain",
+          "options": "24-inch",
+          "square_items": [
+            {
+              "id": "A53I6SQV7EASRIAOSRO5CXB2",
+              "name": "Wreath",
+              "options": []
+            }
+          ],
+          "position": 1
+        }
+      },
+      {
+        "id": "wreath-with-a-bow",
+        "slug": "wreath-with-a-bow",
+        "status": "published",
+        "data": {
+          "name": "With a bow",
+          "options": "24-inch",
+          "square_items": [
+            {
+              "id": "A53I6SQV7EASRIAOSRO5CXB2",
+              "name": "Wreath",
+              "options": []
+            }
+          ],
+          "position": 2
+        }
+      },
+      {
+        "id": "wreath-decorated",
+        "slug": "wreath-decorated",
+        "status": "published",
+        "data": {
+          "name": "Decorated",
+          "options": "24-inch",
+          "square_items": [
+            {
+              "id": "A53I6SQV7EASRIAOSRO5CXB2",
+              "name": "Wreath",
+              "options": []
+            }
+          ],
+          "position": 3
+        }
+      },
+      {
+        "id": "kissing-ball-classic",
+        "slug": "kissing-ball-classic",
+        "status": "published",
+        "data": {
+          "name": "Classic",
+          "square_items": [
+            {
+              "id": "3VURIBCCJJDXKSKYX2GQ77JW",
+              "name": "Kissing Ball",
+              "options": []
+            }
+          ]
+        }
+      },
+      {
+        "id": "kissing-ball-santa",
+        "slug": "kissing-ball-santa",
+        "status": "published",
+        "data": {
+          "name": "Santa",
+          "square_items": [
+            {
+              "id": "A6TUINPTU6CGEOIIXSVBR3QP",
+              "name": "Santa Kissing Ball",
+              "options": []
+            }
+          ]
+        }
+      },
+      {
+        "id": "kissing-ball-snowman",
+        "slug": "kissing-ball-snowman",
+        "status": "published",
+        "data": {
+          "name": "Snowman",
+          "square_items": [
+            {
+              "id": "RQZAZHZ42CC5G3HDKII324KL",
+              "name": "Snowman KB",
+              "options": []
+            }
+          ]
+        }
+      },
+      {
+        "id": "kissing-ball-gnome",
+        "slug": "kissing-ball-gnome",
+        "status": "published",
+        "data": {
+          "name": "Gnome",
+          "square_items": [
+            {
+              "id": "SMJBCZOAEWSXZFOXMIEU7O7K",
+              "name": "Gnome Kissing Ball",
+              "options": []
+            }
+          ]
+        }
+      },
+      {
+        "id": "extra-tree-bags-and-preservative",
+        "slug": "extra-tree-bags-and-preservative",
+        "status": "published",
+        "data": {
+          "name": "Tree bags and preservative",
+          "square_items": [
+            {
+              "id": "N2KM2SUCUWPTA26QQ2DSR4J7",
+              "name": "Tree Bag",
+              "options": []
+            },
+            {
+              "id": "FNNCQBYSWQOHI42ING7MMGQX",
+              "name": "Preservative",
+              "options": []
+            }
+          ]
+        }
+      }
+    ],
+    "site_pages": [
+      {
+        "id": "page-history",
+        "slug": "history",
+        "status": "draft",
+        "data": {
+          "title": "History",
+          "headline": "It started with a milk cart.",
+          "excerpt": "A farm on Elm Street. An ice cream stand in 1939. The stand you know today.",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "h0",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "h0s",
+                  "text": "In the 1920s, Charles Hayward wasn’t satisfied working for the Whiting dairy. He bought a few cows of his own, pushed a milk cart around Milford, and saved enough to buy the old Smith Farm on Elm Street. His three sons helped turn one cart into milk routes across southern New Hampshire.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "h1",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "h1s",
+                  "text": "Summer 1939",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "h2",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "h2s",
+                  "text": "His son Stanley built the family’s roadside ice cream stand in 1939. It opened that summer with 18 flavors and sold 11,000 gallons before the season was out, according to Milford History Online. The town’s 1942 tax list records six acres of the Smith farm and an ice cream stand.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "h3",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "h3s",
+                  "text": "A second stand opened in Nashua in June 1940, the year printed on Hayward’s cups. The postcard above calls the Milford stand “the original Hayward Farms Stand,” the place where ice cream for all the others was made.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "h4",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "h4s",
+                  "text": "In the yearbooks",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "h5",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "h5s",
+                  "text": "By 1948 the stand had added a self-service frozen food store with 192 items, and Hayward Farms was advertising in the Milford High School yearbook. A year later, the yearbook described its seniors in riddles. Two of them shared a clue: “Works at Hayward’s.” One of the two, it added, liked blond wavy hair and maroon Ford coupes.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "image",
+              "_key": "postcard-frozen",
+              "asset": {
+                "_type": "reference",
+                "_ref": "01M8H842621FHE0M52R7Z23V01",
+                "provider": "local",
+                "url": "/_emdash/api/media/file/01M8H841RXHPQ44Q9GZK62YH9Z.jpg",
+                "meta": {
+                  "storageKey": "01M8H841RXHPQ44Q9GZK62YH9Z.jpg"
+                }
+              },
+              "alt": "Color postcard of the same stand with a green roof, an orange car out front and “Frozen Foods” on the Hayward Farms sign",
+              "caption": "An undated postcard. The back offers steaks, vegetables and “even a frosted stuffed lobster.” Boston Public Library, Tichnor Brothers Collection.",
+              "width": 1222,
+              "height": 750,
+              "blurhash": "LJJa_o^*emx[*Jo$M{xuETS$NHof",
+              "dominantColor": "rgb(160,158,136)"
+            },
+            {
+              "_type": "block",
+              "_key": "h6",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "h6s",
+                  "text": "The town’s 1965 report thanks Hayward Farms for Christmas ice cream, enough for every elementary pupil.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "h7",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "h7s",
+                  "text": "Back on Elm Street",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "h8",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "h8s",
+                  "text": "Fires and deaths in the family slowed the old company, and in time the farm closed. The stand you see today was built in 2001, on land that was once part of Hayward Farms.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "image",
+              "_key": "stand-today",
+              "asset": {
+                "_type": "reference",
+                "_ref": "01M8H83TNWJVY2YNAQVYKV48J7",
+                "provider": "local",
+                "url": "/_emdash/api/media/file/01M8H83TAT5H56HSFEKBEER5CF.jpg",
+                "meta": {
+                  "storageKey": "01M8H83TAT5H56HSFEKBEER5CF.jpg"
+                }
+              },
+              "alt": "The white Hayward’s stand on Elm Street today, with its curved roof and red sign",
+              "caption": "The stand on Elm Street today.",
+              "width": 720,
+              "height": 480,
+              "blurhash": "LHGl3J~qE0V?yYbKI9aw^+axRjn$",
+              "dominantColor": "rgb(131,122,111)"
+            },
+            {
+              "_type": "block",
+              "_key": "h9",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "h9s",
+                  "text": "For years the ice cream itself was made elsewhere, from Hayward’s recipes. In January 2008, ice cream making started up again in Milford. Hayward’s joined the New Hampshire Ice Cream Trail in 2022.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "h11",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "h11s",
+                  "text": "Still in the family",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "h12",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "h12s",
+                  "text": "Sharon Robinson runs the stand on Elm Street today, and the ice cream in the case is made right here. Chris Ordway runs Hayward’s in Nashua, and Dianne O’Donnell runs Hayward’s in Merrimack. Mike Ordway runs Mike’s Ice Cream in Dracut, Massachusetts.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "h13",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "h13s",
+                  "text": "All four are grandchildren of Charles P. and Fredericka Hayward, who opened the Nashua stand in 1940, and great-grandchildren of Charles A. Hayward, the man with the milk cart. Every one of them kept ice cream in the family.",
+                  "marks": []
+                }
+              ]
+            }
+          ],
+          "top_menu": true,
+          "sources": [
+            {
+              "_type": "block",
+              "_key": "s0",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "s0a",
+                  "text": "Sources don’t all agree. We use 1939 for the Milford stand because the 1962 obituary and the local history both give it and the town’s records fit; 1940 is when the family’s Nashua stand opened. If you have a photo or a correction, please get in touch.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "s1",
+              "style": "normal",
+              "listItem": "number",
+              "level": 1,
+              "markDefs": [
+                {
+                  "_type": "link",
+                  "_key": "l1",
+                  "href": "https://milfordhistory.online/haywards-milford-nh"
+                }
+              ],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "s1a",
+                  "text": "Matt Bowling, “Hayward’s Ice Cream,” Milford History Online: the milk cart, the Smith Farm, the 1939 opening and the fires",
+                  "marks": [
+                    "l1"
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "s2",
+              "style": "normal",
+              "listItem": "number",
+              "level": 1,
+              "markDefs": [
+                {
+                  "_type": "link",
+                  "_key": "l2",
+                  "href": "https://archive.org/details/sim_guernsey-breeders-journal_1962-04-07_109_7"
+                }
+              ],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "s2a",
+                  "text": "Guernsey Breeders’ Journal, April 7, 1962: Stanley Hayward’s obituary, which dates the stand to 1939",
+                  "marks": [
+                    "l2"
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "s3",
+              "style": "normal",
+              "listItem": "number",
+              "level": 1,
+              "markDefs": [
+                {
+                  "_type": "link",
+                  "_key": "l3",
+                  "href": "https://archive.org/details/annualreportofto1943milf"
+                }
+              ],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "s3a",
+                  "text": "Town of Milford annual report: tax inventory of April 1942",
+                  "marks": [
+                    "l3"
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "s4",
+              "style": "normal",
+              "listItem": "number",
+              "level": 1,
+              "markDefs": [
+                {
+                  "_type": "link",
+                  "_key": "l4",
+                  "href": "https://ark.digitalcommonwealth.org/ark:/50959/pz50h301m"
+                }
+              ],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "s4a",
+                  "text": "Tichnor Brothers postcard 86441, Boston Public Library: “the original Hayward Farms Stand”",
+                  "marks": [
+                    "l4"
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "s5",
+              "style": "normal",
+              "listItem": "number",
+              "level": 1,
+              "markDefs": [
+                {
+                  "_type": "link",
+                  "_key": "l5",
+                  "href": "https://ark.digitalcommonwealth.org/ark:/50959/pz50h2977"
+                }
+              ],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "s5a",
+                  "text": "Tichnor Brothers postcard 78043, Boston Public Library: the stand with the frozen foods sign",
+                  "marks": [
+                    "l5"
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "s6",
+              "style": "normal",
+              "listItem": "number",
+              "level": 1,
+              "markDefs": [
+                {
+                  "_type": "link",
+                  "_key": "l6",
+                  "href": "https://haywardsicecream.com/history-of-haywards"
+                }
+              ],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "s6a",
+                  "text": "Hayward’s Ice Cream, Nashua: its opening on June 15, 1940",
+                  "marks": [
+                    "l6"
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "s7",
+              "style": "normal",
+              "listItem": "number",
+              "level": 1,
+              "markDefs": [
+                {
+                  "_type": "link",
+                  "_key": "l7",
+                  "href": "https://www.visitingnewengland.com/haywards-homemade-ice-cream.html"
+                }
+              ],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "s7a",
+                  "text": "Eric Hurwitz, “Carry on Hayward Son,” Visiting New England, 2018: the Nashua stand’s founders and their grandson Chris Ordway",
+                  "marks": [
+                    "l7"
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "s8",
+              "style": "normal",
+              "listItem": "number",
+              "level": 1,
+              "markDefs": [
+                {
+                  "_type": "link",
+                  "_key": "l8",
+                  "href": "https://www.cabinet.com/obituaries/cabinet-obituaries/2026/08/20/trudy-hayward-legrice/"
+                }
+              ],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "s8a",
+                  "text": "The Cabinet, 2026: obituary of Trudy (Hayward) LeGrice, daughter of Charles P. and Fredericka Hayward (it spells her “Frederika”)",
+                  "marks": [
+                    "l8"
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "s9",
+              "style": "normal",
+              "listItem": "number",
+              "level": 1,
+              "markDefs": [
+                {
+                  "_type": "link",
+                  "_key": "l9",
+                  "href": "https://www.cabinet.com/opinion/cabinet-editorials/2019/06/20/thumbing-the-files-18/"
+                }
+              ],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "s9a",
+                  "text": "The Cabinet, “Thumbing the Files,” 2019: the 1948 frozen food store",
+                  "marks": [
+                    "l9"
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "s10",
+              "style": "normal",
+              "listItem": "number",
+              "level": 1,
+              "markDefs": [
+                {
+                  "_type": "link",
+                  "_key": "l10",
+                  "href": "https://milfordhistory.com/wp-content/uploads/Milford%20High%20School%20Yearbook%201948%20(searchable).pdf#page=50"
+                }
+              ],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "s10a",
+                  "text": "Milford High School yearbook, 1948, page 50 of the PDF: Hayward Farms advertisement",
+                  "marks": [
+                    "l10"
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "s11",
+              "style": "normal",
+              "listItem": "number",
+              "level": 1,
+              "markDefs": [
+                {
+                  "_type": "link",
+                  "_key": "l11",
+                  "href": "https://milfordhistory.com/wp-content/uploads/Milford%20High%20School%20Yearbook%201949%20(searchable).pdf#page=31"
+                }
+              ],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "s11a",
+                  "text": "Milford High School yearbook, 1949, page 31 of the PDF: the seniors in riddles",
+                  "marks": [
+                    "l11"
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "s12",
+              "style": "normal",
+              "listItem": "number",
+              "level": 1,
+              "markDefs": [
+                {
+                  "_type": "link",
+                  "_key": "l12",
+                  "href": "https://archive.org/details/annualreportofto1965milf"
+                }
+              ],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "s12a",
+                  "text": "Town of Milford annual report, 1965: Christmas ice cream for the schools",
+                  "marks": [
+                    "l12"
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "s13",
+              "style": "normal",
+              "listItem": "number",
+              "level": 1,
+              "markDefs": [
+                {
+                  "_type": "link",
+                  "_key": "l13",
+                  "href": "https://gis.vgsi.com/milfordnh/Parcel.aspx?pid=4979"
+                }
+              ],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "s13a",
+                  "text": "Town of Milford assessing record for 383 Elm Street: built 2001",
+                  "marks": [
+                    "l13"
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "s14",
+              "style": "normal",
+              "listItem": "number",
+              "level": 1,
+              "markDefs": [
+                {
+                  "_type": "link",
+                  "_key": "l14",
+                  "href": "https://web.archive.org/web/20090614160912/http://www.haywardsicecream.com/Milford.htm"
+                }
+              ],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "s14a",
+                  "text": "Hayward’s website, 2009: the Milford stand on former Hayward Farms land",
+                  "marks": [
+                    "l14"
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "s15",
+              "style": "normal",
+              "listItem": "number",
+              "level": 1,
+              "markDefs": [
+                {
+                  "_type": "link",
+                  "_key": "l15",
+                  "href": "https://web.archive.org/web/20080423023621/http://www.haywardsicecream-nh.com/MakingIceCream.htm"
+                }
+              ],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "s15a",
+                  "text": "Hayward’s website, 2008: making ice cream again",
+                  "marks": [
+                    "l15"
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "s16",
+              "style": "normal",
+              "listItem": "number",
+              "level": 1,
+              "markDefs": [
+                {
+                  "_type": "link",
+                  "_key": "l16",
+                  "href": "https://www.collaborativenh.org/granite-solutions-coronavirus-1/2022/6/22/these-seacoast-stops-are-on-nh-ice-cream-trail-states-greatest-summer-adventure"
+                }
+              ],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "s16a",
+                  "text": "Granite State News Collaborative, 2022: the Ice Cream Trail",
+                  "marks": [
+                    "l16"
+                  ]
+                }
+              ]
+            }
+          ],
+          "label": "Our history",
+          "photo": {
+            "provider": "local",
+            "id": "01M8H840PFVFAMF7VWEBABX45Z",
+            "filename": "postcard-milford-stand.jpg",
+            "mimeType": "image/jpeg",
+            "width": 1222,
+            "height": 750,
+            "blurhash": "LVJa$Pofoft6pyt7fkoyJWM|NHkC",
+            "dominantColor": "rgb(163,153,145)",
+            "meta": {
+              "storageKey": "01M8H840FZD8C0D16NQD9T2YS7.jpg"
+            },
+            "alt": "Color postcard of a long white ice cream stand with a red hipped roof and a Hayward Farms sign, titled “One of our ice cream stands on Route 101, Milford, New Hampshire”",
+            "caption": "The old Milford stand on an undated postcard. Boston Public Library, Tichnor Brothers Collection.",
+            "focalX": 0.5,
+            "focalY": 0.5
+          }
+        }
+      },
+      {
+        "id": "page-visit",
+        "slug": "visit",
+        "status": "published",
+        "data": {
+          "title": "Hours & directions",
+          "excerpt": "Look for the white stand with the curved roof and the red Hayward’s sign.",
+          "top_menu": true,
+          "band_headline": "Find us on Elm Street.",
+          "band_button": "Hours & directions",
+          "photo": {
+            "provider": "local",
+            "id": "01M8H83TNWJVY2YNAQVYKV48J7",
+            "filename": "milford-stand.jpg",
+            "mimeType": "image/jpeg",
+            "width": 720,
+            "height": 480,
+            "blurhash": "LHGl3J~qE0V?yYbKI9aw^+axRjn$",
+            "dominantColor": "rgb(131,122,111)",
+            "meta": {
+              "storageKey": "01M8H83TAT5H56HSFEKBEER5CF.jpg"
+            },
+            "alt": "The entrance and serving windows at Hayward’s Milford",
+            "focalX": 0.49,
+            "focalY": 0.5
+          }
+        }
+      },
+      {
+        "id": "page-trees",
+        "slug": "trees",
+        "status": "published",
+        "data": {
+          "title": "Trees & wreaths",
+          "headline": "Christmas trees & wreaths",
+          "excerpt": "Trees and wreaths are at the stand each year from Thanksgiving weekend until just before Christmas.",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "t0",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "t0s",
+                  "text": "At the stand until just before Christmas. Prices are marked at the lot.",
+                  "marks": []
+                }
+              ]
+            }
+          ],
+          "top_menu": true,
+          "summary": "Christmas trees, 24-inch wreaths and kissing balls at Hayward’s on Elm Street in Milford, from Thanksgiving weekend until just before Christmas.",
+          "after_season": "The lot is closed for the year. Thank you, Milford. Trees and wreaths usually arrive Thanksgiving weekend.",
+          "band_headline": "Come pick out your tree.",
+          "band_button": "Hours & directions",
+          "band_page": "$ref:page-visit",
+          "label": "Every holiday season",
+          "photo": {
+            "provider": "local",
+            "id": "01M8H83VKPM3KQ95ECF9P9W8DJ",
+            "filename": "trees-on-racks.jpg",
+            "mimeType": "image/jpeg",
+            "width": 1760,
+            "height": 1420,
+            "blurhash": "LQFib_tkofof~qx]RjRk?JkDM|kC",
+            "dominantColor": "rgb(115,120,102)",
+            "meta": {
+              "storageKey": "01M8H83VAFVWT54YHKBH18KFFE.jpg"
+            },
+            "alt": "Fresh-cut Christmas trees leaning on wooden racks in front of the stand’s grey roof",
+            "focalX": 0.55,
+            "focalY": 0.5
+          },
+          "photos": [
+            {
+              "image": {
+                "provider": "local",
+                "id": "01M8H83WFFHH3FSTZ9T76NZ5YJ",
+                "filename": "trees-porch.jpg",
+                "mimeType": "image/jpeg",
+                "width": 1350,
+                "height": 1800,
+                "blurhash": "LRF=XG~V%M%Ma0tRs.Vst7MxRPjF",
+                "dominantColor": "rgb(116,102,87)",
+                "meta": {
+                  "storageKey": "01M8H83W86PCXE2RV2XX89M7DQ.jpg"
+                },
+                "alt": "Looking down the stand’s covered porch: a greenery snowman in a black top hat up close, and wreaths with red ribbons along the railing, with snow on the ground beyond",
+                "focalX": 0.5,
+                "focalY": 0.28
+              }
+            },
+            {
+              "image": {
+                "provider": "local",
+                "id": "01M8H83WF58X89YVRDH96GCHWT",
+                "filename": "trees-wreaths-dusk.jpg",
+                "mimeType": "image/jpeg",
+                "width": 1010,
+                "height": 640,
+                "blurhash": "LHD07V}*ISpJX;V=MwT1S*ivr;kr",
+                "dominantColor": "rgb(95,96,97)",
+                "meta": {
+                  "storageKey": "01M8H83W73B27B90Y34NH8HAB4.jpg"
+                },
+                "alt": "Wreaths with red, white and silver bows set out on benches in front of the stand at dusk, a street lamp lit behind",
+                "focalX": 0.45,
+                "focalY": 0.5
+              }
+            },
+            {
+              "image": {
+                "provider": "local",
+                "id": "01M8H83WFFRHDBDKAJ6J3JNZYG",
+                "filename": "trees-netted.jpg",
+                "mimeType": "image/jpeg",
+                "width": 1350,
+                "height": 1800,
+                "blurhash": "LXD]uTE1xut8t:jsoco#p2Rja_kD",
+                "dominantColor": "rgb(104,104,100)",
+                "meta": {
+                  "storageKey": "01M8H83W89DJ83BQBRZXCNB2WP.jpg"
+                },
+                "alt": "Netted Christmas trees stacked high beside the stand, cut trunks facing out",
+                "focalX": 0.5,
+                "focalY": 0.55
+              }
+            },
+            {
+              "image": {
+                "provider": "local",
+                "id": "01M8H83WFFTDS4P6J8YCHZJ1TE",
+                "filename": "trees-bows.jpg",
+                "mimeType": "image/jpeg",
+                "width": 1536,
+                "height": 1800,
+                "blurhash": "LDHB0q?^KJxoF|T1xHZ~57q^nlpJ",
+                "dominantColor": "rgb(133,93,83)",
+                "meta": {
+                  "storageKey": "01M8H83W6ZAC061QKE9MMZZ5NH.jpg"
+                },
+                "alt": "Freshly tied bows piled on a steel workbench: blue snowflakes, candy stripes, gold, holly, and red ribbon printed “Merry Christmas”",
+                "focalX": 0.5,
+                "focalY": 0.45
+              }
+            },
+            {
+              "image": {
+                "provider": "local",
+                "id": "01M8H83WFFP7ZDVQ3TY8ZP21FZ",
+                "filename": "trees-pinecone.jpg",
+                "mimeType": "image/jpeg",
+                "width": 1800,
+                "height": 1200,
+                "blurhash": "LBC6u$%L0Jf$~qofkBj[t8t8RkIU",
+                "dominantColor": "rgb(81,74,61)",
+                "meta": {
+                  "storageKey": "01M8H83W755WHPY7FGB8RX52GQ.jpg"
+                },
+                "alt": "Close-up of a pinecone with white-tipped scales among pine needles",
+                "focalX": 0.42,
+                "focalY": 0.5
+              }
+            },
+            {
+              "image": {
+                "provider": "local",
+                "id": "01M8H83WFFX7NREH59Z7PBEAN5",
+                "filename": "trees-snowmen.jpg",
+                "mimeType": "image/jpeg",
+                "width": 1800,
+                "height": 1486,
+                "blurhash": "LhHU|Jn$M|xt~VWARjjY-;ogRjf6",
+                "dominantColor": "rgb(128,128,116)",
+                "meta": {
+                  "storageKey": "01M8H83W7B1ZR4SPCSHAC33T14.jpg"
+                },
+                "alt": "Three snowmen made of evergreen boughs, with black top hats, button eyes, pinecone noses and plaid scarves, hanging in front of green lattice",
+                "focalX": 0.5,
+                "focalY": 0.22
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "page-food",
+        "slug": "food",
+        "status": "published",
+        "data": {
+          "title": "Food & drinks",
+          "excerpt": "Not everything is on every day.",
+          "top_menu": true,
+          "summary": "Hot dogs and grilled cheese. Rolls, wraps and subs with lobster, chicken or tuna. Mac and cheese, chili and drinks."
+        }
+      },
+      {
+        "id": "page-sundaes",
+        "slug": "sundaes",
+        "status": "published",
+        "data": {
+          "title": "Sundaes & frappes",
+          "excerpt": "Not everything is on every day.",
+          "top_menu": true,
+          "summary": "Frappes, floats and ice cream sodas. Sundaes, banana boats and twisters. Pints and quarts to take home.",
+          "photo": {
+            "provider": "local",
+            "id": "01M8H83SSQ59CVDS3NHCJZ8848",
+            "filename": "two-scoops.jpg",
+            "mimeType": "image/jpeg",
+            "width": 1080,
+            "height": 1080,
+            "blurhash": "LSH.1vv~0JRk~WnhM|t74pJ,xas:",
+            "dominantColor": "rgb(133,128,133)",
+            "meta": {
+              "storageKey": "01M8H83SHMGF66M98TPYHGFKVN.jpg"
+            },
+            "alt": "Two cups of ice cream on an outdoor table at Hayward’s, one piled with caramel pieces and one green",
+            "focalX": 0.18,
+            "focalY": 0.5
+          }
+        }
+      },
+      {
+        "id": "page-flavors",
+        "slug": "flavors",
+        "status": "published",
+        "data": {
+          "title": "Flavors",
+          "excerpt": "Flavors come and go.",
+          "top_menu": true,
+          "summary": "{flavors} ice creams, plus frozen yogurt, sherbet, sorbet, vegan and no sugar added.",
+          "photo": {
+            "provider": "local",
+            "id": "01M8H83RZAB1Q6370JHG1RP4M8",
+            "filename": "two-cups.jpg",
+            "mimeType": "image/jpeg",
+            "width": 1050,
+            "height": 1400,
+            "blurhash": "LNG9BP-4DiK5xs-oM{S$_MSeNGt8",
+            "dominantColor": "rgb(116,119,120)",
+            "meta": {
+              "storageKey": "01M8H83RJ8CD4SCM9GD13GATSZ.jpg"
+            },
+            "alt": "Two blue Hayward’s cups, one with red-streaked white ice cream and one with bright blue",
+            "focalX": 0.6,
+            "focalY": 0.4
+          }
+        }
+      },
+      {
+        "id": "page-jobs",
+        "slug": "jobs",
+        "status": "draft",
+        "data": {
+          "title": "Join our team",
+          "excerpt": "Work for a family-owned stand on Elm Street: scoop ice cream, run the kitchen, or help out at the tree lot.",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "ja",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "jas",
+                  "text": "Want to work here?",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "jb",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "jbs",
+                  "text": "Call or email us, and tell us which job and when you can work.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "y0",
+              "style": "normal",
+              "markDefs": [
+                {
+                  "_type": "link",
+                  "_key": "law",
+                  "href": "https://gc.nh.gov/rsa/html/XXIII/276-A/276-A-mrg.htm"
+                }
+              ],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "y0a",
+                  "text": "Under 18?",
+                  "marks": [
+                    "strong"
+                  ]
+                },
+                {
+                  "_type": "span",
+                  "_key": "y0b",
+                  "text": " We follow ",
+                  "marks": []
+                },
+                {
+                  "_type": "span",
+                  "_key": "y0c",
+                  "text": "New Hampshire’s youth employment law",
+                  "marks": [
+                    "law"
+                  ]
+                },
+                {
+                  "_type": "span",
+                  "_key": "y0d",
+                  "text": ". If you’re under 16, you’ll need a youth employment certificate, which your school or a parent can give you, and the law limits when and how long you can work. If you’re 16 or 17, a parent or guardian signs a permission form, unless you’ve finished high school.",
+                  "marks": []
+                }
+              ]
+            }
+          ],
+          "top_menu": false,
+          "summary": "Jobs at Hayward’s Family Ice Cream on 383 Elm Street in Milford, New Hampshire.",
+          "photo": {
+            "provider": "local",
+            "id": "01M8H83TNWJVY2YNAQVYKV48J7",
+            "filename": "milford-stand.jpg",
+            "mimeType": "image/jpeg",
+            "width": 720,
+            "height": 480,
+            "blurhash": "LHGl3J~qE0V?yYbKI9aw^+axRjn$",
+            "dominantColor": "rgb(131,122,111)",
+            "meta": {
+              "storageKey": "01M8H83TAT5H56HSFEKBEER5CF.jpg"
+            },
+            "alt": "The white Hayward’s stand on Elm Street in Milford, with its curved roof and red sign",
+            "focalX": 0.5,
+            "focalY": 0.43
+          }
+        }
+      },
+      {
+        "id": "page-home",
+        "slug": "home",
+        "status": "published",
+        "data": {
+          "title": "Home",
+          "top_menu": true,
+          "excerpt": "Homemade ice cream · Family owned",
+          "summary": "Homemade ice cream at 383 Elm Street in Milford, New Hampshire. Explore the flavors, read our story, and plan your visit.",
+          "band_headline": "It started with\na milk cart.",
+          "band_button": "Read our history",
+          "band_page": "$ref:page-history",
+          "photos": [
+            {
+              "image": {
+                "provider": "local",
+                "id": "01M8H83QXM4YJH6Q8CCZZ83D0S",
+                "filename": "sundae.jpg",
+                "mimeType": "image/jpeg",
+                "width": 1080,
+                "height": 1350,
+                "blurhash": "LJIEt.%hB.W?G^T1%4R:.TkXVuRn",
+                "dominantColor": "rgb(136,125,130)",
+                "meta": {
+                  "storageKey": "01M8H83QQCJ597EWYSF7DS66SJ.jpg"
+                },
+                "alt": "A Hayward’s sundae with sprinkles and a cherry in front of the Milford stand",
+                "focalX": 0.5,
+                "focalY": 0.82
+              }
+            },
+            {
+              "image": {
+                "provider": "local",
+                "id": "01M8H83QWMKH3MX9HENMWZ57W7",
+                "filename": "scoops-caramel.jpg",
+                "mimeType": "image/jpeg",
+                "width": 1400,
+                "height": 1243,
+                "blurhash": "LGECay%f%g~U~pbco#-pJDM{M{W?",
+                "dominantColor": "rgb(99,93,88)",
+                "meta": {
+                  "storageKey": "01M8H83QM48ZTX97YAYZPAK6B1.jpg"
+                },
+                "alt": "Pale scoops with caramel-colored ribbons in a blue Hayward’s cup",
+                "focalX": 0.74,
+                "focalY": 0.5
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "page-blog",
+        "slug": "blog",
+        "status": "draft",
+        "data": {
+          "title": "Blog",
+          "excerpt": "Notes from the stand on Elm Street.",
+          "top_menu": false
+        }
+      },
+      {
+        "id": "page-not-found",
+        "slug": "not-found",
+        "status": "published",
+        "data": {
+          "title": "Page not found",
+          "label": "404 · A wrong turn",
+          "headline": "This scoop got away.",
+          "excerpt": "The page you’re looking for isn’t here."
+        }
+      }
+    ],
+    "jobs": [
+      {
+        "id": "job-tree-lot",
+        "slug": "tree-lot",
+        "status": "published",
+        "data": {
+          "name": "Tree lot",
+          "description": "From Thanksgiving weekend until just before Christmas: help people find a tree, a wreath or a kissing ball and get it home.",
+          "hiring": false
+        }
+      },
+      {
+        "id": "job-back-of-house",
+        "slug": "back-of-house",
+        "status": "published",
+        "data": {
+          "name": "Back of house",
+          "description": "Work the kitchen: hot dogs, grilled cheese and melts, rolls, wraps and subs, mac and cheese and chili.",
+          "hiring": false
+        }
+      },
+      {
+        "id": "job-ice-cream-scooper",
+        "slug": "ice-cream-scooper",
+        "status": "published",
+        "data": {
+          "name": "Ice cream scooper",
+          "description": "Work the window: scoop cones and cups, make sundaes, frappes and floats, and keep the line moving on busy summer nights.",
+          "hiring": false
+        }
+      }
+    ],
+    "posts": [
+      {
+        "id": "post-milkshake-vs-frappe",
+        "slug": "milkshake-vs-frappe",
+        "status": "draft",
+        "data": {
+          "title": "Milkshake vs. frappe: what’s the difference?",
+          "excerpt": "You may already know if you grew up in New England. If you didn’t, here’s why there are two lines on our menu.",
+          "content": [
+            {
+              "_type": "block",
+              "_key": "m1",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "m1s",
+                  "text": "Every summer someone steps up to the window, reads the menu twice and asks: what’s the difference between a milkshake and a frappe? It’s a fair question. Most of the country would tell you there isn’t one.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "m2",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "m2s",
+                  "text": "Around here, there is",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "m3",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "m3s",
+                  "text": "In New England, a milkshake is the old-fashioned kind: milk and flavored syrup, blended until it’s frothy. No ice cream. Order one expecting something thick and you might get a lesson in regional vocabulary instead.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "m4",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "m4s",
+                  "text": "A frappe has ice cream, milk and syrup, blended thick. It’s what most of the country would call a milkshake. Around here it’s usually said “frap,” with a quiet e.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "m5",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "m5s",
+                  "text": "And then there’s Rhode Island",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "m6",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "m6s",
+                  "text": "In parts of Rhode Island and southeastern Massachusetts, the same drink is a cabinet, usually coffee-flavored. The story goes that it’s named for the cabinet the blender was kept in. We don’t make the rules.",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "m7",
+              "style": "h2",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "m7s",
+                  "text": "So which one do you want?",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "m8",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "m8s",
+                  "text": "We have both on the menu. If you want it thick, get a frappe. Choose regular or extra thick. If you’re not sure which you’re after, ask at the window.",
+                  "marks": []
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "_type": "block",
+              "_key": "m10",
+              "style": "normal",
+              "listItem": "bullet",
+              "level": 1,
+              "markDefs": [
+                {
+                  "_type": "link",
+                  "_key": "m10l",
+                  "href": "https://newengland.com/today/food/new-england-made/milk-shakes-frappes-cabinets/"
+                }
+              ],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "m10a",
+                  "text": "Aimee Tucker, ",
+                  "marks": []
+                },
+                {
+                  "_type": "span",
+                  "_key": "m10b",
+                  "text": "“The Difference Between a Milkshake and a Frappe,”",
+                  "marks": [
+                    "m10l"
+                  ]
+                },
+                {
+                  "_type": "span",
+                  "_key": "m10c",
+                  "text": " Yankee Magazine, 2022: milkshakes, frappes and cabinets",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "m11",
+              "style": "normal",
+              "listItem": "bullet",
+              "level": 1,
+              "markDefs": [
+                {
+                  "_type": "link",
+                  "_key": "m11l",
+                  "href": "https://www.dictionary.com/browse/frappe"
+                }
+              ],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "m11b",
+                  "text": "“frappe,” Dictionary.com",
+                  "marks": [
+                    "m11l"
+                  ]
+                },
+                {
+                  "_type": "span",
+                  "_key": "m11c",
+                  "text": ": said “frap,” chiefly in eastern New England",
+                  "marks": []
+                }
+              ]
+            },
+            {
+              "_type": "block",
+              "_key": "m12",
+              "style": "normal",
+              "listItem": "bullet",
+              "level": 1,
+              "markDefs": [
+                {
+                  "_type": "link",
+                  "_key": "m12l",
+                  "href": "/sundaes"
+                }
+              ],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "m12a",
+                  "text": "Hayward’s menu, ",
+                  "marks": []
+                },
+                {
+                  "_type": "span",
+                  "_key": "m12b",
+                  "text": "Sundaes & frappes",
+                  "marks": [
+                    "m12l"
+                  ]
+                },
+                {
+                  "_type": "span",
+                  "_key": "m12c",
+                  "text": ": the milkshake, and the frappe in regular or extra thick",
+                  "marks": []
+                }
+              ]
+            }
+          ]
+        },
+        "bylines": [
+          {
+            "byline": "byline-jennifer"
+          }
+        ]
+      }
+    ]
+  },
+  "menus": [
+    {
+      "name": "primary",
+      "label": "Main navigation",
+      "items": [
+        {
+          "type": "collection",
+          "collection": "site_pages",
+          "ref": "page-home",
+          "label": "Home"
+        },
+        {
+          "type": "collection",
+          "collection": "site_pages",
+          "ref": "page-flavors",
+          "label": "Flavors"
+        },
+        {
+          "type": "collection",
+          "collection": "site_pages",
+          "ref": "page-sundaes",
+          "label": "Sundaes & frappes"
+        },
+        {
+          "type": "collection",
+          "collection": "site_pages",
+          "ref": "page-food",
+          "label": "Food & drinks"
+        },
+        {
+          "type": "collection",
+          "collection": "site_pages",
+          "ref": "page-trees",
+          "label": "Trees & wreaths"
+        },
+        {
+          "type": "collection",
+          "collection": "site_pages",
+          "ref": "page-visit",
+          "label": "Hours & directions"
+        },
+        {
+          "type": "collection",
+          "collection": "site_pages",
+          "ref": "page-history",
+          "label": "History"
+        },
+        {
+          "type": "collection",
+          "collection": "site_pages",
+          "ref": "page-blog",
+          "label": "Blog"
+        },
+        {
+          "type": "collection",
+          "collection": "site_pages",
+          "ref": "page-jobs",
+          "label": "Join our team"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/home",
+      "destination": "/",
+      "type": 301
+    }
+  ],
+  "bylines": [
+    {
+      "id": "byline-jennifer",
+      "slug": "jennifer",
+      "displayName": "Jennifer"
+    }
+  ]
+}

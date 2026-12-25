@@ -1,0 +1,12 @@
+---
+import Base from '../layouts/Base.astro';
+import { getPage } from '../lib/site';
+// The Page not found page in Pages. Unpublished, it still answers with a plain heading.
+const page = await getPage('not-found');
+---
+<Base title={page?.data.title ?? 'Page not found'} robots="noindex" content={page ? { collection: 'site_pages', id: page.data.id, slug: 'not-found' } : undefined}><section class="page-heading wrap error-page">
+  {page?.data.label && <p class="eyebrow" {...page.edit.label}>{page.data.label}</p>}
+  <h1 {...page?.headlineEdit}>{page?.headline ?? 'Page not found'}</h1>
+  {page?.data.excerpt && <p {...page.edit.excerpt}>{page.data.excerpt}</p>}
+  <a class="button" href="/">Back to the home page <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+</section></Base>
