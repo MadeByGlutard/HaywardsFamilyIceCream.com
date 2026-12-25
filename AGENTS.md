@@ -9,6 +9,7 @@ Astro and EmDash on Cloudflare Workers, D1 and R2. This is the Milford stand at 
 - `npm run typecheck`: Astro/TypeScript checks.
 - `npm run format` and `npm run lint`: oxfmt and oxlint. CI fails on unformatted code or any lint finding. `npx oxlint --fix` adds the blank lines lint asks for; add the ones it can't see yourself: after interfaces, after guard clauses, between groups of one-line consts.
 - `npm run build`: Cloudflare Worker production build.
+- Merging to `main` deploys the live site (`.github/workflows/deploy.yml`). Never merge or push to `main` without a yes.
 
 Read README.md first. EmDash's docs: https://docs.emdashcms.com/
 

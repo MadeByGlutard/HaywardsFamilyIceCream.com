@@ -1,0 +1,61 @@
+# Deploys the live site when something is merged or pushed to main, if the checks in tests.yml pass.
+#
+# To use it on another site, copy this file and tests.yml as they are. Nothing in them is about this
+# site: the Worker, its domain, database and bucket come from cloudflare.config.ts, and these come
+# from the repository settings:
+#   secrets.CLOUDFLARE_API_TOKEN  the token previews.yml uses, with the same permissions. Deploying
+#                                 the domains the Worker already has needs nothing more; adding or
+#                                 changing one in cloudflare.config.ts also needs the zone's
+#                                 Workers Routes Edit.
+#   vars.CLOUDFLARE_ACCOUNT_ID
+#
+# The Worker's own secrets stay in Cloudflare: a deploy keeps them, and stops before changing
+# anything if cloudflare.config.ts lists one that isn't set there.
+
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+
+# One at a time, and never stopped halfway. If several merges are waiting, only the newest runs.
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/tests.yml
+
+  deploy:
+    needs: checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx cf build
+      # Re-running an old deploy, or a merge while this one was being checked, must not put older code live.
+      - name: Check that this is still the newest main
+        id: newest
+        run: |
+          git fetch --quiet origin main
+          newest=$(git rev-parse FETCH_HEAD)
+          if [ "$newest" = "$GITHUB_SHA" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Not deployed: main has moved on to $newest, which has a run of its own."
+          fi
+      # Only this step gets the token: npm ci and the build run other people's code.
+      - name: Deploy to production
+        if: steps.newest.outputs.deploy == 'true'
+        run: npx cf deploy --prebuilt --message "$GITHUB_SHA"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
