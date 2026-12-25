@@ -1,4 +1,5 @@
 ---
+import Icon from "../components/Icon.astro";
 import EndBand from "../components/EndBand.astro";
 import Base from "../layouts/Base.astro";
 import {
@@ -74,11 +75,7 @@ const treesLine =
     {button_label && button_url && (
       <div class="actions">
         <a class="button" href={button_url} {...active.edit.button_label}>
-          {button_label}{" "}
-          <i
-            class={`ph ${isExternal(button_url) ? "ph-arrow-up-right" : "ph-arrow-right"}`}
-            aria-hidden="true"
-          ></i>
+          {button_label} <Icon name={isExternal(button_url) ? "arrow-up-right" : "arrow-right"} />
         </a>
       </div>
     )}
@@ -87,7 +84,7 @@ const treesLine =
     <section class="trees-line wrap">
       <h2>
         <a href="/trees">
-          {treesLine} <i class="ph ph-arrow-right" aria-hidden="true"></i>
+          {treesLine} <Icon name="arrow-right" />
         </a>
       </h2>
     </section>
@@ -97,7 +94,7 @@ const treesLine =
       <article>
         <h2>
           <a href={`/${column.id}`}>
-            {column.data.title} <i class="ph ph-arrow-right" aria-hidden="true"></i>
+            {column.data.title} <Icon name="arrow-right" />
           </a>
         </h2>
         <p {...column.edit.summary}>

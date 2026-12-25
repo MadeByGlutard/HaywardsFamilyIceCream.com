@@ -1,4 +1,5 @@
 ---
+import Icon from "../components/Icon.astro";
 import Base from "../layouts/Base.astro";
 import { getPage } from "../lib/site";
 
@@ -20,7 +21,7 @@ const page = await getPage("not-found");
     <h1 {...page?.headlineEdit}>{page?.headline ?? "Page not found"}</h1>
     {page?.data.excerpt && <p {...page.edit.excerpt}>{page.data.excerpt}</p>}
     <a class="button" href="/">
-      Back to the home page <i class="ph ph-arrow-right" aria-hidden="true"></i>
+      Back to the home page <Icon name="arrow-right" />
     </a>
   </section>
 </Base>
