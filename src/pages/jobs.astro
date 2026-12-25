@@ -13,7 +13,7 @@ const [page, { entries }, { data: place }] = await Promise.all([
 ]);
 if (!page) return Astro.rewrite("/404");
 // Open positions first, then A to Z.
-const jobs = [...entries].sort((a, b) => Number(!!b.data.hiring) - Number(!!a.data.hiring));
+const jobs = entries.toSorted((a, b) => Number(!!b.data.hiring) - Number(!!a.data.hiring));
 const photo = page.data.photo;
 // The page's text: its heading and first paragraph go above the Call and Email buttons, the rest below.
 const blocks: any[] = page.data.content ?? [];
@@ -24,7 +24,6 @@ const rules = blocks.slice(split);
 
 <Base
   {...pageSeo(page, {
-    title: page.data.title,
     description: page.data.summary || page.data.excerpt,
     image: photoUrl(photo),
   })}
@@ -59,7 +58,7 @@ const rules = blocks.slice(split);
         {place.email && (
           <a
             class="button button-line"
-            href={`mailto:${place.email}?subject=${encodeURIComponent("Working at Hayward’s")}`}
+            href={`mailto:${place.email}?subject=${encodeURIComponent(page.data.title)}`}
           >
             <i class="ph ph-envelope-simple" aria-hidden="true"></i>Email us
           </a>

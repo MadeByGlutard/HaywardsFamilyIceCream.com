@@ -52,7 +52,7 @@ export const pickPeriod = <E extends PeriodEntry<any>>(
 
 /** Periods by first day. */
 export const scheduleOrder = <E extends PeriodEntry<any>>(periods: E[]): E[] =>
-  [...periods].sort((a, b) => a.start.localeCompare(b.start) || a.slug.localeCompare(b.slug));
+  periods.toSorted((a, b) => a.start.localeCompare(b.start) || a.slug.localeCompare(b.slug));
 
 /** A period's last day: the day before the next one starts. Undefined for the last period. */
 export function lastDay(period: PeriodEntry<any>, all: PeriodEntry<any>[]): string | undefined {

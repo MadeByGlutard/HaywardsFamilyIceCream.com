@@ -11,7 +11,7 @@ const photo = story.data.photo;
 ---
 
 <Base
-  {...pageSeo(story, { title: "History", description: story.data.excerpt, image: photoUrl(photo) })}
+  {...pageSeo(story, { description: story.data.excerpt, image: photoUrl(photo) })}
   content={{ collection: "site_pages", id: story.data.id, slug: "history" }}
 >
   <section class="page-heading story-heading wrap">

@@ -1,41 +1,43 @@
 /**
- * The two website menus in Square, turned into the site's pages. No imports, so tests can use it.
+ * The website's menus in Square. No imports, so tests can use it.
  *
- * In Square a menu is a category; its children are the site's pages, their children the headings,
- * and items link to a heading. Square decides what is listed, where and in what order.
+ * In Square a menu is a category, its children are its parts ("Food & drinks"), their children the
+ * headings, and items link to a heading. Square decides what is listed, where and in what order.
+ * EmDash decides what shows it: a period in Schedule picks a menu, an entry in Pages picks a part.
  */
-export type Season = "summer" | "winter";
-export type SquarePage = "flavors" | "sundaes" | "food" | "trees";
-
-export const SEASONS: Record<Season, { id: string; name: string }> = {
-  summer: { id: "A4OLHB26X4C6X5LQ6APCZKI4", name: "Website Summer" },
-  winter: { id: "HXJQJ6X2BJYQPFHN76GV53AV", name: "Website Winter" },
-};
-/** The menu's groups, by their names in Square. A renamed one is still known by the ID it had. */
-const GROUPS: Record<SquarePage, string> = {
-  flavors: "Flavors",
-  sundaes: "Sundaes & shakes",
-  food: "Food & drinks",
-  trees: "Trees & wreaths",
-};
-/** The tree lot is only on the winter menu. */
-const PAGES: Record<Season, SquarePage[]> = {
-  summer: ["flavors", "sundaes", "food"],
-  winter: ["flavors", "sundaes", "food", "trees"],
-};
-
 export interface SquareItem {
   id: string;
   name: string;
-  /** Variation names, when there is a choice. */ options: string[];
+  /** Variation names, when there is a choice. */
+  options: string[];
 }
 export interface SquareSection {
   id: string;
   name: string;
   items: SquareItem[];
 }
-export type SquareMenu = Partial<Record<SquarePage, { id: string; sections: SquareSection[] }>>;
-export type SquareMenus = Record<Season, SquareMenu>;
+/** One part of a menu: what a page shows. */
+export interface SquarePart {
+  id: string;
+  name: string;
+  sections: SquareSection[];
+}
+export interface SquareMenu {
+  id: string;
+  name: string;
+  parts: SquarePart[];
+}
+
+/** A period's choice in EmDash. */
+export interface MenuPick {
+  id: string;
+  name: string;
+}
+/** A page's choice in EmDash: one part, in each menu that has it. */
+export interface PartPick {
+  name: string;
+  ids: string[];
+}
 
 /** The parts of Square's CatalogObject this site reads. */
 export interface CatalogObject {
@@ -86,122 +88,170 @@ function optionNames(item: CatalogObject) {
       name: variation.item_variation_data?.name?.trim() ?? "",
       ordinal: variation.item_variation_data?.ordinal,
     }))
-    .sort(byOrdinal)
+    .toSorted(byOrdinal)
     .map(({ name }) => name)
     .filter(Boolean);
   // "Regular" by itself is what Square calls an item with no choices.
   return names.length === 1 && plain(names[0]) === "regular" ? [] : names;
 }
 
+const isPick = (part: { id: string; name: string }, pick: PartPick) =>
+  pick.ids.includes(part.id) || plain(part.name) === plain(pick.name);
+
+/** "Balsam is" or "Balsam, Fraser are". */
+const listed = (names: string[]) => `${names.join(", ")} ${names.length === 1 ? "is" : "are"}`;
+
 /**
- * Both menus from the whole catalog, or an error if any page is missing or empty: that is far more
- * likely a mistake, or half an answer, than a plan. `notes` are things staff may want to put right.
+ * Every menu in Square that is laid out for the website: parts, then headings, then items. The
+ * register's own menus have no headings, so they never count.
+ *
+ * `picks` are the parts EmDash's pages show. One that is gone or empty is `missing`: far more likely
+ * a mistake, or half an answer, than a plan. `notes` are things staff may want to put right.
  */
 export function buildMenus(
   objects: CatalogObject[],
-  previous?: SquareMenus,
-): { menus: SquareMenus; notes: string[] } {
-  const notes: string[] = [];
+  picks: PartPick[] = [],
+): { menus: SquareMenu[]; missing: string[]; notes: string[] } {
   const live = objects.filter((object) => !object.is_deleted);
-  const childrenOf = (id: string) =>
-    live
-      .filter(
-        (object) =>
-          object.type === "CATEGORY" &&
-          object.category_data?.category_type === "MENU_CATEGORY" &&
-          object.category_data.parent_category?.id === id,
-      )
-      .map((object) => ({
-        id: object.id,
-        name: object.category_data!.name?.trim() ?? "",
-        ordinal: object.category_data!.parent_category!.ordinal,
-      }))
-      .sort(byOrdinal);
-  const items = live.filter(
-    (object) =>
-      object.type === "ITEM" && !object.item_data?.is_archived && object.item_data?.name?.trim(),
+  const categories = live.filter(
+    ({ type, category_data }) =>
+      type === "CATEGORY" && category_data?.category_type === "MENU_CATEGORY",
   );
-  const itemsIn = (id: string): SquareItem[] =>
+  const childrenOf = (parent?: string) =>
+    categories
+      .filter(({ category_data }) => category_data!.parent_category?.id === parent)
+      .map(({ id, category_data }) => ({
+        id,
+        name: category_data!.name?.trim() ?? "",
+        ordinal: category_data!.parent_category?.ordinal,
+      }))
+      .toSorted(byOrdinal);
+  const items = live.filter(
+    ({ type, item_data }) => type === "ITEM" && !item_data?.is_archived && item_data?.name?.trim(),
+  );
+  const itemsIn = (category: string): SquareItem[] =>
     items
       .flatMap((item) =>
         (item.item_data!.categories ?? [])
-          .filter((link) => link.id === id)
+          .filter((link) => link.id === category)
           .map((link) => ({ item, ordinal: link.ordinal })),
       )
-      .sort(byOrdinal)
+      .toSorted(byOrdinal)
       .map(({ item }) => ({
         id: item.id,
         name: item.item_data!.name!.trim(),
         options: optionNames(item),
       }));
+  const sectionsIn = (part: string): SquareSection[] =>
+    childrenOf(part)
+      .map(({ id, name }) => ({ id, name, items: itemsIn(id) }))
+      .filter((section) => section.items.length);
 
-  const build = (season: Season) => {
-    const root = SEASONS[season];
-    const groups = childrenOf(root.id);
-    const menu: SquareMenu = {};
-    for (const page of PAGES[season]) {
-      const group =
-        groups.find((g) => plain(g.name) === plain(GROUPS[page])) ??
-        groups.find((g) => g.id === previous?.[season][page]?.id);
-      const sections = group
-        ? childrenOf(group.id)
-            .map(({ id, name }) => ({ id, name, items: itemsIn(id) }))
-            .filter((section) => section.items.length)
-        : [];
-      if (!group || !sections.length)
-        throw new Error(`“${GROUPS[page]}” is ${group ? "empty" : "missing"} in ${root.name}.`);
-      const loose = itemsIn(group.id).map((item) => item.name);
-      if (loose.length)
-        notes.push(
-          `${root.name}: ${loose.join(", ")} ${loose.length === 1 ? "is" : "are"} in “${group.name}” but under none of its headings, so the site leaves ${loose.length === 1 ? "it" : "them"} out.`,
-        );
-      menu[page] = { id: group.id, sections };
-    }
-    for (const group of groups)
-      if (!Object.values(menu).some(({ id }) => id === group.id))
-        notes.push(`${root.name}: the site has no page for “${group.name}”.`);
-    return menu;
-  };
-  return { menus: { summer: build("summer"), winter: build("winter") }, notes };
+  const menus = childrenOf()
+    .map(({ id, name }) => ({
+      id,
+      name,
+      parts: childrenOf(id)
+        .map((part) => ({ id: part.id, name: part.name, sections: sectionsIn(part.id) }))
+        .filter((part) => part.sections.length),
+    }))
+    .filter((menu) => menu.parts.length);
+  if (!menus.length) throw new Error("There’s no menu for the website in this Square account.");
+
+  const parts = menus.flatMap((menu) => menu.parts);
+  const missing = picks
+    .filter((pick) => parts.filter((part) => isPick(part, pick)).length < (pick.ids.length || 1))
+    .map(
+      ({ name }) =>
+        `“${name}” is missing or empty on one of the website’s menus in Square. If that’s on purpose, open its page under Pages and choose what it shows again.`,
+    );
+
+  const notes = menus.flatMap((menu) =>
+    menu.parts.flatMap((part) => {
+      const loose = itemsIn(part.id).map((item) => item.name);
+      return [
+        ...(loose.length
+          ? [
+              `${menu.name}: ${listed(loose)} in “${part.name}” but under none of its headings, so the site leaves ${loose.length === 1 ? "it" : "them"} out.`,
+            ]
+          : []),
+        ...(picks.length && !picks.some((pick) => isPick(part, pick))
+          ? [`${menu.name}: no page shows “${part.name}”.`]
+          : []),
+      ];
+    }),
+  );
+  return { menus, missing, notes };
 }
 
-/** A page's headings. The tree lot is only on the winter menu, but shows before it opens too. */
-export const sectionsOf = (menus: SquareMenus, season: Season, page: SquarePage) =>
-  (menus[season][page] ?? menus.winter[page])?.sections ?? [];
+/** The menu a period picked, or the first one if it's gone. */
+export const menuOf = (menus: SquareMenu[], pick?: MenuPick): SquareMenu | undefined =>
+  menus.find(({ id }) => id === pick?.id) ??
+  menus.find(({ name }) => pick && plain(name) === plain(pick.name)) ??
+  menus[0];
 
-/** Every item on either menu, once. */
-export const allItems = (menus: SquareMenus) => [
+/**
+ * A page's headings, from the period's menu. A part that menu doesn't have comes from another one
+ * that does: the tree lot is only on the winter menu, but shows before it opens too.
+ */
+export function sectionsOf(menus: SquareMenu[], menu?: MenuPick, part?: PartPick): SquareSection[] {
+  if (!part) return [];
+  const first = menuOf(menus, menu);
+  return (
+    [first, ...menus.filter((other) => other !== first)]
+      .flatMap((each) => each?.parts ?? [])
+      .find((each) => isPick(each, part))?.sections ?? []
+  );
+}
+
+/** What a page can pick: every part, once, with each menu that has it. */
+export function partsOf(menus: SquareMenu[]): (PartPick & { menus: string[] })[] {
+  const parts = new Map<string, PartPick & { menus: string[] }>();
+  for (const menu of menus)
+    for (const { id, name } of menu.parts) {
+      const part = parts.get(plain(name)) ?? { name, ids: [], menus: [] };
+      part.ids.push(id);
+      part.menus.push(menu.name);
+      parts.set(plain(name), part);
+    }
+  return [...parts.values()];
+}
+
+/** Every item on any menu, once. */
+export const allItems = (menus: SquareMenu[]) => [
   ...new Map(
-    Object.values(menus)
-      .flatMap((menu) => Object.values(menu))
+    menus
+      .flatMap(({ parts }) => parts)
       .flatMap(({ sections }) => sections)
       .flatMap(({ items }) => items)
       .map((item) => [item.id, item]),
   ).values(),
 ];
 
-/** Names that keep their capital in the middle of a line. All capitals (BLT, M&M) always do. */
-const PROPER =
-  /^(American|Swiss|Oreos?|Grahams|Kraut|Reese’s|Snickers|Heath|Christmas|Easter|Valentine’s|Patrick’s|Day)\b/;
-/** Square's Title Case in the site's sentence case: "Hot Fudge Sundae" is "Hot fudge sundae". */
-const sentence = (text: string) =>
+/**
+ * Square's Title Case in the site's sentence case: "Hot Fudge Sundae" is "Hot fudge sundae".
+ * `proper` are the words that keep their capital (Store info). All capitals (BLT, M&M) always do.
+ */
+const sentence = (text: string, proper: string[]) =>
   text
     .trim()
     .replace(/'/g, "’")
     .replace(/ (&|n) /gi, " and ")
     .split(" ")
-    .map((word, i) =>
-      i && /^\p{Lu}[\p{Ll}’]+[,.)]?$/u.test(word) && !PROPER.test(word) ? word.toLowerCase() : word,
-    )
+    .map((word, i) => {
+      const capitalised = /^\p{Lu}[\p{Ll}’]+[,.)]?$/u.test(word);
+      const keeps = proper.includes(word.replace(/[,.)]$/, ""));
+      return i && capitalised && !keeps ? word.toLowerCase() : word;
+    })
     .join(" ");
 
 /** How the site words an item that has no wording of its own in EmDash. */
-export function siteWords({ name, options }: SquareItem) {
+export function siteWords({ name, options }: SquareItem, proper: string[] = []) {
   const list =
     options.length < 2
       ? options.join("")
       : `${options.slice(0, -1).join(", ")} or ${options.at(-1)}`;
-  return { name: sentence(name), options: sentence(list) };
+  return { name: sentence(name, proper), options: sentence(list, proper) };
 }
 
 /** A heading's rows, in Square's order: each item's own wording if it has any, once, else Square's item. */
@@ -221,12 +271,13 @@ export function rowsOf<T>(
 
 const same = (a: SquareItem, b: SquareItem) =>
   plain(a.name) === plain(b.name) &&
-  a.options.map(plain).sort().join() === b.options.map(plain).sort().join();
-/** What Square now says for items whose own wording was written for something else. Prices, capitals and order don't count. */
-export function changedSince(square: SquareItem[], menus: SquareMenus) {
-  const now = new Map(allItems(menus).map((item) => [item.id, item]));
-  return square.flatMap((was) => {
-    const is = now.get(was.id);
+  a.options.map(plain).toSorted().join() === b.options.map(plain).toSorted().join();
+/**
+ * What Square now says (`now`) for items whose own wording was written for something else. Prices,
+ * capitals and order don't count.
+ */
+export const changedSince = (written: SquareItem[], now: SquareItem[]) =>
+  written.flatMap((was) => {
+    const is = now.find(({ id }) => id === was.id);
     return is && !same(was, is) ? [is] : [];
   });
-}

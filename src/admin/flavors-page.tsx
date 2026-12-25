@@ -78,6 +78,7 @@ export function FlavorsPage() {
       },
       (failed) => setError(failed.message),
     );
+  // oxlint-disable-next-line react/exhaustive-effect-dependencies -- once, when the page opens
   React.useEffect(() => void load(), []);
 
   /** Sends a change. The answer has the list as Square has it now, even when the change didn't go through. */

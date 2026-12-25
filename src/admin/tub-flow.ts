@@ -148,12 +148,10 @@ export function changeText(change: Change, name: string) {
   }
 }
 /** Changes that add up when repeated: the same move of the same flavor, or another swap. */
-export const repeatKey = (change: Change) =>
-  change.action === "move"
-    ? `move:${change.from}`
-    : change.action === "into" && change.swap
-      ? "swap"
-      : null;
+export function repeatKey(change: Change) {
+  if (change.action === "move") return `move:${change.from}`;
+  return change.action === "into" && change.swap ? "swap" : null;
+}
 /** How long repeats add up, and how long Undo stays on screen. */
 export const UNDO_MS = 15_000;
 

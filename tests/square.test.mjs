@@ -4,9 +4,25 @@ import test from "node:test";
 import { approvalAddress, connect, isFromSquare } from "../src/square/api.ts";
 import { saveFlavor, settleAllergens, settleDeleted } from "../src/square/edit.ts";
 import { onlyFlavors } from "../src/square/flavors.ts";
-import { buildMenus, changedSince, rowsOf, sectionsOf, siteWords } from "../src/square/menus.ts";
+import {
+  allItems,
+  buildMenus,
+  changedSince,
+  menuOf,
+  partsOf,
+  rowsOf,
+  sectionsOf,
+  siteWords,
+} from "../src/square/menus.ts";
 import { readSnapshot, refresh } from "../src/square/snapshot.ts";
-import { catalogOf, emdashDatabase, fakeCatalog, json, standInFor } from "./fake-square.mjs";
+import {
+  catalogOf,
+  addMenuPages,
+  emdashDatabase,
+  fakeCatalog,
+  json,
+  standInFor,
+} from "./fake-square.mjs";
 
 const seed = json("seed/square.json");
 const app = { appId: "sq0idp-app", appSecret: "secret" };
@@ -24,6 +40,7 @@ const pause = () => new Promise((resolve) => setTimeout(resolve, 3));
 /** A new site connected to the stand-in Square, and read once. */
 async function site() {
   const db = await emdashDatabase();
+  await addMenuPages(db);
   const catalog = fakeCatalog(catalogOf(seed));
   const square = standInFor(catalog);
   const purged = [];
@@ -104,7 +121,7 @@ test("when Square is down, or half an answer comes back, the last good menu and 
   square.down = false;
 
   const food = catalog.objects.filter(
-    (o) => o.type === "CATEGORY" && o.category_data.name === "Food & Drinks",
+    (o) => o.type === "CATEGORY" && o.category_data.name === "Food & drinks",
   );
   food.forEach((o) => {
     o.is_deleted = true;
@@ -113,7 +130,7 @@ test("when Square is down, or half an answer comes back, the last good menu and 
     l.modifier_list_data.modifiers.pop();
   });
   const half = await read();
-  assert.match(half.errors.join(), /“Food & drinks” is missing in Website Summer/);
+  assert.match(half.errors.join(), /“Food & drinks” is missing or empty/);
   assert.deepEqual(half.menus, seed.menus, "no page goes empty");
   assert.equal(
     half.flavors.length,
@@ -405,6 +422,57 @@ test("reading never asks for permission to write", async () => {
   await save({ id: plain.id, flavor: { ...details(plain), halfGallon: !plain.halfGallon } });
 });
 
+test("the website’s menus are found by their layout, and pages and periods pick from them", () => {
+  const objects = catalogOf(seed);
+  const register = (id, name, parent) => ({
+    type: "CATEGORY",
+    id,
+    category_data: {
+      name,
+      category_type: "MENU_CATEGORY",
+      parent_category: parent ? { id: parent } : {},
+    },
+  });
+  // The register's own menu: items right under its parts, no headings.
+  objects.push(register("REGISTER", "Summer Season"), register("KITCHEN", "Kitchen", "REGISTER"));
+  objects.find((o) => o.type === "ITEM").item_data.categories.push({ id: "KITCHEN" });
+  const { menus, missing, notes } = buildMenus(objects, seed.choices.parts);
+  assert.deepEqual(menus, seed.menus);
+  assert.deepEqual([missing, notes], [[], []]);
+  assert.deepEqual(partsOf(menus), seed.choices.parts);
+
+  const summer = menus.find(({ name }) => name === "Website Summer");
+  assert.equal(menuOf(menus, { id: summer.id, name: "Renamed since" }), summer);
+  assert.equal(menuOf(menus, { id: "MADE AGAIN", name: "website summer" }), summer);
+  const trees = seed.choices.parts.find(({ name }) => name === "Trees & wreaths");
+  assert.ok(sectionsOf(menus, summer, trees).length, "from the winter menu");
+  assert.deepEqual(sectionsOf(menus, summer, undefined), []);
+});
+
+test("a part of the menu taken away on purpose can be accepted, and a renamed one is still known", async () => {
+  const { db, catalog, read } = await site();
+  const [winter, summer] = seed.choices.parts.find(({ name }) => name === "Food & drinks").ids;
+  catalog.edit(
+    catalog.objects.find(({ id }) => id === winter),
+    (o) => {
+      o.category_data.name = "Hot food";
+    },
+  );
+  assert.deepEqual((await read()).errors, []);
+  catalog.objects.find(({ id }) => id === summer).is_deleted = true;
+  const kept = await read();
+  assert.equal(kept.errors.length, 1);
+  const now = kept.choices.parts.find(({ ids }) => ids.includes(winter));
+  assert.deepEqual([now.name, now.ids], ["Hot food", [winter]]);
+  await db
+    .prepare("UPDATE ec_site_pages SET square_part = ? WHERE square_part LIKE '%Food & drinks%'")
+    .bind(JSON.stringify({ name: now.name, ids: now.ids }))
+    .run();
+  const accepted = await read();
+  assert.deepEqual(accepted.errors, []);
+  assert.equal(accepted.menus.find(({ name }) => name === "Website Summer").parts.length, 2);
+});
+
 test("connecting refuses wider access than it needs, and accounts that aren’t Hayward’s", async () => {
   const { catalog, square } = await site();
   assert.equal((await connect(app, "code")).refreshToken, "refresh");
@@ -412,7 +480,7 @@ test("connecting refuses wider access than it needs, and accounts that aren’t 
   await assert.rejects(connect(app, "code"), /isn’t just for reading and editing items/);
   square.scopes = ["ITEMS_READ", "ITEMS_WRITE"];
   catalog.objects = [];
-  await assert.rejects(connect(app, "code"), /missing in Website Summer/);
+  await assert.rejects(connect(app, "code"), /no menu for the website/);
   assert.match(approvalAddress(app.appId, "s"), /scope=ITEMS_READ\+ITEMS_WRITE/);
 });
 
@@ -458,8 +526,9 @@ test("the site’s own wording replaces the items it was written for, once, in S
 
 test("staff are told when Square changes an item the site words itself", () => {
   const { menus } = buildMenus(catalogOf(seed));
-  const [item] = sectionsOf(menus, "summer", "food")[0].items;
-  assert.deepEqual(changedSince([item, { ...item, name: item.name.toUpperCase() }], menus), []);
-  assert.deepEqual(changedSince([{ ...item, name: "What it was called" }], menus), [item]);
-  assert.deepEqual(changedSince([{ ...item, options: ["One", "Two", "Three"] }], menus), [item]);
+  const items = allItems(menus);
+  const [item] = sectionsOf(menus, menus[1], { name: "Food & drinks", ids: [] })[0].items;
+  assert.deepEqual(changedSince([item, { ...item, name: item.name.toUpperCase() }], items), []);
+  assert.deepEqual(changedSince([{ ...item, name: "What it was called" }], items), [item]);
+  assert.deepEqual(changedSince([{ ...item, options: ["One", "Two", "Three"] }], items), [item]);
 });

@@ -2,7 +2,7 @@ import type { AstroGlobal } from "astro";
 import { getEmDashCollection } from "emdash";
 import type { Schedule } from "../../emdash-env";
 import type { SiteStatus } from "./status";
-import type { Season } from "../square/menus.ts";
+import type { MenuPick } from "../square/menus.ts";
 import {
   accentOf,
   daysBetween,
@@ -42,7 +42,7 @@ export interface ScheduleContext {
   /** Show the list of trees: while the lot is open, and in any period that shows Trees & wreaths in the menu. */
   treesListed: boolean;
   /** The Square menu the period picked. */
-  season: Season;
+  menu?: MenuPick;
   /** The most recent tree lot, if it ended in the last two months. */
   endedTrees?: PeriodEntry;
   /** Set when a design-review preview (`?period=` / `?today=`) is in effect. */
@@ -147,7 +147,7 @@ async function build(Astro: AstroGlobal): Promise<ScheduleContext> {
     treesNav: !!active.data.trees_in_menu,
     treesListed: treesOpen || !!active.data.trees_in_menu,
     endedTrees,
-    season: active.data.food_menu === "Winter" ? "winter" : "summer",
+    menu: active.data.square_menu as MenuPick | undefined,
     photoSet: treesOpen || treesNext ? "trees" : "stand",
     preview:
       preview.period || preview.today

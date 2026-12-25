@@ -17,13 +17,11 @@ import { saveFlavor, settleAllergens, settleDeleted, type FlavorEdit } from "../
 import type { FlavorDetails } from "../square/flavors.ts";
 import { allItems, changedSince, type SquareItem } from "../square/menus.ts";
 import { getLocation } from "../lib/site";
+import { lines } from "../lib/text";
 import { changeTubs, readTubs } from "./tubs";
 
 const reason = (error: unknown) => (error instanceof Error ? error.message : "That didn’t work.");
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
-
-/** The choices staff always have for "Contains", with whatever Square already lists. */
-const ALLERGENS = ["Gluten", "Nuts", "Eggs", "Soy"];
 
 async function flavorsView() {
   const [{ flavors, deleted = [], at, errors }, { data: place }, locked] = await Promise.all([
@@ -37,7 +35,9 @@ async function flavorsView() {
     at,
     errors,
     types: typesIn(place.flavor_types, flavors),
-    allergens: [...new Set([...ALLERGENS, ...flavors.flatMap((flavor) => flavor.allergens)])],
+    allergens: [
+      ...new Set([...lines(place.allergens), ...flavors.flatMap((flavor) => flavor.allergens)]),
+    ],
     locked,
   };
 }
@@ -71,7 +71,7 @@ function parsePhoto(input: unknown): FlavorEdit["photo"] {
 
 async function squareView() {
   const [
-    { menus, at, errors, notes, read, flavors, deleted = [] },
+    { menus, choices, at, errors, notes, read, flavors, deleted = [] },
     { entries },
     { connected, editing },
   ] = await Promise.all([
@@ -79,6 +79,7 @@ async function squareView() {
     getEmDashCollection("menu_wording", { limit: 500 }),
     connection(),
   ]);
+  const items = allItems(menus);
   return {
     connected,
     editing,
@@ -86,12 +87,13 @@ async function squareView() {
     at,
     errors,
     notes,
-    items: allItems(menus),
+    items,
+    choices,
     lost: flavors.filter((flavor) => flavor.lost).length,
     deleted: deleted.map(({ name }) => name),
     /** Items the site words itself, whose name or choices have changed in Square since. */
     changed: entries.flatMap((entry) => {
-      const now = changedSince((entry.data.square_items ?? []) as SquareItem[], menus);
+      const now = changedSince((entry.data.square_items ?? []) as SquareItem[], items);
       return now.length
         ? [{ id: entry.data.id as string, name: entry.data.name as string, now }]
         : [];
@@ -117,8 +119,8 @@ export const createPlugin = () =>
       // Every page needs these two; without them the whole site is down.
       "content:beforeUnpublish": {
         handler: async (event) => {
-          const reason = await neededBySite(event.collection, String(event.content.id));
-          if (reason) return { cancel: true, reason };
+          const needed = await neededBySite(event.collection, String(event.content.id));
+          if (needed) return { cancel: true, reason: needed };
         },
       },
       "content:beforeDelete": {
@@ -131,7 +133,11 @@ export const createPlugin = () =>
         { path: "/tubs", label: "Tub counts", icon: "snowflake" },
         { path: "/square", label: "Square", icon: "list" },
       ],
-      fieldWidgets: [{ name: "square-items", label: "Square items", fieldTypes: ["json"] }],
+      fieldWidgets: [
+        { name: "square-items", label: "Square items", fieldTypes: ["json"] },
+        { name: "square-menu", label: "Square menu", fieldTypes: ["json"] },
+        { name: "square-part", label: "Part of a Square menu", fieldTypes: ["json"] },
+      ],
     },
     routes: {
       // The Flavors list in Square, as the site last read it.
@@ -200,15 +206,15 @@ export const createPlugin = () =>
               ctx.user?.name || ctx.user?.email || "",
               isUndo,
             );
+            const whyNot = () => {
+              if (isUndo) return "Couldn’t undo. Those tubs have moved on since.";
+              return change.action === "save"
+                ? `${name} changed while you had it open, so nothing was saved. Check the counts and set them again.`
+                : `No ${name} there to move. Someone may have just done it.`;
+            };
             const result = done
               ? { done: isUndo ? null : { text: changeText(done, name), change: done } }
-              : {
-                  failed: isUndo
-                    ? "Couldn’t undo. Those tubs have moved on since."
-                    : change.action === "save"
-                      ? `${name} changed while you had it open, so nothing was saved. Check the counts and set them again.`
-                      : `No ${name} there to move. Someone may have just done it.`,
-                };
+              : { failed: whyNot() };
             return { ...(await readTubs(storage)), ...result };
           }
           return readTubs(storage);

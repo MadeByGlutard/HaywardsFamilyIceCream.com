@@ -1,5 +1,6 @@
 import { FlavorsPage } from "./flavors-page";
 import { SquareItems } from "./square-items";
+import { SquareMenu, SquarePart } from "./square-menu";
 import { SquarePage } from "./square-page";
 import { TubCounts } from "./tub-counts";
 
@@ -10,6 +11,10 @@ if (typeof document !== "undefined") {
   document.head.appendChild(style);
 }
 
-// Sidebar pages and the Menu wording field's picker (declared in index.mjs and plugin.ts).
+// Sidebar pages, and the pickers for fields that hold something from Square (declared in plugin.ts).
 export const pages = { "/flavors": FlavorsPage, "/tubs": TubCounts, "/square": SquarePage };
-export const fields = { "square-items": SquareItems };
+export const fields = {
+  "square-items": SquareItems,
+  "square-menu": SquareMenu,
+  "square-part": SquarePart,
+};

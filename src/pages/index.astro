@@ -5,7 +5,9 @@ import {
   endBand,
   fillSummary,
   getLocation,
+  getMenuPages,
   getPage,
+  isExternal,
   photoList,
   photoUrl,
   pageSeo,
@@ -16,54 +18,40 @@ import Photo from "../components/Photo.astro";
 import { withPlaceholders } from "../lib/text";
 import { cacheContentPage } from "../lib/cache";
 cacheContentPage(Astro);
-const [page, types, location, ...columns] = await Promise.all([
+const [page, columns, types, trees, schedule, location] = await Promise.all([
   getPage("home"),
+  getMenuPages(),
   flavorGroups(),
+  getPage("trees"),
+  getScheduleContext(Astro),
   getLocation(),
-  getPage("flavors"),
-  getPage("sundaes"),
-  getPage("food"),
 ]);
 const band = await endBand(page);
+const { active, closed, nextTrees } = schedule;
+const { hero_headline: headline, hero_deck: deck, button_label, button_url } = active.data;
+
 // The first type with flavors (ice cream) gives the count in its summary.
 const iceCream = types.find((type) => type.flavors.length)?.flavors ?? [];
-const place = location.data;
-const schedule = await getScheduleContext(Astro);
-const active = schedule.active;
-const { hero_headline: headline, hero_deck: deck } = active.data;
-// The period's home page photos (the tree lot's also while closed just before it), else the Home page's.
-const periodPhotos = photoList(active.data.photos).length
-  ? photoList(active.data.photos)
-  : schedule.photoSet === "trees"
-    ? photoList(schedule.nextTrees?.data.photos)
-    : [];
-const photos = periodPhotos.length ? periodPhotos : photoList(page?.data.photos);
-const closed = schedule.closed;
-// Closed with the tree lot coming next (e.g. Thanksgiving): point the hero at /trees, not the ice cream menu.
-const { treesNext } = schedule;
-// The hero's main action follows the period: trees while the lot is open or coming,
-// Facebook while closed (that's where reopening news goes). Otherwise the menu links below are the action.
-const primary = schedule.treesOpen
-  ? { label: "See trees & wreaths", url: "/trees" }
-  : treesNext
-    ? { label: "See what’s coming", url: "/trees" }
-    : closed && place.facebook
-      ? { label: "Get updates on Facebook", url: place.facebook }
-      : undefined;
+
+// The period's photos (the tree lot's also while closed just before it), else the Home page's.
+const photos =
+  [
+    photoList(active.data.photos),
+    schedule.photoSet === "trees" ? photoList(nextTrees?.data.photos) : [],
+    photoList(page?.data.photos),
+  ].find((list) => list.length > 0) ?? [];
+
 // Before the lot opens (and the hero isn't already about it), say when the trees come.
-const treesDate =
-  !closed && !schedule.treesOpen && schedule.treesNav && schedule.nextTrees?.start
-    ? dayName(schedule.nextTrees.start)
+const treesLine =
+  !closed && !schedule.treesOpen && schedule.treesNav && nextTrees?.start
+    ? trees?.data.before_season?.replace("{date}", dayName(nextTrees.start))
     : undefined;
-const primaryExternal = !!primary && /^https?:/.test(primary.url);
 ---
 
 <Base
-  {...pageSeo(page, {
-    title: "Homemade ice cream",
-    description: page?.data.summary,
-    image: photoUrl(photos[0]),
-  })}
+  {...(page
+    ? pageSeo(page, { description: page.data.summary, image: photoUrl(photos[0]) })
+    : { title: location.data.locality })}
   content={page && { collection: "site_pages", id: page.data.id, slug: "home" }}
 >
   <section class="home-intro wrap">
@@ -80,43 +68,40 @@ const primaryExternal = !!primary && /^https?:/.test(primary.url);
       ))}
     </h1>
     <p class="intro-deck" {...active.edit.hero_deck} set:html={withPlaceholders(deck)} />
-    {primary && (
+    {button_label && button_url && (
       <div class="actions">
-        <a class="button" href={primary.url}>
-          {primary.label}{" "}
+        <a class="button" href={button_url} {...active.edit.button_label}>
+          {button_label}{" "}
           <i
-            class={`ph ${primaryExternal ? "ph-arrow-up-right" : "ph-arrow-right"}`}
+            class={`ph ${isExternal(button_url) ? "ph-arrow-up-right" : "ph-arrow-right"}`}
             aria-hidden="true"
           ></i>
         </a>
       </div>
     )}
   </section>
-  {treesDate && (
+  {treesLine && (
     <section class="trees-line wrap">
       <h2>
         <a href="/trees">
-          Trees arrive {treesDate} <i class="ph ph-arrow-right" aria-hidden="true"></i>
+          {treesLine} <i class="ph ph-arrow-right" aria-hidden="true"></i>
         </a>
       </h2>
     </section>
   )}
   <section class="news-columns wrap" aria-label="The menu">
-    {columns.map(
-      (column) =>
-        column && (
-          <article>
-            <h2>
-              <a href={`/${column.id}`}>
-                {column.data.title} <i class="ph ph-arrow-right" aria-hidden="true"></i>
-              </a>
-            </h2>
-            <p {...column.edit.summary}>
-              {fillSummary(column.data.summary, { flavors: iceCream.length })}
-            </p>
-          </article>
-        ),
-    )}
+    {columns.map((column) => (
+      <article>
+        <h2>
+          <a href={`/${column.id}`}>
+            {column.data.title} <i class="ph ph-arrow-right" aria-hidden="true"></i>
+          </a>
+        </h2>
+        <p {...column.edit.summary}>
+          {fillSummary(column.data.summary, { flavors: iceCream.length })}
+        </p>
+      </article>
+    ))}
   </section>
   <div class={`photo-spread wrap photo-set-${schedule.photoSet}`}>
     {photos.map((photo, i) => (

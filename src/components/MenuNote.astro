@@ -9,7 +9,8 @@ const { lead, edit } = Astro.props;
 const location = await getLocation();
 const note: string = location.data.allergy_note ?? "";
 // "Food allergies? Please talk…": the question up front is bold.
-const [, question, rest] = note.match(/^([^?]*\?)(.*)$/s) ?? [, "", note];
+const question = note.match(/^[^?]*\?/)?.[0] ?? "";
+const rest = note.slice(question.length);
 ---
 
 <p>

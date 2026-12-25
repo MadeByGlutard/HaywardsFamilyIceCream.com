@@ -7,7 +7,7 @@
     "author": "Hayward's Family Ice Cream"
   },
   "settings": {
-    "title": "Hayward's Family Ice Cream",
+    "title": "Hayward’s Family Ice Cream",
     "timezone": "America/New_York",
     "tagline": "Homemade ice cream at 383 Elm Street in Milford, New Hampshire. Explore the flavors, read our story, and plan your visit.",
     "social": {
@@ -83,6 +83,16 @@
           }
         },
         {
+          "slug": "button_label",
+          "label": "Home page button",
+          "type": "string"
+        },
+        {
+          "slug": "button_url",
+          "label": "Home page button: the page or address it opens",
+          "type": "string"
+        },
+        {
           "slug": "banner_text",
           "label": "Banner",
           "type": "text",
@@ -96,13 +106,11 @@
           "type": "boolean"
         },
         {
-          "slug": "food_menu",
-          "label": "Food menu",
-          "type": "select",
-          "validation": {
-            "options": ["Summer", "Winter"]
-          },
-          "defaultValue": "Summer"
+          "slug": "square_menu",
+          "label": "Menu in Square",
+          "type": "json",
+          "required": true,
+          "widget": "haywards-admin:square-menu"
         },
         {
           "slug": "photos",
@@ -200,6 +208,21 @@
           "required": true
         },
         {
+          "slug": "map_name",
+          "label": "Name on Google Maps",
+          "type": "string"
+        },
+        {
+          "slug": "town_line",
+          "label": "Top of every page: the town",
+          "type": "string"
+        },
+        {
+          "slug": "tagline",
+          "label": "Top of every page: the line under the town",
+          "type": "string"
+        },
+        {
           "slug": "hours_label",
           "label": "Hours & directions: heading above the hours",
           "type": "string"
@@ -230,6 +253,22 @@
           "type": "text",
           "options": {
             "rows": 6
+          }
+        },
+        {
+          "slug": "proper_names",
+          "label": "Menu words that keep their capital, one to a line",
+          "type": "text",
+          "options": {
+            "rows": 6
+          }
+        },
+        {
+          "slug": "allergens",
+          "label": "Allergens to choose from under Flavors, one to a line",
+          "type": "text",
+          "options": {
+            "rows": 4
           }
         }
       ],
@@ -327,6 +366,12 @@
           }
         },
         {
+          "slug": "square_part",
+          "label": "Menu to show, from Square",
+          "type": "json",
+          "widget": "haywards-admin:square-part"
+        },
+        {
           "slug": "band_headline",
           "label": "Band at the bottom: headline",
           "type": "text",
@@ -348,8 +393,18 @@
           }
         },
         {
+          "slug": "before_season",
+          "label": "Trees & wreaths: headline before the lot opens ({date} is the day)",
+          "type": "string"
+        },
+        {
+          "slug": "in_season",
+          "label": "Trees & wreaths: headline while the lot is open",
+          "type": "string"
+        },
+        {
           "slug": "after_season",
-          "label": "Text after the season",
+          "label": "Trees & wreaths: text after the season",
           "type": "text",
           "options": {
             "rows": 2
@@ -453,7 +508,10 @@
           "hero_headline": "A Milford tradition.\nOne scoop at a time.",
           "hero_deck": "Good ice cream. Good company. Right here on Elm Street.",
           "trees_in_menu": false,
-          "food_menu": "Summer"
+          "square_menu": {
+            "id": "A4OLHB26X4C6X5LQ6APCZKI4",
+            "name": "Website Summer"
+          }
         }
       },
       {
@@ -469,7 +527,12 @@
           "hero_headline": "See you Friday\nwith the trees.",
           "hero_deck": "Christmas trees, wreaths and kissing balls, plus ice cream at the window.",
           "trees_in_menu": true,
-          "food_menu": "Summer"
+          "square_menu": {
+            "id": "A4OLHB26X4C6X5LQ6APCZKI4",
+            "name": "Website Summer"
+          },
+          "button_label": "See what’s coming",
+          "button_url": "/trees"
         }
       },
       {
@@ -485,7 +548,6 @@
           "hero_headline": "Trees and wreaths\nare on the lot.",
           "hero_deck": "Balsam and Fraser firs, wreaths and kissing balls. Food and ice cream at the window.",
           "trees_in_menu": true,
-          "food_menu": "Winter",
           "photos": [
             {
               "image": {
@@ -523,7 +585,13 @@
                 "focalY": 0.3
               }
             }
-          ]
+          ],
+          "square_menu": {
+            "id": "HXJQJ6X2BJYQPFHN76GV53AV",
+            "name": "Website Winter"
+          },
+          "button_label": "See trees & wreaths",
+          "button_url": "/trees"
         }
       },
       {
@@ -539,7 +607,12 @@
           "hero_headline": "See you soon,\nMilford.",
           "hero_deck": "Thank you for another year on Elm Street.",
           "trees_in_menu": false,
-          "food_menu": "Summer"
+          "square_menu": {
+            "id": "A4OLHB26X4C6X5LQ6APCZKI4",
+            "name": "Website Summer"
+          },
+          "button_label": "Get updates on Facebook",
+          "button_url": "https://www.facebook.com/Haywardsofmilford"
         }
       },
       {
@@ -553,7 +626,10 @@
           "hero_headline": "A Milford tradition.\nOne scoop at a time.",
           "hero_deck": "Good ice cream. Good company. Right here on Elm Street.",
           "trees_in_menu": false,
-          "food_menu": "Summer"
+          "square_menu": {
+            "id": "A4OLHB26X4C6X5LQ6APCZKI4",
+            "name": "Website Summer"
+          }
         }
       }
     ],
@@ -572,7 +648,12 @@
           "hours_label": "Hours",
           "address_label": "Find us",
           "contact_label": "Call or write",
-          "flavor_types": "Ice cream\nSherbet\nFrozen yogurt\nSorbet\nVegan\nNo sugar added"
+          "flavor_types": "Ice cream\nSherbet\nFrozen yogurt\nSorbet\nVegan\nNo sugar added",
+          "map_name": "Hayward's Ice Cream of Milford",
+          "town_line": "Milford, New Hampshire",
+          "tagline": "A little taste of home.",
+          "proper_names": "American\nSwiss\nOreo\nOreos\nGrahams\nKraut\nReese’s\nSnickers\nHeath\nChristmas\nEaster\nValentine’s\nPatrick’s\nDay",
+          "allergens": "Gluten\nNuts\nEggs\nSoy"
         }
       }
     ],
@@ -1893,7 +1974,13 @@
                 "focalY": 0.22
               }
             }
-          ]
+          ],
+          "square_part": {
+            "name": "Trees & wreaths",
+            "ids": ["VELHAJXNMZB5NPIB6MYSLW5B"]
+          },
+          "before_season": "Trees arrive {date}",
+          "in_season": "Trees are on the lot"
         }
       },
       {
@@ -1904,7 +1991,11 @@
           "title": "Food & drinks",
           "excerpt": "Not everything is on every day.",
           "top_menu": true,
-          "summary": "Hot dogs and grilled cheese. Rolls, wraps and subs with lobster, chicken or tuna. Mac and cheese, chili and drinks."
+          "summary": "Hot dogs and grilled cheese. Rolls, wraps and subs with lobster, chicken or tuna. Mac and cheese, chili and drinks.",
+          "square_part": {
+            "name": "Food & drinks",
+            "ids": ["DWLACRTPFIDJVCKLJGZ3QSMD", "R2ZYGTDOISHLXWWDEITLE6CO"]
+          }
         }
       },
       {
@@ -1931,6 +2022,10 @@
             "alt": "Two cups of ice cream on an outdoor table at Hayward’s, one piled with caramel pieces and one green",
             "focalX": 0.18,
             "focalY": 0.5
+          },
+          "square_part": {
+            "name": "Sundaes & shakes",
+            "ids": ["XHYCTI4L5GK77YPV244OHADB", "GAPYRD7QECXGVZH57B6AF7CM"]
           }
         }
       },
@@ -1958,6 +2053,10 @@
             "alt": "Two blue Hayward’s cups, one with red-streaked white ice cream and one with bright blue",
             "focalX": 0.6,
             "focalY": 0.4
+          },
+          "square_part": {
+            "name": "Flavors",
+            "ids": ["RGNIYD5K5O3BLQ5H73YM7TLV", "SM25XLRLBVHBP5U7F3MMQNYI"]
           }
         }
       },
@@ -2465,7 +2564,9 @@
       "id": "byline-jennifer",
       "slug": "jennifer-robinson",
       "displayName": "Jennifer Robinson",
-      "avatar": { "storageKey": "01M8CAXF1W95CN1AW28D68MMK5.jpg" }
+      "avatar": {
+        "storageKey": "01M8CAXF1W95CN1AW28D68MMK5.jpg"
+      }
     }
   ]
 }

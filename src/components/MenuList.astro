@@ -1,28 +1,28 @@
 ---
-/** A menu page made of headings and menu items (everything except flavors). */
+/** A page that shows a part of Square's menu: headings and menu items. */
 import MenuGroups from "./MenuGroups.astro";
 import MenuNote from "./MenuNote.astro";
 import Base from "../layouts/Base.astro";
 import { menuGroups, splitEvenly } from "../lib/catalog";
-import type { SquarePage } from "../square/menus.ts";
+import type { PartPick } from "../square/menus.ts";
 import { getScheduleContext } from "../lib/schedule";
 import Photo from "./Photo.astro";
 import { photoUrl, type SitePage, pageSeo } from "../lib/site";
 interface Props {
-  menu: SquarePage;
   page: SitePage;
-  /** How many columns on a wide screen. */ columns: number;
 }
-const { menu, page, columns } = Astro.props;
-const photo = page.data.photo;
-const groups = await menuGroups(menu, (await getScheduleContext(Astro)).season);
+const { page } = Astro.props;
+const { photo } = page.data;
+const { menu } = await getScheduleContext(Astro);
+const groups = await menuGroups(page.data.square_part as PartPick, menu);
+// On a wide screen a photo takes the third column.
+const columns = photo ? 2 : 3;
 // In the menu's own order, split into columns of about equal length.
 const columnsOf = splitEvenly(groups, columns, (group) => group.items.length + 2);
 ---
 
 <Base
   {...pageSeo(page, {
-    title: page.data.title,
     description: page.data.summary || page.data.excerpt,
     image: photoUrl(photo),
   })}

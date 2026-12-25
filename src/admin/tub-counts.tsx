@@ -1,5 +1,6 @@
 import { Badge, Banner, Button, Input, Loader, Table, Tabs } from "@cloudflare/kumo";
 import * as React from "react";
+import css from "./tub-counts.css?inline";
 import { Actions, Sheet, sheetCss } from "./sheet";
 import {
   applyChange,
@@ -109,85 +110,6 @@ const total = ({ shown, n }: Group) => (n > 1 ? { ...shown, count: n } : shown) 
 // EmDash's own components (Kumo) do the page's frame: header, search, table, messages. What people
 // tap at the freezer is drawn here: the place picker, one-tap moves, counters, sheets that come up
 // from the bottom on a phone, and the Undo bar. Colors are the admin's, or 4.5:1 in light and dark.
-const css = `
-.tc-wide { display: none; }
-@media (min-width: 1024px) { .tc-narrow { display: none; } .tc-wide { display: grid; } }
-.tc button { cursor: pointer; touch-action: manipulation; }
-.tc button:disabled { cursor: default; }
-.tc button:focus-visible { outline: 3px solid var(--tc-go); outline-offset: 2px; }
-.tc input::placeholder { color: var(--tc-muted); opacity: 1; }
-.tc input[type="search"] { min-height: 44px; }
-.tc-view .kumo-tabs-list { height: 48px; }
-.tc-view [role="tab"] { color: var(--text-color-kumo-default); }
-.tc-stick { position: sticky; top: var(--tc-sticky, 0px); z-index: 2; margin-block: -8px; padding-block: 8px; background: var(--color-kumo-elevated); }
-.tc-places { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 3px; border-radius: 12px; background: var(--tc-raised); border: 1px solid var(--tc-line); }
-.tc-places button { min-height: 56px; border-radius: 9px; color: var(--tc-muted); display: grid; place-content: center; gap: 1px; text-align: center; }
-.tc-places b { font-size: 1.25rem; line-height: 1.15; font-weight: 600; font-variant-numeric: tabular-nums; }
-.tc-places span { font-size: .75rem; font-weight: 600; line-height: 1.2; }
-.tc-places button[aria-selected="true"] { background: var(--tc-lift); color: var(--text-color-kumo-default); box-shadow: 0 1px 2px rgba(0, 0, 0, .12), 0 1px 6px rgba(0, 0, 0, .08), 0 0 0 1px var(--tc-edge); }
-.tc-places button[aria-selected="true"] b { font-weight: 700; }
-.tc-places button:not([aria-selected="true"]):active { background: var(--tc-line); }
-.tc-view { justify-self: start; }
-.tc-group, .tc-all-head { border-bottom: 1px solid var(--tc-line); color: var(--tc-muted); }
-.tc-all-head { position: sticky; top: var(--tc-sticky, 0px); z-index: 1; background: var(--color-kumo-elevated); }
-.tc-group { padding: 10px 0 8px; font-size: .8125rem; font-weight: 600; }
-.tc-row { display: grid; grid-template-columns: 3rem minmax(0, 1fr) auto; align-items: center; column-gap: 8px; min-height: 76px; padding-block: 8px; }
-.tc-row + .tc-row { border-top: 1px solid var(--tc-line); }
-.tc-row.cab { grid-template-columns: minmax(0, 1fr) auto; }
-.tc-row.left b { color: var(--tc-muted); font-weight: 500; }
-.tc-count { font-size: 1.75rem; line-height: 1; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.tc-count.none { color: var(--tc-muted); font-weight: 500; }
-.tc-who { min-height: 48px; min-width: 0; text-align: left; border-radius: 8px; }
-.tc-who b { display: block; font-size: 1rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
-.tc-who span { display: block; margin-top: 2px; font-size: .8125rem; color: var(--tc-muted); }
-.tc-pill { min-height: 44px; padding-inline: 16px; border-radius: 22px; background: var(--tc-go-tint); color: var(--tc-go); font-size: .9375rem; font-weight: 650; white-space: nowrap; }
-.tc-pill:disabled { opacity: .45; }
-.tc-pill:active:not(:disabled) { background: var(--tc-go-press); }
-.tc-pill.stop { background: var(--tc-stop-tint); color: var(--tc-stop); }
-.tc-pill.stop:active { background: var(--tc-stop-press); }
-@media (hover: hover) { .tc-pill:hover { background: var(--tc-go-press); } .tc-pill.stop:hover { background: var(--tc-stop-press); } }
-.tc-all, .tc-all-head { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, 2.25rem) 2.75rem; column-gap: 4px; align-items: center; text-align: center; }
-.tc-all-head { padding-block: 10px 8px; font-size: .75rem; font-weight: 600; }
-.tc-all { width: 100%; min-height: 56px; padding-block: 6px; border-bottom: 1px solid var(--tc-line); font-variant-numeric: tabular-nums; }
-.tc-all:active { background: var(--tc-raised); }
-.tc-scroll { max-height: max(360px, calc(100dvh - 260px)); overflow: auto; scroll-padding-block: 52px 8px; }
-.tc-scroll thead th { position: sticky; top: 0; z-index: 1; }
-.tc-snack { position: fixed; z-index: 60; inset-inline: calc(12px + var(--tc-left, 0px)) 12px; bottom: max(12px, env(safe-area-inset-bottom, 0px)); max-width: 456px; min-height: 56px; margin-inline: auto; padding: 4px 4px 4px 16px; border-radius: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: light-dark(#1d2024, #f2f4f6); color: light-dark(#f2f4f6, #111316); font-size: .875rem; font-weight: 500; box-shadow: 0 8px 24px rgba(0, 0, 0, .3); }
-.tc-snack em { display: block; font-style: normal; font-weight: 400; }
-.tc-snack button { min-height: 48px; padding-inline: 14px; border-radius: 9px; color: light-dark(#8fb8ff, #1a5fd0); font-weight: 700; }
-/* The last row can always scroll clear of the Undo bar. */
-.tc.has-snack { padding-bottom: 88px; }
-
-.tc-label { font-size: .8125rem; font-weight: 600; color: var(--tc-muted); }
-.tc-field { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 68px; font-size: 1rem; font-weight: 600; }
-.tc-field + .tc-field { border-top: 1px solid var(--tc-line); }
-.tc-step { display: grid; grid-template-columns: 52px 60px 52px; gap: 8px; align-items: center; }
-.tc-round { width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--tc-line); background: var(--tc-raised); font-size: 1.5rem; line-height: 1; }
-.tc-round:active:not(:disabled) { background: var(--tc-line); }
-.tc-round:disabled { opacity: .4; }
-.tc-step input { width: 100%; min-width: 0; height: 48px; text-align: center; background: transparent; border: 0; border-bottom: 2px solid var(--tc-edge); border-radius: 0; font-size: 1.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.tc-step input:focus-visible { outline: 0; border-bottom-color: var(--tc-go); box-shadow: 0 1px 0 var(--tc-go); }
-.tc-step input[aria-invalid="true"] { border-bottom-color: var(--tc-stop); }
-.tc-step.big { grid-template-columns: 60px minmax(0, 1fr) 60px; }
-.tc-step.big .tc-round { width: 60px; height: 60px; }
-.tc-step.big input { height: 64px; font-size: 2.5rem; }
-.tc-cab { position: relative; width: 64px; height: 36px; border-radius: 18px; background: var(--tc-edge); }
-.tc-cab::before { content: ""; position: absolute; inset: -6px; }
-.tc-cab::after { content: ""; position: absolute; top: 4px; left: 4px; width: 28px; height: 28px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .3); transition: translate .15s; }
-.tc-cab[aria-checked="true"] { background: var(--tc-in); }
-.tc-cab[aria-checked="true"]::after { translate: 28px; }
-.tc-picks { display: grid; gap: 4px; max-height: 220px; overflow-y: auto; overscroll-behavior: contain; padding: 3px; margin: -3px; }
-.tc-pick { min-height: 48px; padding-inline: 12px; border-radius: 10px; border: 1px solid transparent; background: var(--tc-raised); text-align: left; font-weight: 500; }
-.tc-pick[aria-pressed="true"] { border-color: var(--tc-go); background: var(--tc-go-tint); color: var(--tc-go); font-weight: 650; }
-@media (max-width: 359px) {
-  .tc-row { grid-template-columns: 2.5rem minmax(0, 1fr) auto; }
-  .tc-count { font-size: 1.5rem; }
-  .tc-pill { padding-inline: 12px; }
-  .tc-step { grid-template-columns: 44px 56px 44px; }
-  .tc-step:not(.big) .tc-round { width: 44px; height: 44px; }
-}
-@media (prefers-reduced-motion: reduce) { .tc-cab::after { transition: none; } }
-`;
 const CARD = "overflow-hidden rounded-xl border border-kumo-line bg-kumo-base";
 const TAP = "min-h-11";
 const Count = ({ n }: { n: number }) =>
@@ -282,12 +204,14 @@ export function TubCounts() {
       document.removeEventListener("visibilitychange", refresh);
       window.removeEventListener("online", refresh);
     };
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- once, when the page opens
   }, []);
   // After a tap, keep focus on that row even if its button went away.
   React.useLayoutEffect(() => {
     const id = focusRow.current;
     if (!id || root.current?.contains(document.activeElement)) return;
     focusRow.current = null;
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- after each change to the counts
     spot(id)?.focus();
   }, [rows]);
 
@@ -633,7 +557,7 @@ export function TubCounts() {
               <div className="tc-places" role="tablist" aria-label="Place">
                 {PLACES.map(([p, name, full]) => {
                   // Each place shows how many tubs are there; Cabinets counts flavors in.
-                  const n = all.reduce((t, r) => t + (p === "cab" ? (r.cab ? 1 : 0) : r[p]), 0);
+                  const n = all.reduce((t, r) => t + Number(r[p]), 0);
                   const said =
                     p === "cab"
                       ? `${full}, ${n} ${n === 1 ? "flavor" : "flavors"} in`

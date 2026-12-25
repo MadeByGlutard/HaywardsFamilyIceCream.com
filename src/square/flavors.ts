@@ -191,7 +191,7 @@ export function toFlavors({ list, definitions }: FlavorList): Flavor[] {
   return flavors;
 }
 
-const sorted = (names: string[]) => [...names].sort().join();
+const sorted = (names: string[]) => names.toSorted().join();
 /** The form saves curly apostrophes and no stray spaces. Square may hold either, and that isn't a change. */
 const tidy = (text: string) => text.trim().replace(/'/g, "’");
 /** Whether two flavors say the same, apart from what only Square sets. */
@@ -260,7 +260,7 @@ export function deletedFlavors(
       !settled.some(({ id }) => id === flavor.id) &&
       !now.some((one) => one.id === flavor.id || keyOf(one) === keyOf(flavor)),
   );
-  return [...new Map(gone.map(({ lost: _, ...flavor }) => [keyOf(flavor), flavor])).values()];
+  return [...new Map(gone.map(({ lost: _lost, ...flavor }) => [keyOf(flavor), flavor])).values()];
 }
 
 /**

@@ -7,6 +7,7 @@ Astro and EmDash on Cloudflare Workers, D1 and R2. This is the Milford stand at 
 - `npm run dev`: local server and simulated Cloudflare bindings.
 - `npm test`: the seed on EmDash's real tables, Square against a stand-in, schedule, cache, passwords.
 - `npm run typecheck`: Astro/TypeScript checks.
+- `npm run format` and `npm run lint`: oxfmt and oxlint. CI fails on unformatted code or any lint finding.
 - `npm run build`: Cloudflare Worker production build.
 
 Read README.md first. EmDash's docs: https://docs.emdashcms.com/

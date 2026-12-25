@@ -1,53 +1,21 @@
 import { Banner, Button, Combobox } from "@cloudflare/kumo";
-import * as React from "react";
-import { changedSince, type SquareItem, type SquareMenus } from "../square/menus";
-import type { SquareView } from "./plugin";
-import { call } from "./ui";
+import { changedSince, type SquareItem } from "../square/menus";
+import { type FieldProps, fromField, useSquare } from "./square-field";
 
 /** Menu wording's field: the Square items it takes the place of, as they were when it was written. */
-export function SquareItems({
-  value,
-  onChange,
-  label,
-  required,
-}: {
-  value: unknown;
-  onChange: (value: SquareItem[]) => void;
-  label: string;
-  required?: boolean;
-}) {
-  const [items, setItems] = React.useState<SquareItem[]>();
-  const [failed, setFailed] = React.useState("");
-  React.useEffect(
-    () =>
-      void call<SquareView>("square").then(
-        (view) => setItems(view.items),
-        (error) => setFailed(error.message),
-      ),
-    [],
-  );
-  const chosen: SquareItem[] = Array.isArray(value)
-    ? value
-    : typeof value === "string" && value.startsWith("[")
-      ? JSON.parse(value)
-      : [];
+const words = ({ name, options }: SquareItem) =>
+  options.length ? `${name} (${options.join(", ")})` : name;
+
+export function SquareItems({ value, onChange, label, required }: FieldProps<SquareItem[]>) {
+  const { view, failed } = useSquare();
+  const items = view?.items;
+  const chosen = fromField<SquareItem[]>(value) ?? [];
   const all = [
     ...(items ?? []),
     ...chosen.filter(({ id }) => !items?.some((item) => item.id === id)),
   ];
   const now = (id: string) => items?.find((item) => item.id === id);
-  const changed = items
-    ? chosen.filter(
-        (was) =>
-          now(was.id) &&
-          changedSince([was], {
-            summer: { food: { id: "", sections: [{ id: "", name: "", items }] } },
-            winter: {},
-          } as SquareMenus).length,
-      )
-    : [];
-  const words = ({ name, options }: SquareItem) =>
-    options.length ? `${name} (${options.join(", ")})` : name;
+  const changed = changedSince(chosen, items ?? []);
   return (
     <div className="grid gap-3">
       <Combobox

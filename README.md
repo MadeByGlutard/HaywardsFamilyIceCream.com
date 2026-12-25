@@ -21,6 +21,8 @@ site call a Square item something else.
 | `npm run dev`            | Local server with simulated D1/R2 (workerd)                                             |
 | `npm test`               | The seed on EmDash's real tables, Square against a stand-in, schedule, cache, passwords |
 | `npm run typecheck`      | `astro check`                                                                           |
+| `npm run format`         | Format everything with oxfmt, `.astro` files too (`format:check` only looks)            |
+| `npm run lint`           | oxlint: scripts, components and the code in `.astro` files, not their templates         |
 | `npm run build`          | Production Worker build into `.cloudflare/output/`                                      |
 | `npm run preview`        | Serve the production build locally                                                      |
 | `npm run deploy`         | Build and deploy production with `cf deploy` (config in `cloudflare.config.ts`)         |
@@ -154,8 +156,8 @@ moves it along whenever someone opens the admin.
 
 The seed is the only definition of these: there are no upgrades in code. After launch, a new field is
 added under Content Types on the live site and to the seed, so new copies have it too.
-`src/lib/first-run.ts` does the three things a seed can't: add the photos (`seed/photos.json`), keep
-Page not found out of search engines, and take out EmDash's stock categories and tags.
+`src/lib/first-run.ts` does the three things a seed can't: add the photos (`seed/photos.json`), fill in
+the pages' SEO panels (`seed/seo.json`), and take out EmDash's stock categories and tags.
 
 EmDash's own Menus hold the navigation (`primary`, which links to Pages: all of them are in the footer, and those ticked "Show in the top menu" in Pages are in the top menu too). Facebook and Instagram are Settings, Social links.
 
@@ -230,10 +232,12 @@ Anything staff can manage in the admin lives there, not in this repository:
   from Store info.
 - **Trees & wreaths in the menu** (and its list of trees) shows in the schedule periods ticked
   "Show Trees & wreaths in the menu": the tree lot and the Thanksgiving closure before it.
-- **Food and Sundaes columns** follow the order in Square, split into columns of about equal length.
+- **Menu pages:** any page with a "Menu to show, from Square" lists that part of the menu, under the headings
+  and in the order Square has, split into columns of about equal length. Add a part in Square, add a page here
+  that picks it, and it's on the site and the home page. Flavors and Trees & wreaths have designs of their own.
 - **Menus** drop a page while it's unpublished.
-- **The food menu** is picked by each schedule period's Food menu: Summer or Winter, the two menus in
-  Square (the tree lot starts on Winter).
+- **The menu in Square** is picked by each schedule period, from the website menus Square has.
+- **The home page button** is each period's own text and link. Blank, there is no button.
 - **The Flavors page** runs Sizes as a sentence under the heading, whatever Square calls that
   heading; the other menu items (cones, toppings) sit under the first type of flavor, and the
   remaining types go down the side. The homepage's flavor count is the first type's.
@@ -251,17 +255,20 @@ Anything staff can manage in the admin lives there, not in this repository:
 | `edit.ts`       | Saving a flavor, settling allergens                                         |
 | `connection.ts` | The saved connection, and whether this copy may change Square               |
 
-- **The snapshot** is one record in the plugin's storage: both menus and every flavor. A reading
+- **The snapshot** is one record in the plugin's storage: the menus and every flavor. A reading
   replaces it only if it is complete and valid, the menus and the flavors each by themselves. If Square is
   down, or a page is missing or empty there, the last good one stays and Plugins → Square says why.
   Until Square is first read, `seed/square.json` stands in, read from Square on 2026-12-24.
 - **When it's read:** on Square's `catalog.version.updated` webhook (`/api/square-webhook`), once
   an hour at :17, on Check Square now, and after every change made here. If anything changed, the
   cached pages that show it are cleared.
-- **The menus** are two categories in Square, **Website Summer** and **Website Winter**. Their groups are
-  the site's pages, and the groups' groups the headings (`SEASONS` and `GROUPS` in `menus.ts`). A
-  period's Food menu picks which one; Trees & wreaths is only on the winter one and shows from there in
-  any period. Names show in sentence case. Prices are never stored.
+- **The menus** are found by their layout, never by name or ID: any menu in Square whose parts ("Food & drinks") hold
+  headings, and the headings items. The register's own menus have no headings, so they don't count. A period in
+  Schedule picks a menu and a page in Pages picks a part, both from what Square has (`square-menu.tsx`), and keep
+  Square's IDs, so renaming in Square is fine. A part the period's menu lacks comes from another menu:
+  Trees & wreaths is only on the winter one. If a part some page shows goes missing in Square, the site keeps what it had
+  until it's back, or someone accepts the change on that page. Names show in sentence case; the words that keep their
+  capital are in Store info. Prices are never stored.
 - **Menu wording** replaces an item's name and sizes where the site should say it differently. One can stand
   for several items (balsam's sizes) and several for one. When Square changes such an item, Plugins → Square and
   the entry itself say so.

@@ -1,10 +1,11 @@
 /**
- * What seed/seed.json can't hold, done around EmDash's own setup: the photos it points to, "Page not
- * found" kept out of search engines, and EmDash's stock categories and tags taken out. Safe to
- * run more than once, because setup on D1 takes several requests.
+ * What seed/seed.json can't hold, done around EmDash's own setup: the photos it points to, the pages'
+ * SEO panels (seed/seo.json), and EmDash's stock categories and tags taken out. Safe to run more
+ * than once, because setup on D1 takes several requests.
  */
 import { env } from "cloudflare:workers";
 import photos from "../../seed/photos.json";
+import seo from "../../seed/seo.json";
 
 const { DB, MEDIA, ASSETS } = env as unknown as {
   DB: D1Database;
@@ -66,8 +67,13 @@ export async function firstRun(origin: string, setUp: () => Promise<Response>): 
   // 409 is "already set up": behind Access that can be true before these have run, so they get another go.
   if (response.status < 400 || response.status === 409)
     await DB.batch([
-      DB.prepare(`INSERT INTO _emdash_seo (collection, content_id, seo_no_index)
-      SELECT 'site_pages', id, 1 FROM ec_site_pages WHERE slug = 'not-found' ON CONFLICT (collection, content_id) DO NOTHING`),
+      ...(seo as { slug: string; title?: string; hidden?: boolean }[]).map((page) =>
+        DB.prepare(
+          `INSERT INTO _emdash_seo (collection, content_id, seo_title, seo_no_index)
+          SELECT 'site_pages', id, ?, ? FROM ec_site_pages WHERE slug = ?
+          ON CONFLICT (collection, content_id) DO NOTHING`,
+        ).bind(page.title ?? null, page.hidden ? 1 : 0, page.slug),
+      ),
       DB.prepare(
         "DELETE FROM _emdash_taxonomy_defs WHERE id IN ('taxdef_category', 'taxdef_tag') AND name NOT IN (SELECT name FROM taxonomies)",
       ),

@@ -1,573 +1,904 @@
 {
   "at": "2026-12-25T00:05:56.326Z",
-  "menus": {
-    "summer": {
-      "flavors": {
-        "id": "SM25XLRLBVHBP5U7F3MMQNYI",
-        "sections": [
-          {
-            "id": "CWYDCBBL46PQMBFZSUF2JBSM",
-            "name": "Sizes",
-            "items": [
-              { "id": "XSGFH2WYBBBIOMMNPEJMXRQ3", "name": "Kiddie", "options": [] },
-              { "id": "XLCTP3HV7P5WLYTDWJVZWOQW", "name": "Junior Scoop", "options": [] },
-              { "id": "PMTYDD5HYQQHC7SCKJ3FKPLL", "name": "Small", "options": [] },
-              { "id": "Y4LUMQSDDDTMX72U7KS5XTEN", "name": "Large", "options": [] },
-              {
-                "id": "J3KMZXXL7QRY6PMYR6WTZAZL",
-                "name": "Soft Serve",
-                "options": ["Small", "Large"]
-              }
-            ]
-          },
-          {
-            "id": "XM4NQKAYUQBGJYS7EU3DAYMU",
-            "name": "Cones and toppings",
-            "items": [
-              {
-                "id": "3ZBM3NZ5WM4LWR5NHXKFG4JJ",
-                "name": "IC Add On",
-                "options": [
-                  "Sprinkles",
-                  "Extra Topping",
-                  "Extra Syrup",
-                  "Banana",
-                  "Malt",
-                  "Whipped Cream",
-                  "Sugar Cone",
-                  "Waffle Cone",
-                  "Waffle Bowl",
-                  "Dipped Waffle Cone",
-                  "Brownie",
-                  "Cookie"
-                ]
-              }
-            ]
-          }
-        ]
-      },
-      "sundaes": {
-        "id": "GAPYRD7QECXGVZH57B6AF7CM",
-        "sections": [
-          {
-            "id": "6MPIKQMJRAMLWDIMZV7CM2FW",
-            "name": "Sundaes",
-            "items": [
-              { "id": "PQTIYDUU75MWUGHCWHBSC7ML", "name": "Sundae", "options": ["Small", "Large"] },
-              { "id": "DSHGEVKMJTYSMNGF34OFA2EE", "name": "Brownie Sundae", "options": [] },
-              { "id": "TW3I3IWSPYIODQ3WBJHXOWWE", "name": "Reese's Sundae", "options": [] },
-              {
-                "id": "22UQPQ6MD4DKLIFDSKKTLX2D",
-                "name": "Banana Boat",
-                "options": ["Small", "Large"]
-              },
-              {
-                "id": "U4GKU6RGZH5RC57EI2OD7DAE",
-                "name": "Specialty Sundae",
-                "options": [
-                  "Valentine's Day Sundae",
-                  "St Patty's Sundae",
-                  "St. Patty's Shake",
-                  "Easter Sundae",
-                  "Mother's Day Sundae",
-                  "Mother's Day Shake",
-                  "Father's Day",
-                  "Freedom Sundae",
-                  "Apple Crisp Sundae",
-                  "Blueberry Sundae",
-                  "Trick or Treat Sundae"
-                ]
-              }
-            ]
-          },
-          {
-            "id": "UNNUBUC6X3NWT3RAV2OQLT7R",
-            "name": "Frappes and floats",
-            "items": [
-              { "id": "GQPTTVJCKZPIA2W566SSUDGD", "name": "Milkshake", "options": [] },
-              {
-                "id": "M6NMMQ6FJW3BDUUBR5BAIIRD",
-                "name": "Frappe",
-                "options": ["Regular", "Extra Thick"]
-              },
-              { "id": "GU7WR73KCWFVBX7MRVVZE7YR", "name": "Float", "options": [] },
-              { "id": "6BWG4J47637SR7C4VMDPFJKR", "name": "Freeze", "options": [] },
-              {
-                "id": "AWWETTHWOU2Q7G2UFZC7KSHH",
-                "name": "Ice Cream Soda",
-                "options": ["Regular", "No Ice Cream"]
-              }
-            ]
-          },
-          {
-            "id": "DRKGAWQSVRJ6XHCWOSGJFX6Q",
-            "name": "Twisters and treats",
-            "items": [
-              { "id": "BAO3HKGVLB74FFSZEFBAQ3UV", "name": "Twister", "options": [] },
-              {
-                "id": "V7FE7DUWDN6CBWE3HFP2O46I",
-                "name": "IC Cookie Sandwich",
-                "options": ["Vanilla", "M+M"]
-              },
-              { "id": "CCDHMPHEGV6ZVXNZWPBR3A3D", "name": "Brownie", "options": [] },
-              { "id": "RK3KGVDOQ5OKOVCPMPTRWGT7", "name": "Whoopie Pie", "options": [] }
-            ]
-          },
-          {
-            "id": "QESVZNUQZUEIRYB5LFZPZMPX",
-            "name": "Take home",
-            "items": [
-              { "id": "6EXO5DCW3HWLIW5U6TMAHRRX", "name": "Pint", "options": [] },
-              { "id": "CWILXMSR6L5ENYSMO5IZNA5T", "name": "Quart", "options": [] },
-              {
-                "id": "KFBWWE2MC7XI5C5O5UOEI556",
-                "name": "2.5 Gallon Tub",
-                "options": [
-                  "Any",
-                  "Vanilla",
-                  "Chocolate",
-                  "Coffee",
-                  "Oreo",
-                  "Black Raspberry",
-                  "Strawberry",
-                  "Cookie Dough",
-                  "Sorbet"
-                ]
-              },
-              { "id": "DTHQUFHDKYWGGGI5CFXFZLM2", "name": "Tray of Brownies", "options": [] }
-            ]
-          }
-        ]
-      },
-      "food": {
-        "id": "R2ZYGTDOISHLXWWDEITLE6CO",
-        "sections": [
-          {
-            "id": "4APIHMGALZDGDW2YXWEH44BV",
-            "name": "Hot dogs",
-            "items": [
-              { "id": "JPNJQMVG56QZFUHXP4V3EEGS", "name": "Hot Dog", "options": [] },
-              {
-                "id": "NGGOPRIRPVPWVMOQ4GWCYGSB",
-                "name": "Deluxe Dog",
-                "options": ["Krazy Kraut", "Chili Mac", "BBQ Bacon Onion", "Bacon Cheese"]
-              },
-              {
-                "id": "WSNWFEP5D3TUCZUZKRE6W3FJ",
-                "name": "Kid's Meal",
-                "options": ["Hot Dog", "Mac & Cheese", "Grilled Cheese"]
-              }
-            ]
-          },
-          {
-            "id": "5ZRYO6YUU3B5T7WTPZQ5POBS",
-            "name": "Melts",
-            "items": [
-              {
-                "id": "SDQVPFK4KXMBXHRL3AEMFGHR",
-                "name": "Grilled Cheese",
-                "options": [
-                  "Sharp Cheddar",
-                  "American",
-                  "Swiss",
-                  "Pepper Jack",
-                  "Provolone",
-                  "Mac N Cheese"
-                ]
-              },
-              {
-                "id": "DRHNGC7YWLDIOJUB5DUISOMP",
-                "name": "Tuna Melt",
-                "options": ["Sharp Cheddar", "American", "Swiss", "Pepper Jack", "No Cheese"]
-              }
-            ]
-          },
-          {
-            "id": "DHC5EXYIROENLB3DJXKNIZNR",
-            "name": "Rolls, wraps and subs",
-            "items": [
-              {
-                "id": "PRWEVNFPACXEGCTON63VKN5E",
-                "name": "Lobster",
-                "options": ["Roll", "Wrap", "Sub"]
-              },
-              {
-                "id": "JJVQJM623EFFQOT6ZT6IDTMJ",
-                "name": "Classic Chicken",
-                "options": ["Roll", "Wrap", "Sub"]
-              },
-              {
-                "id": "LHNUYSJS6UZXVFCUBMH3XMWR",
-                "name": "Cran Walnut Chicken",
-                "options": ["Roll", "Wrap", "Sub"]
-              },
-              {
-                "id": "4TS2XGD2GZI363QZMSVEYEGB",
-                "name": "Tuna",
-                "options": ["Roll", "Wrap", "Sub"]
-              },
-              {
-                "id": "5KYZIVTII3BD2HATYNWVPHUL",
-                "name": "BLT",
-                "options": ["Wrap", "Sub", "Grilled BLT"]
-              }
-            ]
-          },
-          {
-            "id": "EMRRUQIFY34WSFAGI6I6745C",
-            "name": "Mac, chili and sides",
-            "items": [
-              { "id": "SU4XL4JBRWB4YJJ6AABUNOLI", "name": "Small Mac", "options": [] },
-              { "id": "HWX2EE36ZLNUHEO6VZXQH4L4", "name": "Pulled Pork Mac", "options": [] },
-              {
-                "id": "CMSGKHOUNAORLSVLWVFJBVS7",
-                "name": "Frank's Homemade Chili (Pint)",
-                "options": []
-              },
-              { "id": "SLNYX3P3GAY3JF27AC5A6CLC", "name": "Chips", "options": [] },
-              { "id": "IXPKWH7EFLJKIBRIELWOJ42N", "name": "Apple Sauce", "options": [] },
-              { "id": "5SD2SHAZ7RILBKZJTYS5U6HA", "name": "Teddy Grahams", "options": [] }
-            ]
-          },
-          {
-            "id": "S7LMOMZS6IKCUUVKWAEXYI2O",
-            "name": "Drinks",
-            "items": [
-              {
-                "id": "KYJY3V5BIAGX4YIDKJHJUVSA",
-                "name": "Fountain Drink",
-                "options": ["Small", "Medium", "Large"]
-              },
-              {
-                "id": "467SKA6DNXSIXRZMNS3WZHGV",
-                "name": "Pink Fizz",
-                "options": ["Small", "Large"]
-              },
-              { "id": "USOR3BDQGKVNRQDABX3UNUPY", "name": "Rickey", "options": ["Small", "Large"] },
-              {
-                "id": "FJXFZ3IZLH6UTJICI5XWATOJ",
-                "name": "Cold Brew Coffee",
-                "options": ["Small 16oz", "Large 24oz"]
-              },
-              { "id": "R6XUNYH2DWBR3FGFF43FEB5T", "name": "Bottled Tea", "options": [] },
-              {
-                "id": "KOUCATZMIGUD3R5MDFESV2TX",
-                "name": "Bottled Water",
-                "options": ["Dasani", "Poland Springs"]
-              },
-              { "id": "OPOLU5NYHNHFA542PDDKOIWN", "name": "Kid's Milk", "options": [] },
-              { "id": "JOKT5ZCIFBACNVH6YJ7QQOCI", "name": "Hot Chocolate", "options": [] },
-              { "id": "JKF2VNSS6ZN5KVDBVLZHNKZZ", "name": "Hot Coffee", "options": [] },
-              { "id": "RGYHS7P3VMZNC5UZQZIEPJDU", "name": "Hot Tea", "options": [] }
-            ]
-          }
-        ]
-      }
+  "menus": [
+    {
+      "id": "HXJQJ6X2BJYQPFHN76GV53AV",
+      "name": "Website Winter",
+      "parts": [
+        {
+          "id": "RGNIYD5K5O3BLQ5H73YM7TLV",
+          "name": "Flavors",
+          "sections": [
+            {
+              "id": "G6QBCA4YOFMV2FUI7Q4TCRCZ",
+              "name": "Sizes",
+              "items": [
+                {
+                  "id": "XSGFH2WYBBBIOMMNPEJMXRQ3",
+                  "name": "Kiddie",
+                  "options": []
+                },
+                {
+                  "id": "XLCTP3HV7P5WLYTDWJVZWOQW",
+                  "name": "Junior Scoop",
+                  "options": []
+                },
+                {
+                  "id": "PMTYDD5HYQQHC7SCKJ3FKPLL",
+                  "name": "Small",
+                  "options": []
+                },
+                {
+                  "id": "Y4LUMQSDDDTMX72U7KS5XTEN",
+                  "name": "Large",
+                  "options": []
+                },
+                {
+                  "id": "J3KMZXXL7QRY6PMYR6WTZAZL",
+                  "name": "Soft Serve",
+                  "options": ["Small", "Large"]
+                }
+              ]
+            },
+            {
+              "id": "PGXBEQQDCFUWQ2ECPZAF4ELX",
+              "name": "Cones and toppings",
+              "items": [
+                {
+                  "id": "3ZBM3NZ5WM4LWR5NHXKFG4JJ",
+                  "name": "IC Add On",
+                  "options": [
+                    "Sprinkles",
+                    "Extra Topping",
+                    "Extra Syrup",
+                    "Banana",
+                    "Malt",
+                    "Whipped Cream",
+                    "Sugar Cone",
+                    "Waffle Cone",
+                    "Waffle Bowl",
+                    "Dipped Waffle Cone",
+                    "Brownie",
+                    "Cookie"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "XHYCTI4L5GK77YPV244OHADB",
+          "name": "Sundaes & shakes",
+          "sections": [
+            {
+              "id": "TV2Y55RRVOLYCKGNTDI43ISP",
+              "name": "Sundaes",
+              "items": [
+                {
+                  "id": "PQTIYDUU75MWUGHCWHBSC7ML",
+                  "name": "Sundae",
+                  "options": ["Small", "Large"]
+                },
+                {
+                  "id": "DSHGEVKMJTYSMNGF34OFA2EE",
+                  "name": "Brownie Sundae",
+                  "options": []
+                },
+                {
+                  "id": "TW3I3IWSPYIODQ3WBJHXOWWE",
+                  "name": "Reese's Sundae",
+                  "options": []
+                },
+                {
+                  "id": "22UQPQ6MD4DKLIFDSKKTLX2D",
+                  "name": "Banana Boat",
+                  "options": ["Small", "Large"]
+                },
+                {
+                  "id": "U4GKU6RGZH5RC57EI2OD7DAE",
+                  "name": "Specialty Sundae",
+                  "options": [
+                    "Valentine's Day Sundae",
+                    "St Patty's Sundae",
+                    "St. Patty's Shake",
+                    "Easter Sundae",
+                    "Mother's Day Sundae",
+                    "Mother's Day Shake",
+                    "Father's Day",
+                    "Freedom Sundae",
+                    "Apple Crisp Sundae",
+                    "Blueberry Sundae",
+                    "Trick or Treat Sundae"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "4LM76ATJBS2B2TVNGVPRMVZZ",
+              "name": "Frappes and floats",
+              "items": [
+                {
+                  "id": "GQPTTVJCKZPIA2W566SSUDGD",
+                  "name": "Milkshake",
+                  "options": []
+                },
+                {
+                  "id": "M6NMMQ6FJW3BDUUBR5BAIIRD",
+                  "name": "Frappe",
+                  "options": ["Regular", "Extra Thick"]
+                },
+                {
+                  "id": "GU7WR73KCWFVBX7MRVVZE7YR",
+                  "name": "Float",
+                  "options": []
+                },
+                {
+                  "id": "6BWG4J47637SR7C4VMDPFJKR",
+                  "name": "Freeze",
+                  "options": []
+                },
+                {
+                  "id": "AWWETTHWOU2Q7G2UFZC7KSHH",
+                  "name": "Ice Cream Soda",
+                  "options": ["Regular", "No Ice Cream"]
+                }
+              ]
+            },
+            {
+              "id": "Q5BSMLIGF5CKD2JQRLWUBPXG",
+              "name": "Twisters and treats",
+              "items": [
+                {
+                  "id": "BAO3HKGVLB74FFSZEFBAQ3UV",
+                  "name": "Twister",
+                  "options": []
+                },
+                {
+                  "id": "V7FE7DUWDN6CBWE3HFP2O46I",
+                  "name": "IC Cookie Sandwich",
+                  "options": ["Vanilla", "M+M"]
+                },
+                {
+                  "id": "CCDHMPHEGV6ZVXNZWPBR3A3D",
+                  "name": "Brownie",
+                  "options": []
+                },
+                {
+                  "id": "RK3KGVDOQ5OKOVCPMPTRWGT7",
+                  "name": "Whoopie Pie",
+                  "options": []
+                }
+              ]
+            },
+            {
+              "id": "QFQ3FXBON52O4RWSW3NRK6R3",
+              "name": "Take home",
+              "items": [
+                {
+                  "id": "6EXO5DCW3HWLIW5U6TMAHRRX",
+                  "name": "Pint",
+                  "options": []
+                },
+                {
+                  "id": "CWILXMSR6L5ENYSMO5IZNA5T",
+                  "name": "Quart",
+                  "options": []
+                },
+                {
+                  "id": "KFBWWE2MC7XI5C5O5UOEI556",
+                  "name": "2.5 Gallon Tub",
+                  "options": [
+                    "Any",
+                    "Vanilla",
+                    "Chocolate",
+                    "Coffee",
+                    "Oreo",
+                    "Black Raspberry",
+                    "Strawberry",
+                    "Cookie Dough",
+                    "Sorbet"
+                  ]
+                },
+                {
+                  "id": "DTHQUFHDKYWGGGI5CFXFZLM2",
+                  "name": "Tray of Brownies",
+                  "options": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "DWLACRTPFIDJVCKLJGZ3QSMD",
+          "name": "Food & drinks",
+          "sections": [
+            {
+              "id": "6BTPOF62FNZ33AMR7OTU34V3",
+              "name": "Hot dogs",
+              "items": [
+                {
+                  "id": "JPNJQMVG56QZFUHXP4V3EEGS",
+                  "name": "Hot Dog",
+                  "options": []
+                },
+                {
+                  "id": "NGGOPRIRPVPWVMOQ4GWCYGSB",
+                  "name": "Deluxe Dog",
+                  "options": ["Krazy Kraut", "Chili Mac", "BBQ Bacon Onion", "Bacon Cheese"]
+                },
+                {
+                  "id": "WSNWFEP5D3TUCZUZKRE6W3FJ",
+                  "name": "Kid's Meal",
+                  "options": ["Hot Dog", "Mac & Cheese", "Grilled Cheese"]
+                }
+              ]
+            },
+            {
+              "id": "JMCGQVIMD7O7AJZV54NNXUSL",
+              "name": "Melts",
+              "items": [
+                {
+                  "id": "SDQVPFK4KXMBXHRL3AEMFGHR",
+                  "name": "Grilled Cheese",
+                  "options": [
+                    "Sharp Cheddar",
+                    "American",
+                    "Swiss",
+                    "Pepper Jack",
+                    "Provolone",
+                    "Mac N Cheese"
+                  ]
+                },
+                {
+                  "id": "DRHNGC7YWLDIOJUB5DUISOMP",
+                  "name": "Tuna Melt",
+                  "options": ["Sharp Cheddar", "American", "Swiss", "Pepper Jack", "No Cheese"]
+                }
+              ]
+            },
+            {
+              "id": "2FJSL7XND6QTNLEXBDJLUCKG",
+              "name": "Rolls, wraps and subs",
+              "items": [
+                {
+                  "id": "PRWEVNFPACXEGCTON63VKN5E",
+                  "name": "Lobster",
+                  "options": ["Roll", "Wrap", "Sub"]
+                },
+                {
+                  "id": "JJVQJM623EFFQOT6ZT6IDTMJ",
+                  "name": "Classic Chicken",
+                  "options": ["Roll", "Wrap", "Sub"]
+                },
+                {
+                  "id": "LHNUYSJS6UZXVFCUBMH3XMWR",
+                  "name": "Cran Walnut Chicken",
+                  "options": ["Roll", "Wrap", "Sub"]
+                },
+                {
+                  "id": "4TS2XGD2GZI363QZMSVEYEGB",
+                  "name": "Tuna",
+                  "options": ["Roll", "Wrap", "Sub"]
+                },
+                {
+                  "id": "5KYZIVTII3BD2HATYNWVPHUL",
+                  "name": "BLT",
+                  "options": ["Wrap", "Sub", "Grilled BLT"]
+                }
+              ]
+            },
+            {
+              "id": "HGG5JURXBTRPU7PYGBSPKDMD",
+              "name": "Mac, chili and sides",
+              "items": [
+                {
+                  "id": "SU4XL4JBRWB4YJJ6AABUNOLI",
+                  "name": "Small Mac",
+                  "options": []
+                },
+                {
+                  "id": "HWX2EE36ZLNUHEO6VZXQH4L4",
+                  "name": "Pulled Pork Mac",
+                  "options": []
+                },
+                {
+                  "id": "CMSGKHOUNAORLSVLWVFJBVS7",
+                  "name": "Frank's Homemade Chili (Pint)",
+                  "options": []
+                },
+                {
+                  "id": "SLNYX3P3GAY3JF27AC5A6CLC",
+                  "name": "Chips",
+                  "options": []
+                },
+                {
+                  "id": "IXPKWH7EFLJKIBRIELWOJ42N",
+                  "name": "Apple Sauce",
+                  "options": []
+                },
+                {
+                  "id": "5SD2SHAZ7RILBKZJTYS5U6HA",
+                  "name": "Teddy Grahams",
+                  "options": []
+                }
+              ]
+            },
+            {
+              "id": "G3VDZPZLCODR2H54OITORAZH",
+              "name": "Drinks",
+              "items": [
+                {
+                  "id": "KYJY3V5BIAGX4YIDKJHJUVSA",
+                  "name": "Fountain Drink",
+                  "options": ["Small", "Medium", "Large"]
+                },
+                {
+                  "id": "467SKA6DNXSIXRZMNS3WZHGV",
+                  "name": "Pink Fizz",
+                  "options": ["Small", "Large"]
+                },
+                {
+                  "id": "USOR3BDQGKVNRQDABX3UNUPY",
+                  "name": "Rickey",
+                  "options": ["Small", "Large"]
+                },
+                {
+                  "id": "FJXFZ3IZLH6UTJICI5XWATOJ",
+                  "name": "Cold Brew Coffee",
+                  "options": ["Small 16oz", "Large 24oz"]
+                },
+                {
+                  "id": "R6XUNYH2DWBR3FGFF43FEB5T",
+                  "name": "Bottled Tea",
+                  "options": []
+                },
+                {
+                  "id": "KOUCATZMIGUD3R5MDFESV2TX",
+                  "name": "Bottled Water",
+                  "options": ["Dasani", "Poland Springs"]
+                },
+                {
+                  "id": "OPOLU5NYHNHFA542PDDKOIWN",
+                  "name": "Kid's Milk",
+                  "options": []
+                },
+                {
+                  "id": "JOKT5ZCIFBACNVH6YJ7QQOCI",
+                  "name": "Hot Chocolate",
+                  "options": []
+                },
+                {
+                  "id": "JKF2VNSS6ZN5KVDBVLZHNKZZ",
+                  "name": "Hot Coffee",
+                  "options": []
+                },
+                {
+                  "id": "RGYHS7P3VMZNC5UZQZIEPJDU",
+                  "name": "Hot Tea",
+                  "options": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "VELHAJXNMZB5NPIB6MYSLW5B",
+          "name": "Trees & wreaths",
+          "sections": [
+            {
+              "id": "TNT3B3K5J6HVBI62EIIVTRKV",
+              "name": "Christmas trees",
+              "items": [
+                {
+                  "id": "W3LGI6Y24WTV5SUR76M5WMVQ",
+                  "name": "4-6 Balsam (Black)",
+                  "options": []
+                },
+                {
+                  "id": "JWXIWWQYXPSA3PVAPR434RVA",
+                  "name": "5-7 Balsam (Green)",
+                  "options": []
+                },
+                {
+                  "id": "5DIPTVSFN7XOO2OGFG6XH542",
+                  "name": "6-7 Balsam (Blue)",
+                  "options": []
+                },
+                {
+                  "id": "LUSLMYEECAWFDYRRORN2SSK6",
+                  "name": "7-8 Balsam (Red)",
+                  "options": []
+                },
+                {
+                  "id": "OXH6UJP3B5BX34VBGIYZRZBP",
+                  "name": "7-8 Fraser (White)",
+                  "options": []
+                },
+                {
+                  "id": "6ZEDBBDULRMAQVOKPPLZZJA3",
+                  "name": "Table Top",
+                  "options": []
+                }
+              ]
+            },
+            {
+              "id": "XIUSWJXEO2MAVHWAG73ZCQNC",
+              "name": "Wreaths",
+              "items": [
+                {
+                  "id": "A53I6SQV7EASRIAOSRO5CXB2",
+                  "name": "Wreath",
+                  "options": []
+                }
+              ]
+            },
+            {
+              "id": "JXEM5HJIGTK66HWMIISLREXB",
+              "name": "Kissing balls",
+              "items": [
+                {
+                  "id": "3VURIBCCJJDXKSKYX2GQ77JW",
+                  "name": "Kissing Ball",
+                  "options": []
+                },
+                {
+                  "id": "A6TUINPTU6CGEOIIXSVBR3QP",
+                  "name": "Santa Kissing Ball",
+                  "options": []
+                },
+                {
+                  "id": "RQZAZHZ42CC5G3HDKII324KL",
+                  "name": "Snowman KB",
+                  "options": []
+                },
+                {
+                  "id": "SMJBCZOAEWSXZFOXMIEU7O7K",
+                  "name": "Gnome Kissing Ball",
+                  "options": []
+                }
+              ]
+            },
+            {
+              "id": "QQ7YKUF5XGGJ2H2HO625YHDV",
+              "name": "Extras",
+              "items": [
+                {
+                  "id": "FDGB5MEKROSNVKGHPSRVQ5TC",
+                  "name": "Lighted Snowman",
+                  "options": []
+                },
+                {
+                  "id": "N2KM2SUCUWPTA26QQ2DSR4J7",
+                  "name": "Tree Bag",
+                  "options": []
+                },
+                {
+                  "id": "FNNCQBYSWQOHI42ING7MMGQX",
+                  "name": "Preservative",
+                  "options": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
     },
-    "winter": {
-      "flavors": {
-        "id": "RGNIYD5K5O3BLQ5H73YM7TLV",
-        "sections": [
-          {
-            "id": "G6QBCA4YOFMV2FUI7Q4TCRCZ",
-            "name": "Sizes",
-            "items": [
-              { "id": "XSGFH2WYBBBIOMMNPEJMXRQ3", "name": "Kiddie", "options": [] },
-              { "id": "XLCTP3HV7P5WLYTDWJVZWOQW", "name": "Junior Scoop", "options": [] },
-              { "id": "PMTYDD5HYQQHC7SCKJ3FKPLL", "name": "Small", "options": [] },
-              { "id": "Y4LUMQSDDDTMX72U7KS5XTEN", "name": "Large", "options": [] },
-              {
-                "id": "J3KMZXXL7QRY6PMYR6WTZAZL",
-                "name": "Soft Serve",
-                "options": ["Small", "Large"]
-              }
-            ]
-          },
-          {
-            "id": "PGXBEQQDCFUWQ2ECPZAF4ELX",
-            "name": "Cones and toppings",
-            "items": [
-              {
-                "id": "3ZBM3NZ5WM4LWR5NHXKFG4JJ",
-                "name": "IC Add On",
-                "options": [
-                  "Sprinkles",
-                  "Extra Topping",
-                  "Extra Syrup",
-                  "Banana",
-                  "Malt",
-                  "Whipped Cream",
-                  "Sugar Cone",
-                  "Waffle Cone",
-                  "Waffle Bowl",
-                  "Dipped Waffle Cone",
-                  "Brownie",
-                  "Cookie"
-                ]
-              }
-            ]
-          }
-        ]
-      },
-      "sundaes": {
-        "id": "XHYCTI4L5GK77YPV244OHADB",
-        "sections": [
-          {
-            "id": "TV2Y55RRVOLYCKGNTDI43ISP",
-            "name": "Sundaes",
-            "items": [
-              { "id": "PQTIYDUU75MWUGHCWHBSC7ML", "name": "Sundae", "options": ["Small", "Large"] },
-              { "id": "DSHGEVKMJTYSMNGF34OFA2EE", "name": "Brownie Sundae", "options": [] },
-              { "id": "TW3I3IWSPYIODQ3WBJHXOWWE", "name": "Reese's Sundae", "options": [] },
-              {
-                "id": "22UQPQ6MD4DKLIFDSKKTLX2D",
-                "name": "Banana Boat",
-                "options": ["Small", "Large"]
-              },
-              {
-                "id": "U4GKU6RGZH5RC57EI2OD7DAE",
-                "name": "Specialty Sundae",
-                "options": [
-                  "Valentine's Day Sundae",
-                  "St Patty's Sundae",
-                  "St. Patty's Shake",
-                  "Easter Sundae",
-                  "Mother's Day Sundae",
-                  "Mother's Day Shake",
-                  "Father's Day",
-                  "Freedom Sundae",
-                  "Apple Crisp Sundae",
-                  "Blueberry Sundae",
-                  "Trick or Treat Sundae"
-                ]
-              }
-            ]
-          },
-          {
-            "id": "4LM76ATJBS2B2TVNGVPRMVZZ",
-            "name": "Frappes and floats",
-            "items": [
-              { "id": "GQPTTVJCKZPIA2W566SSUDGD", "name": "Milkshake", "options": [] },
-              {
-                "id": "M6NMMQ6FJW3BDUUBR5BAIIRD",
-                "name": "Frappe",
-                "options": ["Regular", "Extra Thick"]
-              },
-              { "id": "GU7WR73KCWFVBX7MRVVZE7YR", "name": "Float", "options": [] },
-              { "id": "6BWG4J47637SR7C4VMDPFJKR", "name": "Freeze", "options": [] },
-              {
-                "id": "AWWETTHWOU2Q7G2UFZC7KSHH",
-                "name": "Ice Cream Soda",
-                "options": ["Regular", "No Ice Cream"]
-              }
-            ]
-          },
-          {
-            "id": "Q5BSMLIGF5CKD2JQRLWUBPXG",
-            "name": "Twisters and treats",
-            "items": [
-              { "id": "BAO3HKGVLB74FFSZEFBAQ3UV", "name": "Twister", "options": [] },
-              {
-                "id": "V7FE7DUWDN6CBWE3HFP2O46I",
-                "name": "IC Cookie Sandwich",
-                "options": ["Vanilla", "M+M"]
-              },
-              { "id": "CCDHMPHEGV6ZVXNZWPBR3A3D", "name": "Brownie", "options": [] },
-              { "id": "RK3KGVDOQ5OKOVCPMPTRWGT7", "name": "Whoopie Pie", "options": [] }
-            ]
-          },
-          {
-            "id": "QFQ3FXBON52O4RWSW3NRK6R3",
-            "name": "Take home",
-            "items": [
-              { "id": "6EXO5DCW3HWLIW5U6TMAHRRX", "name": "Pint", "options": [] },
-              { "id": "CWILXMSR6L5ENYSMO5IZNA5T", "name": "Quart", "options": [] },
-              {
-                "id": "KFBWWE2MC7XI5C5O5UOEI556",
-                "name": "2.5 Gallon Tub",
-                "options": [
-                  "Any",
-                  "Vanilla",
-                  "Chocolate",
-                  "Coffee",
-                  "Oreo",
-                  "Black Raspberry",
-                  "Strawberry",
-                  "Cookie Dough",
-                  "Sorbet"
-                ]
-              },
-              { "id": "DTHQUFHDKYWGGGI5CFXFZLM2", "name": "Tray of Brownies", "options": [] }
-            ]
-          }
-        ]
-      },
-      "food": {
-        "id": "DWLACRTPFIDJVCKLJGZ3QSMD",
-        "sections": [
-          {
-            "id": "6BTPOF62FNZ33AMR7OTU34V3",
-            "name": "Hot dogs",
-            "items": [
-              { "id": "JPNJQMVG56QZFUHXP4V3EEGS", "name": "Hot Dog", "options": [] },
-              {
-                "id": "NGGOPRIRPVPWVMOQ4GWCYGSB",
-                "name": "Deluxe Dog",
-                "options": ["Krazy Kraut", "Chili Mac", "BBQ Bacon Onion", "Bacon Cheese"]
-              },
-              {
-                "id": "WSNWFEP5D3TUCZUZKRE6W3FJ",
-                "name": "Kid's Meal",
-                "options": ["Hot Dog", "Mac & Cheese", "Grilled Cheese"]
-              }
-            ]
-          },
-          {
-            "id": "JMCGQVIMD7O7AJZV54NNXUSL",
-            "name": "Melts",
-            "items": [
-              {
-                "id": "SDQVPFK4KXMBXHRL3AEMFGHR",
-                "name": "Grilled Cheese",
-                "options": [
-                  "Sharp Cheddar",
-                  "American",
-                  "Swiss",
-                  "Pepper Jack",
-                  "Provolone",
-                  "Mac N Cheese"
-                ]
-              },
-              {
-                "id": "DRHNGC7YWLDIOJUB5DUISOMP",
-                "name": "Tuna Melt",
-                "options": ["Sharp Cheddar", "American", "Swiss", "Pepper Jack", "No Cheese"]
-              }
-            ]
-          },
-          {
-            "id": "2FJSL7XND6QTNLEXBDJLUCKG",
-            "name": "Rolls, wraps and subs",
-            "items": [
-              {
-                "id": "PRWEVNFPACXEGCTON63VKN5E",
-                "name": "Lobster",
-                "options": ["Roll", "Wrap", "Sub"]
-              },
-              {
-                "id": "JJVQJM623EFFQOT6ZT6IDTMJ",
-                "name": "Classic Chicken",
-                "options": ["Roll", "Wrap", "Sub"]
-              },
-              {
-                "id": "LHNUYSJS6UZXVFCUBMH3XMWR",
-                "name": "Cran Walnut Chicken",
-                "options": ["Roll", "Wrap", "Sub"]
-              },
-              {
-                "id": "4TS2XGD2GZI363QZMSVEYEGB",
-                "name": "Tuna",
-                "options": ["Roll", "Wrap", "Sub"]
-              },
-              {
-                "id": "5KYZIVTII3BD2HATYNWVPHUL",
-                "name": "BLT",
-                "options": ["Wrap", "Sub", "Grilled BLT"]
-              }
-            ]
-          },
-          {
-            "id": "HGG5JURXBTRPU7PYGBSPKDMD",
-            "name": "Mac, chili and sides",
-            "items": [
-              { "id": "SU4XL4JBRWB4YJJ6AABUNOLI", "name": "Small Mac", "options": [] },
-              { "id": "HWX2EE36ZLNUHEO6VZXQH4L4", "name": "Pulled Pork Mac", "options": [] },
-              {
-                "id": "CMSGKHOUNAORLSVLWVFJBVS7",
-                "name": "Frank's Homemade Chili (Pint)",
-                "options": []
-              },
-              { "id": "SLNYX3P3GAY3JF27AC5A6CLC", "name": "Chips", "options": [] },
-              { "id": "IXPKWH7EFLJKIBRIELWOJ42N", "name": "Apple Sauce", "options": [] },
-              { "id": "5SD2SHAZ7RILBKZJTYS5U6HA", "name": "Teddy Grahams", "options": [] }
-            ]
-          },
-          {
-            "id": "G3VDZPZLCODR2H54OITORAZH",
-            "name": "Drinks",
-            "items": [
-              {
-                "id": "KYJY3V5BIAGX4YIDKJHJUVSA",
-                "name": "Fountain Drink",
-                "options": ["Small", "Medium", "Large"]
-              },
-              {
-                "id": "467SKA6DNXSIXRZMNS3WZHGV",
-                "name": "Pink Fizz",
-                "options": ["Small", "Large"]
-              },
-              { "id": "USOR3BDQGKVNRQDABX3UNUPY", "name": "Rickey", "options": ["Small", "Large"] },
-              {
-                "id": "FJXFZ3IZLH6UTJICI5XWATOJ",
-                "name": "Cold Brew Coffee",
-                "options": ["Small 16oz", "Large 24oz"]
-              },
-              { "id": "R6XUNYH2DWBR3FGFF43FEB5T", "name": "Bottled Tea", "options": [] },
-              {
-                "id": "KOUCATZMIGUD3R5MDFESV2TX",
-                "name": "Bottled Water",
-                "options": ["Dasani", "Poland Springs"]
-              },
-              { "id": "OPOLU5NYHNHFA542PDDKOIWN", "name": "Kid's Milk", "options": [] },
-              { "id": "JOKT5ZCIFBACNVH6YJ7QQOCI", "name": "Hot Chocolate", "options": [] },
-              { "id": "JKF2VNSS6ZN5KVDBVLZHNKZZ", "name": "Hot Coffee", "options": [] },
-              { "id": "RGYHS7P3VMZNC5UZQZIEPJDU", "name": "Hot Tea", "options": [] }
-            ]
-          }
-        ]
-      },
-      "trees": {
-        "id": "VELHAJXNMZB5NPIB6MYSLW5B",
-        "sections": [
-          {
-            "id": "TNT3B3K5J6HVBI62EIIVTRKV",
-            "name": "Christmas trees",
-            "items": [
-              { "id": "W3LGI6Y24WTV5SUR76M5WMVQ", "name": "4-6 Balsam (Black)", "options": [] },
-              { "id": "JWXIWWQYXPSA3PVAPR434RVA", "name": "5-7 Balsam (Green)", "options": [] },
-              { "id": "5DIPTVSFN7XOO2OGFG6XH542", "name": "6-7 Balsam (Blue)", "options": [] },
-              { "id": "LUSLMYEECAWFDYRRORN2SSK6", "name": "7-8 Balsam (Red)", "options": [] },
-              { "id": "OXH6UJP3B5BX34VBGIYZRZBP", "name": "7-8 Fraser (White)", "options": [] },
-              { "id": "6ZEDBBDULRMAQVOKPPLZZJA3", "name": "Table Top", "options": [] }
-            ]
-          },
-          {
-            "id": "XIUSWJXEO2MAVHWAG73ZCQNC",
-            "name": "Wreaths",
-            "items": [{ "id": "A53I6SQV7EASRIAOSRO5CXB2", "name": "Wreath", "options": [] }]
-          },
-          {
-            "id": "JXEM5HJIGTK66HWMIISLREXB",
-            "name": "Kissing balls",
-            "items": [
-              { "id": "3VURIBCCJJDXKSKYX2GQ77JW", "name": "Kissing Ball", "options": [] },
-              { "id": "A6TUINPTU6CGEOIIXSVBR3QP", "name": "Santa Kissing Ball", "options": [] },
-              { "id": "RQZAZHZ42CC5G3HDKII324KL", "name": "Snowman KB", "options": [] },
-              { "id": "SMJBCZOAEWSXZFOXMIEU7O7K", "name": "Gnome Kissing Ball", "options": [] }
-            ]
-          },
-          {
-            "id": "QQ7YKUF5XGGJ2H2HO625YHDV",
-            "name": "Extras",
-            "items": [
-              { "id": "FDGB5MEKROSNVKGHPSRVQ5TC", "name": "Lighted Snowman", "options": [] },
-              { "id": "N2KM2SUCUWPTA26QQ2DSR4J7", "name": "Tree Bag", "options": [] },
-              { "id": "FNNCQBYSWQOHI42ING7MMGQX", "name": "Preservative", "options": [] }
-            ]
-          }
-        ]
-      }
+    {
+      "id": "A4OLHB26X4C6X5LQ6APCZKI4",
+      "name": "Website Summer",
+      "parts": [
+        {
+          "id": "SM25XLRLBVHBP5U7F3MMQNYI",
+          "name": "Flavors",
+          "sections": [
+            {
+              "id": "CWYDCBBL46PQMBFZSUF2JBSM",
+              "name": "Sizes",
+              "items": [
+                {
+                  "id": "XSGFH2WYBBBIOMMNPEJMXRQ3",
+                  "name": "Kiddie",
+                  "options": []
+                },
+                {
+                  "id": "XLCTP3HV7P5WLYTDWJVZWOQW",
+                  "name": "Junior Scoop",
+                  "options": []
+                },
+                {
+                  "id": "PMTYDD5HYQQHC7SCKJ3FKPLL",
+                  "name": "Small",
+                  "options": []
+                },
+                {
+                  "id": "Y4LUMQSDDDTMX72U7KS5XTEN",
+                  "name": "Large",
+                  "options": []
+                },
+                {
+                  "id": "J3KMZXXL7QRY6PMYR6WTZAZL",
+                  "name": "Soft Serve",
+                  "options": ["Small", "Large"]
+                }
+              ]
+            },
+            {
+              "id": "XM4NQKAYUQBGJYS7EU3DAYMU",
+              "name": "Cones and toppings",
+              "items": [
+                {
+                  "id": "3ZBM3NZ5WM4LWR5NHXKFG4JJ",
+                  "name": "IC Add On",
+                  "options": [
+                    "Sprinkles",
+                    "Extra Topping",
+                    "Extra Syrup",
+                    "Banana",
+                    "Malt",
+                    "Whipped Cream",
+                    "Sugar Cone",
+                    "Waffle Cone",
+                    "Waffle Bowl",
+                    "Dipped Waffle Cone",
+                    "Brownie",
+                    "Cookie"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "GAPYRD7QECXGVZH57B6AF7CM",
+          "name": "Sundaes & shakes",
+          "sections": [
+            {
+              "id": "6MPIKQMJRAMLWDIMZV7CM2FW",
+              "name": "Sundaes",
+              "items": [
+                {
+                  "id": "PQTIYDUU75MWUGHCWHBSC7ML",
+                  "name": "Sundae",
+                  "options": ["Small", "Large"]
+                },
+                {
+                  "id": "DSHGEVKMJTYSMNGF34OFA2EE",
+                  "name": "Brownie Sundae",
+                  "options": []
+                },
+                {
+                  "id": "TW3I3IWSPYIODQ3WBJHXOWWE",
+                  "name": "Reese's Sundae",
+                  "options": []
+                },
+                {
+                  "id": "22UQPQ6MD4DKLIFDSKKTLX2D",
+                  "name": "Banana Boat",
+                  "options": ["Small", "Large"]
+                },
+                {
+                  "id": "U4GKU6RGZH5RC57EI2OD7DAE",
+                  "name": "Specialty Sundae",
+                  "options": [
+                    "Valentine's Day Sundae",
+                    "St Patty's Sundae",
+                    "St. Patty's Shake",
+                    "Easter Sundae",
+                    "Mother's Day Sundae",
+                    "Mother's Day Shake",
+                    "Father's Day",
+                    "Freedom Sundae",
+                    "Apple Crisp Sundae",
+                    "Blueberry Sundae",
+                    "Trick or Treat Sundae"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "UNNUBUC6X3NWT3RAV2OQLT7R",
+              "name": "Frappes and floats",
+              "items": [
+                {
+                  "id": "GQPTTVJCKZPIA2W566SSUDGD",
+                  "name": "Milkshake",
+                  "options": []
+                },
+                {
+                  "id": "M6NMMQ6FJW3BDUUBR5BAIIRD",
+                  "name": "Frappe",
+                  "options": ["Regular", "Extra Thick"]
+                },
+                {
+                  "id": "GU7WR73KCWFVBX7MRVVZE7YR",
+                  "name": "Float",
+                  "options": []
+                },
+                {
+                  "id": "6BWG4J47637SR7C4VMDPFJKR",
+                  "name": "Freeze",
+                  "options": []
+                },
+                {
+                  "id": "AWWETTHWOU2Q7G2UFZC7KSHH",
+                  "name": "Ice Cream Soda",
+                  "options": ["Regular", "No Ice Cream"]
+                }
+              ]
+            },
+            {
+              "id": "DRKGAWQSVRJ6XHCWOSGJFX6Q",
+              "name": "Twisters and treats",
+              "items": [
+                {
+                  "id": "BAO3HKGVLB74FFSZEFBAQ3UV",
+                  "name": "Twister",
+                  "options": []
+                },
+                {
+                  "id": "V7FE7DUWDN6CBWE3HFP2O46I",
+                  "name": "IC Cookie Sandwich",
+                  "options": ["Vanilla", "M+M"]
+                },
+                {
+                  "id": "CCDHMPHEGV6ZVXNZWPBR3A3D",
+                  "name": "Brownie",
+                  "options": []
+                },
+                {
+                  "id": "RK3KGVDOQ5OKOVCPMPTRWGT7",
+                  "name": "Whoopie Pie",
+                  "options": []
+                }
+              ]
+            },
+            {
+              "id": "QESVZNUQZUEIRYB5LFZPZMPX",
+              "name": "Take home",
+              "items": [
+                {
+                  "id": "6EXO5DCW3HWLIW5U6TMAHRRX",
+                  "name": "Pint",
+                  "options": []
+                },
+                {
+                  "id": "CWILXMSR6L5ENYSMO5IZNA5T",
+                  "name": "Quart",
+                  "options": []
+                },
+                {
+                  "id": "KFBWWE2MC7XI5C5O5UOEI556",
+                  "name": "2.5 Gallon Tub",
+                  "options": [
+                    "Any",
+                    "Vanilla",
+                    "Chocolate",
+                    "Coffee",
+                    "Oreo",
+                    "Black Raspberry",
+                    "Strawberry",
+                    "Cookie Dough",
+                    "Sorbet"
+                  ]
+                },
+                {
+                  "id": "DTHQUFHDKYWGGGI5CFXFZLM2",
+                  "name": "Tray of Brownies",
+                  "options": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "R2ZYGTDOISHLXWWDEITLE6CO",
+          "name": "Food & drinks",
+          "sections": [
+            {
+              "id": "4APIHMGALZDGDW2YXWEH44BV",
+              "name": "Hot dogs",
+              "items": [
+                {
+                  "id": "JPNJQMVG56QZFUHXP4V3EEGS",
+                  "name": "Hot Dog",
+                  "options": []
+                },
+                {
+                  "id": "NGGOPRIRPVPWVMOQ4GWCYGSB",
+                  "name": "Deluxe Dog",
+                  "options": ["Krazy Kraut", "Chili Mac", "BBQ Bacon Onion", "Bacon Cheese"]
+                },
+                {
+                  "id": "WSNWFEP5D3TUCZUZKRE6W3FJ",
+                  "name": "Kid's Meal",
+                  "options": ["Hot Dog", "Mac & Cheese", "Grilled Cheese"]
+                }
+              ]
+            },
+            {
+              "id": "5ZRYO6YUU3B5T7WTPZQ5POBS",
+              "name": "Melts",
+              "items": [
+                {
+                  "id": "SDQVPFK4KXMBXHRL3AEMFGHR",
+                  "name": "Grilled Cheese",
+                  "options": [
+                    "Sharp Cheddar",
+                    "American",
+                    "Swiss",
+                    "Pepper Jack",
+                    "Provolone",
+                    "Mac N Cheese"
+                  ]
+                },
+                {
+                  "id": "DRHNGC7YWLDIOJUB5DUISOMP",
+                  "name": "Tuna Melt",
+                  "options": ["Sharp Cheddar", "American", "Swiss", "Pepper Jack", "No Cheese"]
+                }
+              ]
+            },
+            {
+              "id": "DHC5EXYIROENLB3DJXKNIZNR",
+              "name": "Rolls, wraps and subs",
+              "items": [
+                {
+                  "id": "PRWEVNFPACXEGCTON63VKN5E",
+                  "name": "Lobster",
+                  "options": ["Roll", "Wrap", "Sub"]
+                },
+                {
+                  "id": "JJVQJM623EFFQOT6ZT6IDTMJ",
+                  "name": "Classic Chicken",
+                  "options": ["Roll", "Wrap", "Sub"]
+                },
+                {
+                  "id": "LHNUYSJS6UZXVFCUBMH3XMWR",
+                  "name": "Cran Walnut Chicken",
+                  "options": ["Roll", "Wrap", "Sub"]
+                },
+                {
+                  "id": "4TS2XGD2GZI363QZMSVEYEGB",
+                  "name": "Tuna",
+                  "options": ["Roll", "Wrap", "Sub"]
+                },
+                {
+                  "id": "5KYZIVTII3BD2HATYNWVPHUL",
+                  "name": "BLT",
+                  "options": ["Wrap", "Sub", "Grilled BLT"]
+                }
+              ]
+            },
+            {
+              "id": "EMRRUQIFY34WSFAGI6I6745C",
+              "name": "Mac, chili and sides",
+              "items": [
+                {
+                  "id": "SU4XL4JBRWB4YJJ6AABUNOLI",
+                  "name": "Small Mac",
+                  "options": []
+                },
+                {
+                  "id": "HWX2EE36ZLNUHEO6VZXQH4L4",
+                  "name": "Pulled Pork Mac",
+                  "options": []
+                },
+                {
+                  "id": "CMSGKHOUNAORLSVLWVFJBVS7",
+                  "name": "Frank's Homemade Chili (Pint)",
+                  "options": []
+                },
+                {
+                  "id": "SLNYX3P3GAY3JF27AC5A6CLC",
+                  "name": "Chips",
+                  "options": []
+                },
+                {
+                  "id": "IXPKWH7EFLJKIBRIELWOJ42N",
+                  "name": "Apple Sauce",
+                  "options": []
+                },
+                {
+                  "id": "5SD2SHAZ7RILBKZJTYS5U6HA",
+                  "name": "Teddy Grahams",
+                  "options": []
+                }
+              ]
+            },
+            {
+              "id": "S7LMOMZS6IKCUUVKWAEXYI2O",
+              "name": "Drinks",
+              "items": [
+                {
+                  "id": "KYJY3V5BIAGX4YIDKJHJUVSA",
+                  "name": "Fountain Drink",
+                  "options": ["Small", "Medium", "Large"]
+                },
+                {
+                  "id": "467SKA6DNXSIXRZMNS3WZHGV",
+                  "name": "Pink Fizz",
+                  "options": ["Small", "Large"]
+                },
+                {
+                  "id": "USOR3BDQGKVNRQDABX3UNUPY",
+                  "name": "Rickey",
+                  "options": ["Small", "Large"]
+                },
+                {
+                  "id": "FJXFZ3IZLH6UTJICI5XWATOJ",
+                  "name": "Cold Brew Coffee",
+                  "options": ["Small 16oz", "Large 24oz"]
+                },
+                {
+                  "id": "R6XUNYH2DWBR3FGFF43FEB5T",
+                  "name": "Bottled Tea",
+                  "options": []
+                },
+                {
+                  "id": "KOUCATZMIGUD3R5MDFESV2TX",
+                  "name": "Bottled Water",
+                  "options": ["Dasani", "Poland Springs"]
+                },
+                {
+                  "id": "OPOLU5NYHNHFA542PDDKOIWN",
+                  "name": "Kid's Milk",
+                  "options": []
+                },
+                {
+                  "id": "JOKT5ZCIFBACNVH6YJ7QQOCI",
+                  "name": "Hot Chocolate",
+                  "options": []
+                },
+                {
+                  "id": "JKF2VNSS6ZN5KVDBVLZHNKZZ",
+                  "name": "Hot Coffee",
+                  "options": []
+                },
+                {
+                  "id": "RGYHS7P3VMZNC5UZQZIEPJDU",
+                  "name": "Hot Tea",
+                  "options": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
+  ],
+  "choices": {
+    "menus": [
+      {
+        "id": "HXJQJ6X2BJYQPFHN76GV53AV",
+        "name": "Website Winter"
+      },
+      {
+        "id": "A4OLHB26X4C6X5LQ6APCZKI4",
+        "name": "Website Summer"
+      }
+    ],
+    "parts": [
+      {
+        "name": "Flavors",
+        "ids": ["RGNIYD5K5O3BLQ5H73YM7TLV", "SM25XLRLBVHBP5U7F3MMQNYI"],
+        "menus": ["Website Winter", "Website Summer"]
+      },
+      {
+        "name": "Sundaes & shakes",
+        "ids": ["XHYCTI4L5GK77YPV244OHADB", "GAPYRD7QECXGVZH57B6AF7CM"],
+        "menus": ["Website Winter", "Website Summer"]
+      },
+      {
+        "name": "Food & drinks",
+        "ids": ["DWLACRTPFIDJVCKLJGZ3QSMD", "R2ZYGTDOISHLXWWDEITLE6CO"],
+        "menus": ["Website Winter", "Website Summer"]
+      },
+      {
+        "name": "Trees & wreaths",
+        "ids": ["VELHAJXNMZB5NPIB6MYSLW5B"],
+        "menus": ["Website Winter"]
+      }
+    ]
   },
   "flavors": [
     {
@@ -1122,27 +1453,111 @@
     }
   ],
   "known": [
-    { "id": "JSK2WBQ2OLOTH3H5DURBZZ52", "name": "blackdiamond", "allergens": ["Gluten"] },
-    { "id": "CRP6VCGN3WU5JQL45LYRXD6B", "name": "butterpecan", "allergens": ["Nuts"] },
-    { "id": "USCDV3OJLXJOA4BL2ZXUE5WB", "name": "cakebatter", "allergens": ["Gluten"] },
-    { "id": "DS7VY3VRJZTC3HMEDNXQVR6H", "name": "chocolatepeanutbuttercup", "allergens": ["Nuts"] },
-    { "id": "N3EKI3DEPGQEIV5R7KKJUVJ2", "name": "chocolatetsunami", "allergens": ["Gluten"] },
-    { "id": "QITLLCC7O3DA3HD5R37GCLQT", "name": "coconutalmond", "allergens": ["Nuts"] },
-    { "id": "3XVHOXNUTQNPLS2HNHXIRY7D", "name": "coffeeoreo", "allergens": ["Gluten"] },
-    { "id": "KJVWZJCQQXDUBXMQZI3YRGD6", "name": "cookiedough", "allergens": ["Gluten"] },
-    { "id": "XFKNCPWFHOTYLT773BAME32O", "name": "cookiedoughbrownie", "allergens": ["Gluten"] },
-    { "id": "QJYTVX5G26BZ4SG3AIURPZU7", "name": "cookiemonster", "allergens": ["Gluten"] },
-    { "id": "M42R6G2WAEVKGM2SCLBNAFIS", "name": "dutchchocolatealmond", "allergens": ["Nuts"] },
-    { "id": "QJGMI7BCJ2NZ6URNTX2Q73BF", "name": "fluffernutter", "allergens": ["Nuts"] },
-    { "id": "G22O3WDER2BMH2AJLFGLRRQG", "name": "maplewalnut", "allergens": ["Nuts"] },
-    { "id": "KJPTMZK3CIPZEXGVBZLTU3VF", "name": "mintoreo", "allergens": ["Gluten"] },
-    { "id": "VNHGVM7IYE5A5CKEYAHWTG43", "name": "oreo", "allergens": ["Gluten"] },
-    { "id": "SKGS5ZWV5DJ5XAQN3GH5XHCU", "name": "peanutbuttersnickers", "allergens": ["Nuts"] },
-    { "id": "G625GR4GZOXSFWNW5ALOFJAR", "name": "pistachio", "allergens": ["Nuts"] },
-    { "id": "MPKVQGDT27PJ7HQVSK2IZR7V", "name": "razzbrownie", "allergens": ["Gluten"] },
-    { "id": "IIXNVEJSA2TOLWB2MBB3UJHO", "name": "smores", "allergens": ["Gluten"] },
-    { "id": "WQ35XI7JNZJJ6OINIS6KGWKX", "name": "saltycarameloreo", "allergens": ["Gluten"] },
-    { "id": "J3DZG6G4NFIQQ2ZLKZ2WSWQD", "name": "snickers", "allergens": ["Nuts"] }
+    {
+      "id": "JSK2WBQ2OLOTH3H5DURBZZ52",
+      "name": "blackdiamond",
+      "allergens": ["Gluten"]
+    },
+    {
+      "id": "CRP6VCGN3WU5JQL45LYRXD6B",
+      "name": "butterpecan",
+      "allergens": ["Nuts"]
+    },
+    {
+      "id": "USCDV3OJLXJOA4BL2ZXUE5WB",
+      "name": "cakebatter",
+      "allergens": ["Gluten"]
+    },
+    {
+      "id": "DS7VY3VRJZTC3HMEDNXQVR6H",
+      "name": "chocolatepeanutbuttercup",
+      "allergens": ["Nuts"]
+    },
+    {
+      "id": "N3EKI3DEPGQEIV5R7KKJUVJ2",
+      "name": "chocolatetsunami",
+      "allergens": ["Gluten"]
+    },
+    {
+      "id": "QITLLCC7O3DA3HD5R37GCLQT",
+      "name": "coconutalmond",
+      "allergens": ["Nuts"]
+    },
+    {
+      "id": "3XVHOXNUTQNPLS2HNHXIRY7D",
+      "name": "coffeeoreo",
+      "allergens": ["Gluten"]
+    },
+    {
+      "id": "KJVWZJCQQXDUBXMQZI3YRGD6",
+      "name": "cookiedough",
+      "allergens": ["Gluten"]
+    },
+    {
+      "id": "XFKNCPWFHOTYLT773BAME32O",
+      "name": "cookiedoughbrownie",
+      "allergens": ["Gluten"]
+    },
+    {
+      "id": "QJYTVX5G26BZ4SG3AIURPZU7",
+      "name": "cookiemonster",
+      "allergens": ["Gluten"]
+    },
+    {
+      "id": "M42R6G2WAEVKGM2SCLBNAFIS",
+      "name": "dutchchocolatealmond",
+      "allergens": ["Nuts"]
+    },
+    {
+      "id": "QJGMI7BCJ2NZ6URNTX2Q73BF",
+      "name": "fluffernutter",
+      "allergens": ["Nuts"]
+    },
+    {
+      "id": "G22O3WDER2BMH2AJLFGLRRQG",
+      "name": "maplewalnut",
+      "allergens": ["Nuts"]
+    },
+    {
+      "id": "KJPTMZK3CIPZEXGVBZLTU3VF",
+      "name": "mintoreo",
+      "allergens": ["Gluten"]
+    },
+    {
+      "id": "VNHGVM7IYE5A5CKEYAHWTG43",
+      "name": "oreo",
+      "allergens": ["Gluten"]
+    },
+    {
+      "id": "SKGS5ZWV5DJ5XAQN3GH5XHCU",
+      "name": "peanutbuttersnickers",
+      "allergens": ["Nuts"]
+    },
+    {
+      "id": "G625GR4GZOXSFWNW5ALOFJAR",
+      "name": "pistachio",
+      "allergens": ["Nuts"]
+    },
+    {
+      "id": "MPKVQGDT27PJ7HQVSK2IZR7V",
+      "name": "razzbrownie",
+      "allergens": ["Gluten"]
+    },
+    {
+      "id": "IIXNVEJSA2TOLWB2MBB3UJHO",
+      "name": "smores",
+      "allergens": ["Gluten"]
+    },
+    {
+      "id": "WQ35XI7JNZJJ6OINIS6KGWKX",
+      "name": "saltycarameloreo",
+      "allergens": ["Gluten"]
+    },
+    {
+      "id": "J3DZG6G4NFIQQ2ZLKZ2WSWQD",
+      "name": "snickers",
+      "allergens": ["Nuts"]
+    }
   ],
   "place": {
     "list": "ZIFWLYXJ2YXRHXMM7ZVGPYTE",

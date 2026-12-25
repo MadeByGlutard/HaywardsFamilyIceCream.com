@@ -55,10 +55,10 @@ test("there is always a period, and each runs until the next one starts", () => 
 test("a period is complete: nothing else supplies its hours or headline", () => {
   const fields = seed.collections.find((c) => c.slug === "schedule").fields;
   const required = fields.filter((f) => f.required).map((f) => f.slug);
-  // Optional: the banner, the Trees & wreaths menu tick, and photos (without them the home page shows the Home page's own).
+  // Optional: the home page button, the banner, the Trees & wreaths menu tick, and photos (without them the home page shows the Home page's own).
   assert.deepEqual(
     fields.filter((f) => !f.required).map((f) => f.slug),
-    ["banner_text", "trees_in_menu", "food_menu", "photos"],
+    ["button_label", "button_url", "banner_text", "trees_in_menu", "photos"],
   );
   for (const p of seed.content.schedule)
     for (const slug of required)
@@ -118,7 +118,7 @@ test("seed content invents no closing times, prices or dates", () => {
 
 test("the forms stay short, with no prices", () => {
   // Store info, Pages and periods also hold the text and photos that used to be in the templates (Nov 2026).
-  const most = { schedule: 10, menu_wording: 4, store: 10, jobs: 3, site_pages: 14, posts: 5 };
+  const most = { schedule: 12, menu_wording: 4, store: 15, jobs: 3, site_pages: 17, posts: 5 };
   assert.deepEqual(
     seed.collections.map((c) => c.slug),
     Object.keys(most),
@@ -210,17 +210,17 @@ test("public names drop the admin year", () => {
 test("the navigation links to every page", () => {
   const primary = seed.menus.find((menu) => menu.name === "primary");
   assert.deepEqual(
-    primary.items.map((item) => item.ref).sort(),
+    primary.items.map((item) => item.ref).toSorted(),
     seed.content.site_pages
       .filter((p) => p.slug !== "not-found")
       .map((p) => p.id)
-      .sort(),
+      .toSorted(),
     "every page but Page not found is in Main navigation",
   );
   const footerOnly = seed.content.site_pages
     .filter((p) => !p.data.top_menu && p.slug !== "not-found")
     .map((p) => p.slug)
-    .sort();
+    .toSorted();
   assert.deepEqual(footerOnly, ["blog", "jobs"], "Join our team and Blog are in the footer only");
   for (const item of primary.items) assert.equal(item.collection, "site_pages");
 });

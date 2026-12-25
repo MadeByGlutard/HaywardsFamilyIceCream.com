@@ -1,3 +1,10 @@
+/** A field that holds one thing to a line. */
+export const lines = (value: string | undefined | null) =>
+  (value ?? "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+
 const escape = (value: string) =>
   value.replace(
     /[&<>"']/g,

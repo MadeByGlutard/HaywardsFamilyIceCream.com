@@ -234,7 +234,7 @@ export async function connect(
   const status = await post("/oauth2/token/status", {}, granted.json.access_token);
   if (!status.ok) throw reason("Square didn’t say what this access can do", status);
   const scopes: string[] = status.json.scopes ?? [];
-  if ([...scopes].sort().join() !== EDIT.join())
+  if (scopes.toSorted().join() !== EDIT.join())
     throw new Error(
       `This access isn’t just for reading and editing items (${scopes.join(", ") || "unknown"}), so it wasn’t saved.`,
     );

@@ -10,13 +10,13 @@ const [page, { entries }] = await Promise.all([
   getEmDashCollection("posts", { limit: 100 }),
 ]);
 if (!page) return Astro.rewrite("/404");
-const posts = [...entries].sort(
+const posts = entries.toSorted(
   (a, b) => (b.data.publishedAt?.getTime() ?? 0) - (a.data.publishedAt?.getTime() ?? 0),
 );
 ---
 
 <Base
-  {...pageSeo(page, { title: page.data.title, description: page.data.excerpt })}
+  {...pageSeo(page, { description: page.data.excerpt })}
   content={{ collection: "site_pages", id: page.data.id, slug: "blog" }}
 >
   <section class="page-heading wrap">

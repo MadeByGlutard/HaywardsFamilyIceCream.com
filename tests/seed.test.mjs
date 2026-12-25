@@ -33,16 +33,13 @@ before(async () => {
       name === "cloudflare:workers"
         ? { url: "stub:workers", shortCircuit: true }
         : next(name, context),
-    load: (url, context, next) =>
-      url === "stub:workers"
-        ? { format: "module", shortCircuit: true, source: "export const env = globalThis.testEnv;" }
-        : url.endsWith(".json")
-          ? {
-              format: "module",
-              shortCircuit: true,
-              source: `export default ${readFileSync(new URL(url), "utf8")}`,
-            }
-          : next(url, context),
+    load: (url, context, next) => {
+      const module = (source) => ({ format: "module", shortCircuit: true, source });
+      if (url === "stub:workers") return module("export const env = globalThis.testEnv;");
+      if (url.endsWith(".json"))
+        return module(`export default ${readFileSync(new URL(url), "utf8")}`);
+      return next(url, context);
+    },
   });
   // EmDash adds the content types on a new site's first request, and the content when it's set up.
   await applySeed(db.kysely, seed, { onConflict: "skip", includeContent: false });
@@ -69,7 +66,7 @@ test("a new site gets every row once, and only this site’s content types", () 
       db.rows(`SELECT slug, status FROM ec_${collection} ORDER BY slug`),
       rows
         .map(({ slug, status = "published" }) => ({ slug, status }))
-        .sort((a, b) => (a.slug < b.slug ? -1 : 1)),
+        .toSorted((a, b) => (a.slug < b.slug ? -1 : 1)),
       collection,
     );
   }
@@ -77,8 +74,8 @@ test("a new site gets every row once, and only this site’s content types", () 
     db
       .rows("SELECT slug FROM _emdash_collections")
       .map(({ slug }) => slug)
-      .sort(),
-    Object.keys(seed.content).sort(),
+      .toSorted(),
+    Object.keys(seed.content).toSorted(),
   );
   assert.deepEqual(db.rows("SELECT * FROM _emdash_taxonomy_defs"), []);
 });
@@ -131,7 +128,7 @@ test("every photo the content uses is added, once, and is the file it says it is
     );
   assert.deepEqual(
     db.rows("SELECT id FROM media ORDER BY id").map(({ id }) => id),
-    photos.map(({ id }) => id).sort(),
+    photos.map(({ id }) => id).toSorted(),
   );
   assert.equal(stored.length, photos.length);
   for (const { filename, size, storage_key } of photos) {
@@ -160,13 +157,40 @@ test("the seed’s own wordings are for items that are on a menu", () => {
 });
 
 test("every heading has something under it, and no wording shows twice under one", () => {
-  for (const season of ["summer", "winter"])
-    for (const page of ["flavors", "sundaes", "food", "trees"])
-      for (const { name, items } of sectionsOf(square.menus, season, page)) {
+  const pages = seed.content.site_pages.filter(({ data }) => data.square_part);
+  assert.deepEqual(pages.map(({ slug }) => slug).toSorted(), [
+    "flavors",
+    "food",
+    "sundaes",
+    "trees",
+  ]);
+  for (const { data: period } of seed.content.schedule)
+    for (const { data: page } of pages)
+      for (const { name, items } of sectionsOf(
+        square.menus,
+        period.square_menu,
+        page.square_part,
+      )) {
         const rows = rowsOf(items, seed.content.menu_wording, ({ data }) => data.square_items);
         assert.ok(rows.length, name);
         assert.equal(new Set(rows).size, rows.length, name);
       }
+});
+
+test("the seed picks its menus from what Square offers", () => {
+  const { menus, parts } = square.choices;
+  for (const { slug, data } of seed.content.schedule)
+    assert.ok(
+      menus.some(({ id, name }) => id === data.square_menu.id && name === data.square_menu.name),
+      slug,
+    );
+  for (const { slug, data } of seed.content.site_pages)
+    if (data.square_part)
+      assert.deepEqual(
+        parts.find(({ name }) => name === data.square_part.name)?.ids,
+        data.square_part.ids,
+        slug,
+      );
 });
 
 test("the seed’s flavors read back from Square the same", () => {
@@ -177,10 +201,10 @@ test("the seed’s flavors read back from Square the same", () => {
   });
   assert.equal(flavors.length, 55);
   assert.deepEqual(
-    square.known.map(({ id }) => id).sort(),
+    square.known.map(({ id }) => id).toSorted(),
     flavors
       .filter(({ allergens }) => allergens.length)
       .map(({ id }) => id)
-      .sort(),
+      .toSorted(),
   );
 });

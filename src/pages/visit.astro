@@ -11,18 +11,12 @@ const place = location.data;
 const schedule = await getScheduleContext(Astro);
 const status = schedule.status;
 const statusEdit = status.edit;
-// Google's keyless embed: a pin on the stand, Google Maps a tap away. Loads only when scrolled to.
-const mapUrl = `https://www.google.com/maps?q=${encodeURIComponent(`Hayward’s Family Ice Cream, ${place.address}, ${place.locality}`)}&z=15&output=embed`;
+const description = `${status.line}. ${place.name}, ${place.address}, ${place.locality}. ${place.phone}.`;
 ---
 
 <Base
   {...pageSeo(page, {
-    title: "Hours & directions",
-    description:
-      `${status.line}. Hayward’s Family Ice Cream, ${place.address}, ${place.locality}. ${place.phone}.`.replace(
-        /\s+/g,
-        " ",
-      ),
+    description,
     image: photoUrl(page.data.photo),
   })}
   content={{ collection: "site_pages", id: page.data.id, slug: "visit" }}
@@ -91,7 +85,7 @@ const mapUrl = `https://www.google.com/maps?q=${encodeURIComponent(`Hayward’s 
     <figure class="visit-map">
       <div class="crop">
         <iframe
-          src={mapUrl}
+          src={place.map}
           title={`Map of ${place.address}, ${place.locality}`}
           loading="lazy"
           referrerpolicy="no-referrer-when-downgrade"

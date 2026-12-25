@@ -61,7 +61,7 @@ export async function readTubs(storage: Storage) {
       type,
       ...fromStored(counts.get(id) ?? toStored(EMPTY)),
     }))
-    .sort(
+    .toSorted(
       (a, b) =>
         a.name.localeCompare(b.name, "en", { ignorePunctuation: true }) ||
         a.type.localeCompare(b.type),

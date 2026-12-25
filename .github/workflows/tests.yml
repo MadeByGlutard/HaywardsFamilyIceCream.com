@@ -1,4 +1,4 @@
-# Tests, types and the production build, on every push. Needs no secrets.
+# Formatting, lint, tests, types and the production build, on every push. Needs no secrets.
 name: Tests
 
 on:
@@ -17,6 +17,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
       - run: npm test
       - run: npm run typecheck
       - run: npm run build

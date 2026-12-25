@@ -16,26 +16,25 @@ import Photo from "../components/Photo.astro";
 import { sentence } from "../lib/status";
 import MenuGroups from "../components/MenuGroups.astro";
 import { menuGroups } from "../lib/catalog";
+import type { PartPick } from "../square/menus.ts";
 import { withPlaceholders } from "../lib/text";
 import { cacheContentPage } from "../lib/cache";
 cacheContentPage(Astro);
 
-const [page, groups, location] = await Promise.all([
+const [page, schedule, location] = await Promise.all([
   getPage("trees"),
-  getScheduleContext(Astro).then(({ season }) => menuGroups("trees", season)),
+  getScheduleContext(Astro),
   getLocation(),
 ]);
 if (!page) return Astro.rewrite("/404");
-const schedule = await getScheduleContext(Astro);
+const groups = await menuGroups(page.data.square_part as PartPick | undefined, schedule.menu);
 
 const title = page.headline;
 const opens = schedule.nextTrees?.start ? dayName(schedule.nextTrees.start) : undefined;
 // The heading answers "are the trees in yet?"; the page's own title is the line above it.
-const answer = schedule.treesOpen
-  ? "Trees are on the lot"
-  : opens && schedule.treesNav
-    ? `Trees arrive ${opens}`
-    : undefined;
+let answer: string | undefined;
+if (schedule.treesOpen) answer = page.data.in_season;
+else if (opens && schedule.treesNav) answer = page.data.before_season?.replace("{date}", opens);
 // Today's hours while open, the lot's own hours before it opens.
 const lot = schedule.treesOpen
   ? schedule.status.line
@@ -51,7 +50,6 @@ const band = await endBand(schedule.treesOpen ? page : undefined);
 
 <Base
   {...pageSeo(page, {
-    title: title,
     description: page.data.summary || page.data.excerpt,
     image: photoUrl(lead),
   })}
@@ -75,9 +73,10 @@ const band = await endBand(schedule.treesOpen ? page : undefined);
         <h1 {...page.headlineEdit}>{title.replace(/\.$/, "")}</h1>
       </>
     )}
-    {schedule.treesListed ? null : schedule.endedTrees ? (
+    {!schedule.treesListed && schedule.endedTrees && (
       <p {...page.edit.after_season}>{page.data.after_season}</p>
-    ) : (
+    )}
+    {!schedule.treesListed && !schedule.endedTrees && (
       <p {...page.edit.excerpt}>{page.data.excerpt}</p>
     )}
     {schedule.treesListed && (

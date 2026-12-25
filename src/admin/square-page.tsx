@@ -9,6 +9,16 @@ const LIVE = "https://haywardsfamilyicecream.com";
 type Said = { error?: string; done?: string };
 type Connected = SquareConnection & { error?: string; go?: string };
 
+function Standing({ connected, failed }: { connected: boolean; failed: boolean }) {
+  if (!connected) return <Badge variant="secondary">Not connected</Badge>;
+  if (failed) return <Badge variant="warning">Needs a look</Badge>;
+  return <Badge variant="success">Following Square</Badge>;
+}
+function Webhook({ live, on }: { live: boolean; on: boolean }) {
+  if (!live) return <Badge variant="secondary">Live site only</Badge>;
+  return on ? <Badge variant="success">On</Badge> : <Badge variant="warning">Not set up</Badge>;
+}
+
 export function SquarePage() {
   const [view, setView] = React.useState<SquareView>();
   /** Only admins get this; for everyone else it stays empty and the controls don't show. */
@@ -67,6 +77,7 @@ export function SquarePage() {
       });
       return result?.error ? result : { done: "Connected to Square." };
     });
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- once, when the page opens
   }, []);
   const submit = (action: string) => (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -80,6 +91,9 @@ export function SquarePage() {
   };
 
   const live = location.origin === LIVE;
+  const onSite = [...(view?.choices.menus ?? []).map(({ name }) => name), "the Flavors list"]
+    .join(", ")
+    .replace(/, ([^,]+)$/, " and $1");
   const failed = !!view?.errors.length;
   return (
     <div className="max-w-4xl pb-6">
@@ -182,7 +196,11 @@ export function SquarePage() {
                   </p>
                   <List
                     names={view.changed.map(({ id, name }) => (
-                      <a className="underline" href={`/_emdash/admin/content/menu_wording/${id}`}>
+                      <a
+                        key={id}
+                        className="underline"
+                        href={`/_emdash/admin/content/menu_wording/${id}`}
+                      >
                         {name}
                       </a>
                     ))}
@@ -197,19 +215,11 @@ export function SquarePage() {
           <Section title="On the site">
             <Row
               name="Menu and flavors"
-              badge={
-                !view.connected ? (
-                  <Badge variant="secondary">Not connected</Badge>
-                ) : failed ? (
-                  <Badge variant="warning">Needs a look</Badge>
-                ) : (
-                  <Badge variant="success">Following Square</Badge>
-                )
-              }
+              badge={<Standing connected={view.connected} failed={failed} />}
             >
               {view.connected || view.read
-                ? `Website Summer, Website Winter and the Flavors list, as of ${when(view.at)}.`
-                : `Website Summer, Website Winter and the Flavors list as they were on ${when(view.at)}. Connect Square to keep them up to date.`}{" "}
+                ? `${onSite}, as of ${when(view.at)}.`
+                : `${onSite} as they were on ${when(view.at)}. Connect Square to keep them up to date.`}{" "}
               Change items, headings and their order in Square. To word an item differently here,
               add it under Menu wording.
             </Row>
@@ -330,15 +340,7 @@ export function SquarePage() {
             {app.connected && (
               <Row
                 name="Instant updates"
-                badge={
-                  !live ? (
-                    <Badge variant="secondary">Live site only</Badge>
-                  ) : app.webhook ? (
-                    <Badge variant="success">On</Badge>
-                  ) : (
-                    <Badge variant="warning">Not set up</Badge>
-                  )
-                }
+                badge={<Webhook live={live} on={app.webhook} />}
                 below={
                   live &&
                   (open || !app.webhook) && (

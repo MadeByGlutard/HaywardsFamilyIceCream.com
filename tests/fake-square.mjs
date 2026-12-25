@@ -5,7 +5,6 @@ import { DatabaseSync } from "node:sqlite";
 import { runMigrations } from "emdash/db";
 import { createDialect } from "emdash/db/sqlite";
 import { Kysely } from "kysely";
-import { SEASONS } from "../src/square/menus.ts";
 
 export const json = (path) =>
   JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), "utf8"));
@@ -44,6 +43,33 @@ const DETAILS = {
   flavor_description: ["STRING"],
 };
 
+/** The one content table the Square code reads: which parts of its menus the seed's pages show. */
+export async function addMenuPages(db) {
+  await db.prepare("CREATE TABLE ec_site_pages (status, deleted_at, square_part)").run();
+  for (const { status, data } of json("seed/seed.json").content.site_pages)
+    await db
+      .prepare("INSERT INTO ec_site_pages (status, square_part) VALUES (?, ?)")
+      .bind(status, data.square_part ? JSON.stringify(data.square_part) : null)
+      .run();
+}
+
+const itemOf = (id, name, options) => ({
+  type: "ITEM",
+  id,
+  version: 1,
+  item_data: {
+    name,
+    categories: [],
+    variations: (options.length ? options : ["Regular"]).map((option, ordinal) => ({
+      item_variation_data: {
+        name: option,
+        ordinal,
+        price_money: { amount: 100, currency: "USD" },
+      },
+    })),
+  },
+});
+
 /** Square's catalog as it would have to be for the site to read this snapshot from it. */
 export function catalogOf({ menus, flavors, place }, appId = "sq0idp-app") {
   const items = new Map();
@@ -56,44 +82,22 @@ export function catalogOf({ menus, flavors, place }, appId = "sq0idp-app") {
       category_data: {
         name,
         category_type: "MENU_CATEGORY",
-        ...(parent ? { parent_category: { id: parent, ordinal } } : {}),
+        parent_category: { ...(parent ? { id: parent } : {}), ordinal },
       },
     });
-  const names = {
-    flavors: "Flavors",
-    sundaes: "Sundaes & Shakes",
-    food: "Food & Drinks",
-    trees: "Trees & Wreaths",
-  };
-  for (const [season, menu] of Object.entries(menus)) {
-    category(SEASONS[season].id, SEASONS[season].name);
-    Object.entries(menu).forEach(([page, group], i) => {
-      category(group.id, names[page], SEASONS[season].id, i);
-      group.sections.forEach((section, j) => {
-        category(section.id, section.name, group.id, j);
-        section.items.forEach(({ id, name, options }, k) => {
-          if (!items.has(id))
-            items.set(id, {
-              type: "ITEM",
-              id,
-              version: 1,
-              item_data: {
-                name,
-                categories: [],
-                variations: (options.length ? options : ["Regular"]).map((option, ordinal) => ({
-                  item_variation_data: {
-                    name: option,
-                    ordinal,
-                    price_money: { amount: 100, currency: "USD" },
-                  },
-                })),
-              },
-            });
-          items.get(id).item_data.categories.push({ id: section.id, ordinal: k });
+  menus.forEach((menu, i) => {
+    category(menu.id, menu.name, undefined, i);
+    menu.parts.forEach((part, j) => {
+      category(part.id, part.name, menu.id, j);
+      part.sections.forEach((section, k) => {
+        category(section.id, section.name, part.id, k);
+        section.items.forEach(({ id, name, options }, ordinal) => {
+          if (!items.has(id)) items.set(id, itemOf(id, name, options));
+          items.get(id).item_data.categories.push({ id: section.id, ordinal });
         });
       });
     });
-  }
+  });
   const definitions = Object.entries(DETAILS).map(([key, [type, choices]], i) => ({
     type: "CUSTOM_ATTRIBUTE_DEFINITION",
     id: place.definitions[i] ?? `DEF${i}`,

@@ -1,12 +1,15 @@
-import { getEmDashEntry, getSeoMeta, getSiteSettings } from "emdash";
+import { getEmDashCollection, getEmDashEntry, getMenu, getSeoMeta, getSiteSettings } from "emdash";
+
+export const isExternal = (url: string) => /^https?:/.test(url);
 
 /** Social links are saved in Settings as a username; a full address works too. */
 const profile = (site: string, value: string | undefined) => {
   const name = value?.trim().replace(/^@/, "");
-  return name ? (/^https?:/.test(name) ? name : `${site}/${name}`) : undefined;
+  if (!name) return undefined;
+  return isExternal(name) ? name : `${site}/${name}`;
 };
 
-/** Store info, with the directions link and the social links from Settings. */
+/** Store info, with the site's name and social links from Settings, and its links to Google Maps. */
 export async function getLocation() {
   const [{ entry }, settings] = await Promise.all([
     getEmDashEntry("store", "milford"),
@@ -14,17 +17,23 @@ export async function getLocation() {
   ]);
   if (!entry)
     throw new Error("Store info is missing. Complete EmDash setup with the bundled seed.");
-  const { address, locality } = entry.data;
+  const { address, locality, map_name } = entry.data;
+  const name = settings.title ?? "";
+  const onMaps = encodeURIComponent([map_name || name, address, locality].join(", "));
   return {
     edit: entry.edit,
     data: {
       ...entry.data,
+      name,
       facebook: profile("https://www.facebook.com", settings.social?.facebook),
       instagram: profile("https://www.instagram.com", settings.social?.instagram),
-      directions: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`Hayward's Ice Cream of Milford, ${address}, ${locality}`)}`,
+      directions: `https://www.google.com/maps/dir/?api=1&destination=${onMaps}`,
+      /** Google's keyless embed: a pin on the stand, Google Maps a tap away. */
+      map: `https://www.google.com/maps?q=${onMaps}&z=15&output=embed`,
     },
   };
 }
+
 /** A page's entry in Pages: its headline (or name) and introduction. */
 export async function getPage(slug: string) {
   const { entry } = await getEmDashEntry("site_pages", slug, { references: { band_page: true } });
@@ -35,6 +44,18 @@ export async function getPage(slug: string) {
     headline: headline || title,
     headlineEdit: headline ? entry.edit.headline : entry.edit.title,
   };
+}
+
+/** The pages that show a part of Square's menu, in the main navigation's order. The tree lot's isn't one of them. */
+export async function getMenuPages() {
+  const [{ entries }, navigation] = await Promise.all([
+    getEmDashCollection("site_pages", { limit: 100 }),
+    getMenu("primary"),
+  ]);
+  const order = (navigation?.items ?? []).map((item) => item.url);
+  return entries
+    .filter((entry) => entry.data.square_part && entry.id !== "trees")
+    .toSorted((a, b) => order.indexOf(`/${a.id}`) - order.indexOf(`/${b.id}`));
 }
 export type SitePage = NonNullable<Awaited<ReturnType<typeof getPage>>>;
 export const telephone = (value: string) => `tel:+1${value.replace(/\D/g, "")}`;
@@ -69,19 +90,14 @@ export async function endBand(page?: SitePage) {
  */
 export function pageSeo(
   entry: any,
-  fallback: { title: string; description?: string | null; image?: string },
+  fallback: { description?: string | null; image?: string } = {},
 ) {
-  const meta = entry
-    ? getSeoMeta(entry, {
-        defaultTitle: fallback.title,
-        defaultDescription: fallback.description ?? undefined,
-      })
-    : undefined;
+  const meta = getSeoMeta(entry, { defaultDescription: fallback.description ?? undefined });
   return {
-    title: meta?.title || fallback.title,
-    description: meta?.description ?? fallback.description ?? undefined,
-    image: meta?.ogImage ?? fallback.image,
-    robots: meta?.robots ?? undefined,
+    title: meta.title,
+    description: meta.description ?? undefined,
+    image: meta.ogImage ?? fallback.image,
+    robots: meta.robots ?? undefined,
   };
 }
 

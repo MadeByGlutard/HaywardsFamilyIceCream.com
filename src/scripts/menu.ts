@@ -1,5 +1,4 @@
 /** The Menu button opens the page list as a modal dialog (phones and tablets). */
-export {};
 const sheet = document.querySelector<HTMLDialogElement>("#site-menu");
 const button = document.querySelector<HTMLAnchorElement>(".masthead .menu-button");
 if (sheet && button && typeof sheet.showModal === "function") {

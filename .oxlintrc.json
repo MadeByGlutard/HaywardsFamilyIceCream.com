@@ -3,9 +3,20 @@
   "plugins": ["typescript", "unicorn", "oxc", "import", "react", "jsx-a11y"],
   "categories": { "correctness": "error", "suspicious": "error" },
   "rules": {
+    "no-nested-ternary": "error",
+    "no-underscore-dangle": ["error", { "allow": ["__ACCESS_SIGN_IN__"] }],
+    // JSX here compiles without React in scope.
     "react/react-in-jsx-scope": "off",
+    // Styles, fonts and scripts are imported for what they do.
     "import/no-unassigned-import": "off",
-    "no-nested-ternary": "error"
+    // Small helpers live beside the code that uses them.
+    "unicorn/consistent-function-scoping": "off",
+    // <output> can't take focus and hold banners the way these status areas do.
+    "jsx-a11y/prefer-tag-over-role": "off",
+    // For the React compiler, which EmDash's admin doesn't use.
+    "react/purity": "off",
+    "react/refs": "off",
+    "react/set-state-in-effect": "off"
   },
-  "ignorePatterns": ["emdash-env.d.ts"]
+  "ignorePatterns": ["emdash-env.d.ts", "worker-configuration.d.ts"]
 }

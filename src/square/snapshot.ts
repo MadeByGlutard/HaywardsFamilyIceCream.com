@@ -23,12 +23,14 @@ import {
   type KnownAllergens,
   type Settled,
 } from "./flavors.ts";
-import { buildMenus, type SquareMenus } from "./menus.ts";
+import { buildMenus, partsOf, type MenuPick, type PartPick, type SquareMenu } from "./menus.ts";
 
 export interface Snapshot {
   /** When the reading began. One that began earlier never replaces one that began later. */
   at: string;
-  menus: SquareMenus;
+  menus: SquareMenu[];
+  /** What Schedule and Pages can choose from: Square's latest, even while the site keeps older menus. */
+  choices: { menus: MenuPick[]; parts: ReturnType<typeof partsOf> };
   flavors: Flavor[];
   known: KnownAllergens[];
   /** Deleted in Square, and nobody here has said that's right yet. Not on the site. */
@@ -63,6 +65,18 @@ export const writeRecord = (db: Db, id: string, data: object) =>
 export async function readSnapshot(db: Db): Promise<Snapshot & { read: boolean }> {
   const stored = await readRecord<Snapshot>(db, "snapshot");
   return { ...(stored ?? (starting as unknown as Snapshot)), read: !!stored };
+}
+
+/** The parts of Square's menus that published pages show. */
+async function readPicks(db: Db): Promise<PartPick[]> {
+  const { results } = await db
+    .prepare(
+      "SELECT square_part FROM ec_site_pages WHERE status = 'published' AND deleted_at IS NULL AND square_part IS NOT NULL",
+    )
+    .all<{ square_part: string }>();
+  return results
+    .map(({ square_part }) => JSON.parse(square_part) as PartPick | null)
+    .filter((pick) => pick !== null);
 }
 
 /** Saves over the snapshot `next` was worked out from. False if another run has replaced that one since. */
@@ -141,18 +155,26 @@ export async function refresh(
       if (!settled) return before;
       continue;
     }
-    const menus =
+    const built =
       catalog.error === undefined
-        ? await outcome(() => buildMenus(catalog.value!, before.menus))
+        ? await outcome(async () => buildMenus(catalog.value!, await readPicks(db)))
         : catalog;
+    const menuErrors = built.value ? built.value.missing : [built.error];
     const { read: _, ...last } = before;
     const next: Snapshot = {
       ...last,
       at,
       notes: [],
-      errors: [...new Set([menus.error, flavors.error].filter((error) => error !== undefined))],
+      errors: [...new Set([...menuErrors, flavors.error].filter((error) => error !== undefined))],
     };
-    if (menus.error === undefined) Object.assign(next, menus.value);
+    if (built.value) {
+      const { menus, notes } = built.value;
+      next.choices = {
+        menus: menus.map(({ id, name }) => ({ id, name })),
+        parts: partsOf(menus),
+      };
+      if (!menuErrors.length) Object.assign(next, { menus, notes });
+    }
     if (flavors.value) {
       const { held, list } = flavors.value;
       Object.assign(next, keepAllergens(list, before.known, settled), {

@@ -4,12 +4,13 @@ import {
   rowsOf,
   sectionsOf,
   siteWords,
-  type Season,
+  type MenuPick,
+  type PartPick,
   type SquareItem,
-  type SquarePage,
 } from "../square/menus.ts";
 import { groupFlavors, sharedOptions, slugOf } from "./catalog-text";
 import { getLocation } from "./site";
+import { lines } from "./text";
 
 /** One line of a menu. `edit` is empty for an item in Square's own words: there's nothing to edit here. */
 interface MenuItem {
@@ -22,12 +23,14 @@ interface MenuItem {
  * A page's headings, in order, each with its items: Square's menus decide both. Items show Square's
  * words in the site's sentence case, or their own from Menu wording in the admin.
  */
-export async function menuGroups(page: SquarePage, season: Season = "summer") {
-  const [{ entries: wordings }, { menus }] = await Promise.all([
+export async function menuGroups(part: PartPick | undefined, menu: MenuPick | undefined) {
+  const [{ entries: wordings }, { menus }, { data: place }] = await Promise.all([
     getEmDashCollection("menu_wording", { limit: 500, orderBy: { position: "asc" } }),
     snapshot(),
+    getLocation(),
   ]);
-  return sectionsOf(menus, season, page).map((section) => {
+  const proper = lines(place.proper_names);
+  return sectionsOf(menus, menu, part).map((section) => {
     const items = rowsOf(
       section.items,
       wordings,
@@ -39,7 +42,7 @@ export async function menuGroups(page: SquarePage, season: Season = "summer") {
             options: row.data.options,
             edit: row.edit as unknown as MenuItem["edit"],
           }
-        : { ...siteWords(row), edit: {} },
+        : { ...siteWords(row, proper), edit: {} },
     );
     return {
       name: section.name,
