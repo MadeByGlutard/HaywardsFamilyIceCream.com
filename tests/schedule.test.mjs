@@ -66,11 +66,7 @@ test("a period is complete: nothing else supplies its hours or headline", () => 
   );
 
   for (const p of seed.content.schedule)
-    for (const slug of required)
-      assert.ok(
-        p.data[slug] || (p.slug === "summer-2027" && slug === "start_date"),
-        `${p.slug}.${slug}`,
-      );
+    for (const slug of required) assert.ok(p.data[slug], `${p.slug}.${slug}`);
 
   assert.ok(
     !seed.collections
@@ -124,10 +120,6 @@ test("seed content invents no closing times, prices or dates", () => {
     seed.content.schedule.find((p) => p.slug === "ice-cream-2026").data.status_text,
     "Open daily, 11am to 8pm",
   );
-
-  const summer = seed.content.schedule.find((p) => p.slug === "summer-2027");
-  assert.ok(!summer.data.start_date, "summer hours have no set dates until staff give one");
-  assert.equal(summer.data.status_text, "Open daily, 11am to 9pm");
 });
 
 test("the forms stay short, with no prices", () => {

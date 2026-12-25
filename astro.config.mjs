@@ -35,17 +35,6 @@ export default defineConfig({
   image: {
     layout: "constrained",
     responsiveStyles: true,
-    // Where this site answers. EmDash resizes a photo only if its address is allowed here, and would
-    // allow just one by itself (`siteUrl`). The files are read from the bucket, not fetched.
-    remotePatterns: [
-      "haywardsfamilyicecream.com",
-      "*.previews.haywardsfamilyicecream.com",
-      "*.tuckerwhitehouse.workers.dev",
-    ].map((hostname) => ({
-      protocol: "https",
-      hostname,
-      pathname: "/_emdash/api/media/file/**",
-    })),
   },
   integrations: [
     react(),

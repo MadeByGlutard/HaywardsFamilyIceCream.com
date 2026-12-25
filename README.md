@@ -193,6 +193,7 @@ EmDash's own Menus hold the navigation (`primary`, which links to Pages: all of 
   around the day are Store info's ("Reopening {date}", "We reopen {date}."). `kind` sets the color,
   photos, Trees & wreaths link and home page button. Summer hours (until 9pm) are their own
   period with no first day yet, so it isn't on the calendar: staff give it one, then add a period back to 8pm when summer hours end.
+  It is only on the live site and in previews: a seed can't hold a period without its first day.
 - **Blog** (`posts`, `/blog` and `/blog/<slug>`): title, introduction, photo, text and sources (shown
   folded up at the end, like History's); the author is the
   post's EmDash byline (Jennifer on the first post), shown with the byline's avatar or, without one,
@@ -249,8 +250,7 @@ Anything staff can manage in the admin lives there, not in this repository:
   Trees gallery, a menu page's photo, History's postcard and its caption). A schedule period's Home
   page photos replace the Home page's while it's on (the tree lot's also show while closed just
   before it). Crops follow each photo's focal point. Each is sent as WebP at
-  about the size it's shown, on the addresses listed in `astro.config.mjs` (`image.remotePatterns`).
-  `seed/photos.json` lists the starting set, which setup adds to the library once. The files are only in production's bucket
+  about the size it's shown. `seed/photos.json` lists the starting set, which setup adds to the library once. The files are only in production's bucket
   (`haywardsfamilyicecream-com`, uploaded 2026-12-25), not in this repository.
 - **History's sources** are its Sources field.
 - **Search engines:** each page's title, description, share image and "hide from search engines"
@@ -345,6 +345,9 @@ Pages are cached at Cloudflare's edge until their content changes:
 - When an entry is saved, published, unpublished, deleted or restored in the admin, EmDash's
   write route calls `cache.invalidate({ tags: [collection, entryId] })`. That purges every
   cached page that read the entry or its collection. No rebuild and no fixed delay.
+- Cloudflare keeps a cache for each way into the Worker, so a purge from the cron would miss the pages
+  visitors get. `src/worker.ts` therefore has the cron ask the Worker itself to purge, both for entries
+  published on a schedule and for the hourly check of Square.
 - The edge TTL (`maxAge`) is the number of seconds left until the next midnight in
   America/New_York, when hours and schedule periods can change. The calculation is DST-aware.
 - Browsers get `Cache-Control: public, max-age=0, must-revalidate`, so they always ask the

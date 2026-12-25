@@ -106,7 +106,7 @@ async function replace(db: Db, before: { at: string; read: boolean }, next: Snap
 }
 
 /** Drops cached pages that show anything from Square. Local workerd has no purge(). */
-async function purgePages() {
+export async function purgePages() {
   const { cache } = (await import("cloudflare:workers")) as any;
   const result = await cache?.purge?.({ tags: [SQUARE_TAG] });
   if (result?.success === false)

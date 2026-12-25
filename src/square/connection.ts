@@ -60,11 +60,11 @@ export const saveWebhookKey = (key: string) => write("squareWebhook", key);
 /** The site's snapshot, for pages and the admin. */
 export const snapshot = () => readSnapshot(database());
 
-/** Reads Square again, if it's connected. Never throws. */
-export async function runRefresh() {
+/** Reads Square again, if it's connected. Never throws. The cron clears pages its own way (src/worker.ts). */
+export async function runRefresh(purge?: () => Promise<void>) {
   try {
     const access = await read<SquareAccess>("square");
-    if (access) await refresh(database(), access);
+    if (access) await refresh(database(), access, { purge });
   } catch (error) {
     console.error("[square] couldn’t refresh:", error instanceof Error ? error.message : error);
   }

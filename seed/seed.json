@@ -654,23 +654,6 @@
           "button_label": "Get updates on Facebook",
           "button_url": "https://www.facebook.com/Haywardsofmilford"
         }
-      },
-      {
-        "id": "summer-2027",
-        "slug": "summer-2027",
-        "status": "published",
-        "data": {
-          "title": "Summer hours 2027",
-          "kind": "Open",
-          "status_text": "Open daily, 11am to 9pm",
-          "hero_headline": "A Milford tradition.\nOne scoop at a time.",
-          "hero_deck": "Good ice cream. Good company. Right here on Elm Street.",
-          "trees_in_menu": false,
-          "square_menu": {
-            "id": "A4OLHB26X4C6X5LQ6APCZKI4",
-            "name": "Website Summer"
-          }
-        }
       }
     ],
     "store": [
