@@ -25,7 +25,7 @@ site call a Square item something else.
 | `npm run lint`           | oxlint: scripts, components and the code in `.astro` files. `-- --fix` adds blank lines |
 | `npm run build`          | Production Worker build into `.cloudflare/output/`                                      |
 | `npm run preview`        | Serve the production build locally                                                      |
-| `npm run deploy`         | Build and deploy production with `cf deploy` (config in `cloudflare.config.ts`)         |
+| `npm run deploy`         | Deploy production by hand, when GitHub can't (see The live site)                        |
 | `npm run photos`         | Download the starting photos for a local copy (optional, needs a Cloudflare sign-in)    |
 | `npm run preview:deploy` | Deploy the current branch as a Worker Preview with its own D1/R2 (see Previews)         |
 | `npm run preview:delete` | Delete the current branch's preview and its D1/R2                                       |
@@ -379,9 +379,20 @@ Limits:
 Launched December 25, 2026. `haywardsfamilyicecream.com` is a custom domain of the Worker
 `haywardsfamilyicecream-com`; a Cloudflare Page Rule redirects `www` to it.
 
-- **Deploy:** `npm run deploy` from an up-to-date `main` (it refuses anything else). Pushing to `main`
-  doesn't deploy.
-- **Undo a deploy:** pick an earlier version under the Worker's Deployments in Cloudflare.
+- **Deploy:** merge to `main`. `.github/workflows/deploy.yml` runs the checks, then deploys if they pass, one
+  deploy at a time. It uses the previews' `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Adding or changing a
+  domain in `cloudflare.config.ts` also needs Workers Routes Edit for its zone on that token.
+- **A new secret:** set it on the Worker before merging the code that lists it in `cloudflare.config.ts`
+  (`npx cf workers secrets update <NAME> --worker haywardsfamilyicecream-com`). Deploys keep the secrets that are
+  set, and a deploy that finds one missing fails and leaves the live site as it was.
+- **When a deploy fails:** the live site stays as it was, unless the log says "Trigger configuration was only
+  partially updated": then the new code is live, and only a domain or the schedule wasn't applied. Fix the cause and
+  re-run the failed job. It also refuses to overwrite settings changed in Cloudflare's dashboard: put the change in
+  `cloudflare.config.ts`, or overwrite it with `npm run deploy -- --force` from `main`.
+- **Undo a deploy:** pick an earlier version under the Worker's Deployments in Cloudflare (those from GitHub
+  name their commit), which takes effect at once. Then revert the pull request on GitHub, or the next merge brings
+  the change back. Neither undoes changes to content.
+- **By hand:** `npm run deploy` from an up-to-date `main` (it refuses anything else), if GitHub is down.
 - **The old site:** the Pages project `haywardsfamilyicecream-com` keeps the last Gatsby build, with
   automatic builds off. To go back to it, remove the domain from the Worker, add it to the Pages project,
   and point the domain's CNAME at `haywardsfamilyicecream-com.pages.dev`.

@@ -1,8 +1,11 @@
-# Formatting, lint, tests, types and the production build, on every push. Needs no secrets.
+# Formatting, lint, tests, types, the production build and a trial run of its deploy. Needs no secrets.
+# Runs on every push; on main, deploy.yml runs it before deploying.
 name: Tests
 
 on:
   push:
+    branches-ignore: [main]
+  workflow_call:
 
 permissions:
   contents: read
@@ -21,4 +24,6 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run typecheck
-      - run: npm run build
+      - run: npx cf build
+      # Checks what a deploy would upload, without signing in to Cloudflare or sending anything.
+      - run: npx cf deploy --prebuilt --dry-run
