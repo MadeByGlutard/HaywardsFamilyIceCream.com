@@ -13,31 +13,31 @@
  * plain short-lived Cache-Control header.
  */
 /** The pages' cache tag for anything from Square. */
-export const SQUARE_TAG = 'square';
-const TIME_ZONE = 'America/New_York';
+export const SQUARE_TAG = "square";
+const TIME_ZONE = "America/New_York";
 
 /** Fallback when no cache provider is active: edge 5 min, browser 1 min. */
-export const FALLBACK_CACHE_CONTROL = 'public, max-age=60, s-maxage=300';
+export const FALLBACK_CACHE_CONTROL = "public, max-age=60, s-maxage=300";
 
 /** Browsers always revalidate, so a purge at the edge is visible immediately. */
-export const BROWSER_CACHE_CONTROL = 'public, max-age=0, must-revalidate';
+export const BROWSER_CACHE_CONTROL = "public, max-age=0, must-revalidate";
 
 function wallClock(instant: number, timeZone: string) {
   const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('en-US', {
+    new Intl.DateTimeFormat("en-US", {
       timeZone,
-      hourCycle: 'h23',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
     })
       .formatToParts(new Date(instant))
-      .map(p => [p.type, Number(p.value)]),
+      .map((p) => [p.type, Number(p.value)]),
   );
-  return parts as Record<'year' | 'month' | 'day' | 'hour' | 'minute' | 'second', number>;
+  return parts as Record<"year" | "month" | "day" | "hour" | "minute" | "second", number>;
 }
 
 /** Whole seconds from `now` until the next 00:00 in `timeZone` (DST-safe), at least 1. */
@@ -61,7 +61,17 @@ interface CacheHint {
 }
 
 /** Every collection the public pages read. Saving any entry in one purges them; so does anything new from Square. */
-export const CONTENT_TAGS = ['menu_wording', 'schedule', 'store', 'site_pages', 'jobs', 'posts', 'emdash:settings', 'emdash:menu:primary', SQUARE_TAG];
+export const CONTENT_TAGS = [
+  "menu_wording",
+  "schedule",
+  "store",
+  "site_pages",
+  "jobs",
+  "posts",
+  "emdash:settings",
+  "emdash:menu:primary",
+  SQUARE_TAG,
+];
 
 interface RouteCache {
   enabled: boolean;
@@ -79,12 +89,12 @@ export function cachePage(
   maxAge: number,
 ): void {
   if (!cache?.enabled) {
-    headers.set('Cache-Control', FALLBACK_CACHE_CONTROL);
+    headers.set("Cache-Control", FALLBACK_CACHE_CONTROL);
     return;
   }
   for (const hint of hints) cache.set(hint);
   cache.set({ maxAge });
-  headers.set('Cache-Control', BROWSER_CACHE_CONTROL);
+  headers.set("Cache-Control", BROWSER_CACHE_CONTROL);
 }
 
 interface PageContext {
@@ -98,8 +108,8 @@ interface PageContext {
  * midnight, when hours and periods can change. Staff previews are never cached.
  */
 export function cacheContentPage({ cache, response, url }: PageContext): void {
-  if (url.searchParams.has('period') || url.searchParams.has('today')) {
-    response.headers.set('Cache-Control', 'private, no-store');
+  if (url.searchParams.has("period") || url.searchParams.has("today")) {
+    response.headers.set("Cache-Control", "private, no-store");
     return;
   }
   cachePage(cache, response.headers, [{ tags: CONTENT_TAGS }], secondsUntilMidnight());

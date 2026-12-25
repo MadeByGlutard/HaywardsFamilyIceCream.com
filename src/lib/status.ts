@@ -14,4 +14,5 @@ export interface SiteStatus {
 }
 
 /** Ends a status line with a full stop unless it already has punctuation. */
-export const sentence = (text: string) => (/[.!?…\]]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`);
+export const sentence = (text: string) =>
+  /[.!?…\]]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`;

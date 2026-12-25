@@ -1,23 +1,52 @@
-import { getEmDashCollection } from 'emdash';
-import { snapshot } from '../square/connection.ts';
-import { rowsOf, sectionsOf, siteWords, type Season, type SquareItem, type SquarePage } from '../square/menus.ts';
-import { groupFlavors, sharedOptions, slugOf } from './catalog-text';
-import { getLocation } from './site';
+import { getEmDashCollection } from "emdash";
+import { snapshot } from "../square/connection.ts";
+import {
+  rowsOf,
+  sectionsOf,
+  siteWords,
+  type Season,
+  type SquareItem,
+  type SquarePage,
+} from "../square/menus.ts";
+import { groupFlavors, sharedOptions, slugOf } from "./catalog-text";
+import { getLocation } from "./site";
 
 /** One line of a menu. `edit` is empty for an item in Square's own words: there's nothing to edit here. */
-interface MenuItem { name: string; options?: string; edit: { name?: Record<string, string>; options?: Record<string, string> } }
+interface MenuItem {
+  name: string;
+  options?: string;
+  edit: { name?: Record<string, string>; options?: Record<string, string> };
+}
 
 /**
  * A page's headings, in order, each with its items: Square's menus decide both. Items show Square's
  * words in the site's sentence case, or their own from Menu wording in the admin.
  */
-export async function menuGroups(page: SquarePage, season: Season = 'summer') {
-  const [{ entries: wordings }, { menus }] = await Promise.all([getEmDashCollection('menu_wording', { limit: 500, orderBy: { position: 'asc' } }), snapshot()]);
+export async function menuGroups(page: SquarePage, season: Season = "summer") {
+  const [{ entries: wordings }, { menus }] = await Promise.all([
+    getEmDashCollection("menu_wording", { limit: 500, orderBy: { position: "asc" } }),
+    snapshot(),
+  ]);
   return sectionsOf(menus, season, page).map((section) => {
-    const items = rowsOf(section.items, wordings, ({ data }) => (data.square_items ?? []) as SquareItem[]).map((row): MenuItem => ('data' in row
-      ? { name: row.data.name, options: row.data.options, edit: row.edit as unknown as MenuItem['edit'] }
-      : { ...siteWords(row), edit: {} }));
-    return { name: section.name, slug: slugOf(section.name), items, shared: sharedOptions(items.map(({ options }) => options)) };
+    const items = rowsOf(
+      section.items,
+      wordings,
+      ({ data }) => (data.square_items ?? []) as SquareItem[],
+    ).map((row): MenuItem =>
+      "data" in row
+        ? {
+            name: row.data.name,
+            options: row.data.options,
+            edit: row.edit as unknown as MenuItem["edit"],
+          }
+        : { ...siteWords(row), edit: {} },
+    );
+    return {
+      name: section.name,
+      slug: slugOf(section.name),
+      items,
+      shared: sharedOptions(items.map(({ options }) => options)),
+    };
   });
 }
 export type MenuGroup = Awaited<ReturnType<typeof menuGroups>>[number];
@@ -45,7 +74,10 @@ export function splitEvenly<T>(list: T[], count: number, weight: (item: T) => nu
     for (let i = j; i <= n; i++)
       for (let m = j - 1; m < i; m++) {
         const longest = Math.max(best[j - 1][m], sums[i] - sums[m]);
-        if (longest < best[j][i]) { best[j][i] = longest; cut[j][i] = m; }
+        if (longest < best[j][i]) {
+          best[j][i] = longest;
+          cut[j][i] = m;
+        }
       }
   const runs: T[][] = [];
   for (let j = k, i = n; j > 0; i = cut[j][i], j--) runs.unshift(list.slice(cut[j][i], i));

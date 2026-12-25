@@ -22,40 +22,78 @@ export const sheetCss = `
 @media (prefers-reduced-motion: reduce) { .tc-sheet.tc-sheet { transition: none; } }
 `;
 
-export function Sheet({ title, dirty, onClose, children }: { title: string; dirty: boolean; onClose: (restore: boolean) => void; children: React.ReactNode }) {
-	const heading = React.useRef<HTMLDivElement>(null);
-	// Opening it shouldn't bring up the keyboard: if focus landed in a field, start at the title.
-	React.useEffect(() => {
-		const wait = window.setTimeout(() => document.activeElement?.matches(".tc-sheet input") && heading.current?.focus(), 60);
-		return () => window.clearTimeout(wait);
-	}, []);
-	// Keeps the sheet above a phone's keyboard, which covers the bottom of the page.
-	React.useEffect(() => {
-		const view = window.visualViewport;
-		const page = document.documentElement.style;
-		const fit = () => page.setProperty("--tc-keys", `${Math.max(0, Math.round(window.innerHeight - view!.height - view!.offsetTop))}px`);
-		view?.addEventListener("resize", fit);
-		view?.addEventListener("scroll", fit);
-		return () => {
-			view?.removeEventListener("resize", fit);
-			view?.removeEventListener("scroll", fit);
-			page.removeProperty("--tc-keys");
-		};
-	}, []);
-	return (
-		<Dialog.Root open disablePointerDismissal={dirty} onOpenChange={(open) => !open && onClose(true)}>
-			<Dialog className="tc tc-sheet">
-				<div className="tc-grip" />
-				<div ref={heading} tabIndex={-1} className="outline-none"><Dialog.Title className="text-lg font-semibold">{title}</Dialog.Title></div>
-				<div className="mt-4 grid gap-4">{children}</div>
-			</Dialog>
-		</Dialog.Root>
-	);
+export function Sheet({
+  title,
+  dirty,
+  onClose,
+  children,
+}: {
+  title: string;
+  dirty: boolean;
+  onClose: (restore: boolean) => void;
+  children: React.ReactNode;
+}) {
+  const heading = React.useRef<HTMLDivElement>(null);
+  // Opening it shouldn't bring up the keyboard: if focus landed in a field, start at the title.
+  React.useEffect(() => {
+    const wait = window.setTimeout(
+      () => document.activeElement?.matches(".tc-sheet input") && heading.current?.focus(),
+      60,
+    );
+    return () => window.clearTimeout(wait);
+  }, []);
+  // Keeps the sheet above a phone's keyboard, which covers the bottom of the page.
+  React.useEffect(() => {
+    const view = window.visualViewport;
+    const page = document.documentElement.style;
+    const fit = () =>
+      page.setProperty(
+        "--tc-keys",
+        `${Math.max(0, Math.round(window.innerHeight - view!.height - view!.offsetTop))}px`,
+      );
+    view?.addEventListener("resize", fit);
+    view?.addEventListener("scroll", fit);
+    return () => {
+      view?.removeEventListener("resize", fit);
+      view?.removeEventListener("scroll", fit);
+      page.removeProperty("--tc-keys");
+    };
+  }, []);
+  return (
+    <Dialog.Root
+      open
+      disablePointerDismissal={dirty}
+      onOpenChange={(open) => !open && onClose(true)}
+    >
+      <Dialog className="tc tc-sheet">
+        <div className="tc-grip" />
+        <div ref={heading} tabIndex={-1} className="outline-none">
+          <Dialog.Title className="text-lg font-semibold">{title}</Dialog.Title>
+        </div>
+        <div className="mt-4 grid gap-4">{children}</div>
+      </Dialog>
+    </Dialog.Root>
+  );
 }
-export const Actions = ({ save, busy, disabled, onSave, onClose }: { save: string; busy?: boolean; disabled: boolean; onSave: () => void; onClose: (restore: boolean) => void }) => (
-	<div className="tc-acts">
-		<Button disabled={busy} onClick={() => onClose(true)}>Cancel</Button>
-		<Button variant="primary" loading={busy} disabled={disabled || busy} onClick={onSave}>{save}</Button>
-	</div>
+export const Actions = ({
+  save,
+  busy,
+  disabled,
+  onSave,
+  onClose,
+}: {
+  save: string;
+  busy?: boolean;
+  disabled: boolean;
+  onSave: () => void;
+  onClose: (restore: boolean) => void;
+}) => (
+  <div className="tc-acts">
+    <Button disabled={busy} onClick={() => onClose(true)}>
+      Cancel
+    </Button>
+    <Button variant="primary" loading={busy} disabled={disabled || busy} onClick={onSave}>
+      {save}
+    </Button>
+  </div>
 );
-

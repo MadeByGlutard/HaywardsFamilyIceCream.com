@@ -16,16 +16,16 @@ site call a Square item something else.
 
 ## Commands
 
-| Command             | What it does                                                         |
-| ------------------- | -------------------------------------------------------------------- |
-| `npm run dev`       | Local server with simulated D1/R2 (workerd)                          |
-| `npm test`          | The seed on EmDash's real tables, Square against a stand-in, schedule, cache, passwords |
-| `npm run typecheck` | `astro check`                                                        |
-| `npm run build`     | Production Worker build into `.cloudflare/output/`                   |
-| `npm run preview`   | Serve the production build locally                                   |
-| `npm run deploy`    | Build and deploy production with `cf deploy` (config in `cloudflare.config.ts`) |
-| `npm run preview:deploy` | Deploy the current branch as a Worker Preview with its own D1/R2 (see Previews) |
-| `npm run preview:delete` | Delete the current branch's preview and its D1/R2                    |
+| Command                  | What it does                                                                            |
+| ------------------------ | --------------------------------------------------------------------------------------- |
+| `npm run dev`            | Local server with simulated D1/R2 (workerd)                                             |
+| `npm test`               | The seed on EmDash's real tables, Square against a stand-in, schedule, cache, passwords |
+| `npm run typecheck`      | `astro check`                                                                           |
+| `npm run build`          | Production Worker build into `.cloudflare/output/`                                      |
+| `npm run preview`        | Serve the production build locally                                                      |
+| `npm run deploy`         | Build and deploy production with `cf deploy` (config in `cloudflare.config.ts`)         |
+| `npm run preview:deploy` | Deploy the current branch as a Worker Preview with its own D1/R2 (see Previews)         |
+| `npm run preview:delete` | Delete the current branch's preview and its D1/R2                                       |
 
 ### Run locally (fresh clone, macOS)
 
@@ -113,8 +113,7 @@ and KV namespace (sign-in sessions), named `haywardsfamilyicecream-com-<branch>`
   `main`, and `preview:delete` when a branch is deleted (GitHub only runs that from the default
   branch, so cleanup starts once the workflow is on `main`). It needs the
   `CLOUDFLARE_API_TOKEN` secret and the `CLOUDFLARE_ACCOUNT_ID` variable.
-- Setup gets past Access with a service token (allowed by the previews' Access app, expires November
-  2027) in the `PREVIEW_ACCESS_CLIENT_ID` and `PREVIEW_ACCESS_CLIENT_SECRET` secrets.
+- Setup gets past Access with a service token (allowed by the previews' Access app, expires November 2027) in the `PREVIEW_ACCESS_CLIENT_ID` and `PREVIEW_ACCESS_CLIENT_SECRET` secrets.
 - A preview starts with no Square connection, and even once connected it can't change Square until
   an admin turns that on (see [Square](#square)).
 - Previews send no email: `cloudflareEmail` and the `EMAIL` binding are production only.
@@ -144,14 +143,14 @@ moves it along whenever someone opens the admin.
 
 ## Content model (`seed/seed.json`)
 
-| In the admin | Collection     | What it holds                                                       |
-| ------------ | -------------- | ------------------------------------------------------------------- |
+| In the admin | Collection     | What it holds                                                        |
+| ------------ | -------------- | -------------------------------------------------------------------- |
 | Schedule     | `schedule`     | Periods: first day, hours, headline, banner, photos, which food menu |
-| Menu wording | `menu_wording` | The site's own name and sizes for a Square item (optional)          |
-| Store info   | `store`        | One entry: phone, email, address, notes, the order of flavor types  |
-| Pages        | `site_pages`   | One per page; its slug is its address                               |
-| Jobs         | `jobs`         | Positions on Join our team                                          |
-| Blog         | `posts`        | Posts                                                               |
+| Menu wording | `menu_wording` | The site's own name and sizes for a Square item (optional)           |
+| Store info   | `store`        | One entry: phone, email, address, notes, the order of flavor types   |
+| Pages        | `site_pages`   | One per page; its slug is its address                                |
+| Jobs         | `jobs`         | Positions on Join our team                                           |
+| Blog         | `posts`        | Posts                                                                |
 
 The seed is the only definition of these: there are no upgrades in code. After launch, a new field is
 added under Content Types on the live site and to the seed, so new copies have it too.

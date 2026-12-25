@@ -1,17 +1,49 @@
 ---
-import { PortableText } from 'emdash/ui';
-import Base from '../layouts/Base.astro';
-import Photo from '../components/Photo.astro';
-import { getPage, photoUrl, pageSeo } from '../lib/site';
-import { cacheContentPage } from '../lib/cache';
+import { PortableText } from "emdash/ui";
+import Base from "../layouts/Base.astro";
+import Photo from "../components/Photo.astro";
+import { getPage, photoUrl, pageSeo } from "../lib/site";
+import { cacheContentPage } from "../lib/cache";
 cacheContentPage(Astro);
-const story=await getPage('history');
-if(!story)return Astro.rewrite('/404');
-const photo=story.data.photo;
+const story = await getPage("history");
+if (!story) return Astro.rewrite("/404");
+const photo = story.data.photo;
 ---
-<Base {...pageSeo(story, { title: 'History', description: story.data.excerpt, image: photoUrl(photo) })} content={{collection: 'site_pages',id:story.data.id,slug:'history'}}>
-  <section class="page-heading story-heading wrap">{story.data.label && <p class="eyebrow" {...story.edit.label}>{story.data.label}</p>}<h1 {...story.headlineEdit}>{story.headline.replace(/Elm Street/g, 'Elm\u00a0Street')}</h1><p {...story.edit.excerpt}>{story.data.excerpt}</p></section>
-  {photo && <figure class="story-banner wrap" {...story.edit.photo}><Photo image={photo} sizes="(max-width: 1000px) 100vw, 1000px" priority />{photo.caption && <figcaption>{photo.caption}</figcaption>}</figure>}
-  <article class="story-body wrap"><div class="story-prose" {...story.edit.content}><PortableText value={story.data.content || []} /></div></article>
-  {!!story.data.sources?.length && <section class="sources wrap" id="sources"><details><summary>Sources <i class="ph ph-plus" aria-hidden="true"></i></summary><div class="sources-list" {...story.edit.sources}><PortableText value={story.data.sources} /></div></details></section>}
+
+<Base
+  {...pageSeo(story, { title: "History", description: story.data.excerpt, image: photoUrl(photo) })}
+  content={{ collection: "site_pages", id: story.data.id, slug: "history" }}
+>
+  <section class="page-heading story-heading wrap">
+    {story.data.label && (
+      <p class="eyebrow" {...story.edit.label}>
+        {story.data.label}
+      </p>
+    )}
+    <h1 {...story.headlineEdit}>{story.headline.replace(/Elm Street/g, "Elm\u00a0Street")}</h1>
+    <p {...story.edit.excerpt}>{story.data.excerpt}</p>
+  </section>
+  {photo && (
+    <figure class="story-banner wrap" {...story.edit.photo}>
+      <Photo image={photo} sizes="(max-width: 1000px) 100vw, 1000px" priority />
+      {photo.caption && <figcaption>{photo.caption}</figcaption>}
+    </figure>
+  )}
+  <article class="story-body wrap">
+    <div class="story-prose" {...story.edit.content}>
+      <PortableText value={story.data.content || []} />
+    </div>
+  </article>
+  {!!story.data.sources?.length && (
+    <section class="sources wrap" id="sources">
+      <details>
+        <summary>
+          Sources <i class="ph ph-plus" aria-hidden="true"></i>
+        </summary>
+        <div class="sources-list" {...story.edit.sources}>
+          <PortableText value={story.data.sources} />
+        </div>
+      </details>
+    </section>
+  )}
 </Base>

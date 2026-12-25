@@ -1,25 +1,47 @@
 ---
 // Any page staff add under Pages that has no design of its own.
-import { PortableText } from 'emdash/ui';
-import EndBand from '../components/EndBand.astro';
-import Photo from '../components/Photo.astro';
-import Base from '../layouts/Base.astro';
-import { cacheContentPage } from '../lib/cache';
-import { endBand, getPage, pageSeo, photoUrl } from '../lib/site';
+import { PortableText } from "emdash/ui";
+import EndBand from "../components/EndBand.astro";
+import Photo from "../components/Photo.astro";
+import Base from "../layouts/Base.astro";
+import { cacheContentPage } from "../lib/cache";
+import { endBand, getPage, pageSeo, photoUrl } from "../lib/site";
 const slug = Astro.params.slug!;
-const page = slug === 'not-found' ? undefined : await getPage(slug);
-if (!page) return Astro.rewrite('/404');
+const page = slug === "not-found" ? undefined : await getPage(slug);
+if (!page) return Astro.rewrite("/404");
 cacheContentPage(Astro);
 const band = await endBand(page);
 const { photo, content } = page.data;
 ---
-<Base {...pageSeo(page, { title: page.data.title, description: page.data.summary || page.data.excerpt, image: photoUrl(photo) })} content={{ collection: 'site_pages', id: page.data.id, slug: page.id }}>
+
+<Base
+  {...pageSeo(page, {
+    title: page.data.title,
+    description: page.data.summary || page.data.excerpt,
+    image: photoUrl(photo),
+  })}
+  content={{ collection: "site_pages", id: page.data.id, slug: page.id }}
+>
   <section class="page-heading story-heading wrap">
-    {page.data.label && <p class="eyebrow" {...page.edit.label}>{page.data.label}</p>}
+    {page.data.label && (
+      <p class="eyebrow" {...page.edit.label}>
+        {page.data.label}
+      </p>
+    )}
     <h1 {...page.headlineEdit}>{page.headline}</h1>
     {page.data.excerpt && <p {...page.edit.excerpt}>{page.data.excerpt}</p>}
   </section>
-  {photo && <figure class="story-banner post-photo wrap" {...page.edit.photo}><Photo image={photo} sizes="(max-width: 1200px) 100vw, 1200px" priority /></figure>}
-  {!!content?.length && <article class="story-body wrap"><div class="story-prose post-prose" {...page.edit.content}><PortableText value={content} /></div></article>}
+  {photo && (
+    <figure class="story-banner post-photo wrap" {...page.edit.photo}>
+      <Photo image={photo} sizes="(max-width: 1200px) 100vw, 1200px" priority />
+    </figure>
+  )}
+  {!!content?.length && (
+    <article class="story-body wrap">
+      <div class="story-prose post-prose" {...page.edit.content}>
+        <PortableText value={content} />
+      </div>
+    </article>
+  )}
   {band && <EndBand {...band} />}
 </Base>

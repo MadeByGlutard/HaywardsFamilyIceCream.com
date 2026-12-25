@@ -1,9 +1,10 @@
 ---
-import MenuList from '../components/MenuList.astro';
-import { getPage } from '../lib/site';
-import { cacheContentPage } from '../lib/cache';
+import MenuList from "../components/MenuList.astro";
+import { getPage } from "../lib/site";
+import { cacheContentPage } from "../lib/cache";
 cacheContentPage(Astro);
-const page = await getPage('sundaes');
-if (!page) return Astro.rewrite('/404');
+const page = await getPage("sundaes");
+if (!page) return Astro.rewrite("/404");
 ---
+
 <MenuList menu="sundaes" page={page} columns={2} />

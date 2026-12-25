@@ -6,11 +6,24 @@
  *
  * seed/square.json is the first one, read when the site was built. It stands until Square is connected.
  */
-import starting from '../../seed/square.json' with { type: 'json' };
-import { SQUARE_TAG } from '../lib/cache.ts';
-import { readCatalog, readFlavorList, readPhotos, type ListPlace, type SquareAccess } from './api.ts';
-import { deletedFlavors, keepAllergens, toFlavors, type Flavor, type KnownAllergens, type Settled } from './flavors.ts';
-import { buildMenus, type SquareMenus } from './menus.ts';
+import starting from "../../seed/square.json" with { type: "json" };
+import { SQUARE_TAG } from "../lib/cache.ts";
+import {
+  readCatalog,
+  readFlavorList,
+  readPhotos,
+  type ListPlace,
+  type SquareAccess,
+} from "./api.ts";
+import {
+  deletedFlavors,
+  keepAllergens,
+  toFlavors,
+  type Flavor,
+  type KnownAllergens,
+  type Settled,
+} from "./flavors.ts";
+import { buildMenus, type SquareMenus } from "./menus.ts";
 
 export interface Snapshot {
   /** When the reading began. One that began earlier never replaces one that began later. */
@@ -26,42 +39,67 @@ export interface Snapshot {
   /** What staff may want to put right in Square. */
   notes: string[];
 }
-export type Db = Pick<D1Database, 'prepare'>;
+export type Db = Pick<D1Database, "prepare">;
 
 const STORE = "plugin_id = 'haywards-admin' AND collection = 'square'";
 /** Records in the plugin's storage in EmDash's database. No form or route writes here directly. */
 export async function readRecord<T>(db: Db, id: string): Promise<T | undefined> {
-  const data = await db.prepare(`SELECT data FROM _plugin_storage WHERE ${STORE} AND id = ?`).bind(id).first<string>('data');
+  const data = await db
+    .prepare(`SELECT data FROM _plugin_storage WHERE ${STORE} AND id = ?`)
+    .bind(id)
+    .first<string>("data");
   return data ? JSON.parse(data) : undefined;
 }
-export const writeRecord = (db: Db, id: string, data: object) => db.prepare(`
+export const writeRecord = (db: Db, id: string, data: object) =>
+  db
+    .prepare(`
   INSERT INTO _plugin_storage (plugin_id, collection, id, data) VALUES ('haywards-admin', 'square', ?, ?)
   ON CONFLICT (plugin_id, collection, id) DO UPDATE SET data = excluded.data, updated_at = datetime('now')
-`).bind(id, JSON.stringify(data)).run();
+`)
+    .bind(id, JSON.stringify(data))
+    .run();
 
 /** `read` is false while this is still the one the site was built with. */
 export async function readSnapshot(db: Db): Promise<Snapshot & { read: boolean }> {
-  const stored = await readRecord<Snapshot>(db, 'snapshot');
+  const stored = await readRecord<Snapshot>(db, "snapshot");
   return { ...(stored ?? (starting as unknown as Snapshot)), read: !!stored };
 }
 
 /** Saves over the snapshot `next` was worked out from. False if another run has replaced that one since. */
 async function replace(db: Db, before: { at: string; read: boolean }, next: Snapshot) {
-  if (!before.read) await db.prepare("INSERT INTO _plugin_storage (plugin_id, collection, id, data) VALUES ('haywards-admin', 'square', 'snapshot', ?) ON CONFLICT DO NOTHING").bind(JSON.stringify(before)).run();
-  const { meta } = await db.prepare(`UPDATE _plugin_storage SET data = ?, updated_at = datetime('now') WHERE ${STORE} AND id = 'snapshot' AND json_extract(data, '$.at') = ?`).bind(JSON.stringify(next), before.at).run();
+  if (!before.read)
+    await db
+      .prepare(
+        "INSERT INTO _plugin_storage (plugin_id, collection, id, data) VALUES ('haywards-admin', 'square', 'snapshot', ?) ON CONFLICT DO NOTHING",
+      )
+      .bind(JSON.stringify(before))
+      .run();
+  const { meta } = await db
+    .prepare(
+      `UPDATE _plugin_storage SET data = ?, updated_at = datetime('now') WHERE ${STORE} AND id = 'snapshot' AND json_extract(data, '$.at') = ?`,
+    )
+    .bind(JSON.stringify(next), before.at)
+    .run();
   return meta.changes > 0;
 }
 
 /** Drops cached pages that show anything from Square. Local workerd has no purge(). */
 async function purgePages() {
-  const { cache } = (await import('cloudflare:workers')) as any;
+  const { cache } = (await import("cloudflare:workers")) as any;
   const result = await cache?.purge?.({ tags: [SQUARE_TAG] });
-  if (result?.success === false) throw new Error('Cloudflare didn’t clear the saved pages, so some may show the old menu until the next check.');
+  if (result?.success === false)
+    throw new Error(
+      "Cloudflare didn’t clear the saved pages, so some may show the old menu until the next check.",
+    );
 }
 
 /** A promise's value, or what went wrong in words. */
-const outcome = <T>(work: () => T | Promise<T>): Promise<{ value: T; error?: undefined } | { value?: undefined; error: string }> =>
-  (async () => ({ value: await work() }))().catch((error) => ({ error: error instanceof Error ? error.message : String(error) }));
+const outcome = <T>(
+  work: () => T | Promise<T>,
+): Promise<{ value: T; error?: undefined } | { value?: undefined; error: string }> =>
+  (async () => ({ value: await work() }))().catch((error) => ({
+    error: error instanceof Error ? error.message : String(error),
+  }));
 
 export interface RefreshOptions {
   purge?: () => Promise<void>;
@@ -70,7 +108,11 @@ export interface RefreshOptions {
 }
 
 /** One reading of Square, start to finish. Never throws for Square's sake: what went wrong is in `errors`. */
-export async function refresh(db: Db, access: SquareAccess, { purge = purgePages, settled }: RefreshOptions = {}): Promise<Snapshot> {
+export async function refresh(
+  db: Db,
+  access: SquareAccess,
+  { purge = purgePages, settled }: RefreshOptions = {},
+): Promise<Snapshot> {
   for (let attempt = 0; attempt < 5; attempt++) {
     const at = new Date().toISOString();
     const { place } = await readSnapshot(db);
@@ -79,8 +121,18 @@ export async function refresh(db: Db, access: SquareAccess, { purge = purgePages
       outcome(async () => {
         const held = await readFlavorList(access, place);
         const list = toFlavors(held);
-        const photos = await readPhotos(access, list.flatMap(({ photo }) => photo?.id ?? []));
-        return { held, list: list.map((flavor) => (flavor.photo ? { ...flavor, photo: { id: flavor.photo.id, url: photos.get(flavor.photo.id) } } : flavor)) };
+        const photos = await readPhotos(
+          access,
+          list.flatMap(({ photo }) => photo?.id ?? []),
+        );
+        return {
+          held,
+          list: list.map((flavor) =>
+            flavor.photo
+              ? { ...flavor, photo: { id: flavor.photo.id, url: photos.get(flavor.photo.id) } }
+              : flavor,
+          ),
+        };
       }),
     ]);
     // Worked out from the snapshot as it is now: another run, or a change made here, may have finished meanwhile.
@@ -89,25 +141,39 @@ export async function refresh(db: Db, access: SquareAccess, { purge = purgePages
       if (!settled) return before;
       continue;
     }
-    const menus = catalog.error === undefined ? await outcome(() => buildMenus(catalog.value!, before.menus)) : catalog;
+    const menus =
+      catalog.error === undefined
+        ? await outcome(() => buildMenus(catalog.value!, before.menus))
+        : catalog;
     const { read: _, ...last } = before;
-    const next: Snapshot = { ...last, at, notes: [], errors: [...new Set([menus.error, flavors.error].filter((error) => error !== undefined))] };
+    const next: Snapshot = {
+      ...last,
+      at,
+      notes: [],
+      errors: [...new Set([menus.error, flavors.error].filter((error) => error !== undefined))],
+    };
     if (menus.error === undefined) Object.assign(next, menus.value);
     if (flavors.value) {
       const { held, list } = flavors.value;
-      Object.assign(next, keepAllergens(list, before.known, settled), { deleted: deletedFlavors(before.flavors, before.deleted ?? [], list, settled), place: { list: held.list.id, definitions: held.definitions.map(({ id }) => id) } });
+      Object.assign(next, keepAllergens(list, before.known, settled), {
+        deleted: deletedFlavors(before.flavors, before.deleted ?? [], list, settled),
+        place: { list: held.list.id, definitions: held.definitions.map(({ id }) => id) },
+      });
     }
     if (!(await replace(db, before, next))) continue;
     // After trouble, clear the pages even if nothing changed since: that may be what failed.
-    if (before.errors.length || JSON.stringify([before.menus, before.flavors]) !== JSON.stringify([next.menus, next.flavors])) {
+    if (
+      before.errors.length ||
+      JSON.stringify([before.menus, before.flavors]) !== JSON.stringify([next.menus, next.flavors])
+    ) {
       const { error } = await outcome(purge);
       if (error) {
         next.errors.push(error);
         await replace(db, { at, read: true }, next);
       }
     }
-    for (const error of next.errors) console.error('[square]', error);
+    for (const error of next.errors) console.error("[square]", error);
     return next;
   }
-  throw new Error('Others were changing this at the same moment. Try again.');
+  throw new Error("Others were changing this at the same moment. Try again.");
 }

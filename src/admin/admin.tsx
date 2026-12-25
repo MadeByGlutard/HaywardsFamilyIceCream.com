@@ -5,9 +5,9 @@ import { TubCounts } from "./tub-counts";
 
 // The dashboard's "Upload Media" button. EmDash can only turn it off together with the Media library.
 if (typeof document !== "undefined") {
-	const style = document.createElement("style");
-	style.textContent = 'h1 + div > a[href="/_emdash/admin/media"] { display: none; }';
-	document.head.appendChild(style);
+  const style = document.createElement("style");
+  style.textContent = 'h1 + div > a[href="/_emdash/admin/media"] { display: none; }';
+  document.head.appendChild(style);
 }
 
 // Sidebar pages and the Menu wording field's picker (declared in index.mjs and plugin.ts).

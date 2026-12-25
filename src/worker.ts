@@ -8,9 +8,10 @@ const maintenance = createScheduledHandler();
 const SQUARE_MINUTE = 17;
 
 export default {
-	...handler,
-	scheduled(controller, env, ctx) {
-		if (new Date(controller.scheduledTime).getUTCMinutes() === SQUARE_MINUTE) ctx.waitUntil(runRefresh());
-		return maintenance(controller, env, ctx);
-	},
+  ...handler,
+  scheduled(controller, env, ctx) {
+    if (new Date(controller.scheduledTime).getUTCMinutes() === SQUARE_MINUTE)
+      ctx.waitUntil(runRefresh());
+    return maintenance(controller, env, ctx);
+  },
 } satisfies ExportedHandler;

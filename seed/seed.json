@@ -29,10 +29,7 @@
       "labelSingular": "Schedule period",
       "description": "What’s going on at the stand. Each period runs until the next one starts, and sets the hours, banner and home page.",
       "icon": "calendar",
-      "supports": [
-        "drafts",
-        "revisions"
-      ],
+      "supports": ["drafts", "revisions"],
       "routable": false,
       "hasSeo": false,
       "sortOrder": 1,
@@ -51,11 +48,7 @@
           "type": "select",
           "required": true,
           "validation": {
-            "options": [
-              "Open",
-              "Closed",
-              "Trees & wreaths"
-            ]
+            "options": ["Open", "Closed", "Trees & wreaths"]
           }
         },
         {
@@ -107,10 +100,7 @@
           "label": "Food menu",
           "type": "select",
           "validation": {
-            "options": [
-              "Summer",
-              "Winter"
-            ]
+            "options": ["Summer", "Winter"]
           },
           "defaultValue": "Summer"
         },
@@ -138,10 +128,7 @@
       "label": "Menu wording",
       "labelSingular": "Wording",
       "icon": "hamburger",
-      "supports": [
-        "drafts",
-        "revisions"
-      ],
+      "supports": ["drafts", "revisions"],
       "routable": false,
       "hasSeo": false,
       "sortOrder": 3,
@@ -183,10 +170,7 @@
       "labelSingular": "Store info",
       "description": "Address, contact details and notes shown around the site. Facebook and Instagram are under Settings, Social links.",
       "icon": "storefront",
-      "supports": [
-        "drafts",
-        "revisions"
-      ],
+      "supports": ["drafts", "revisions"],
       "routable": false,
       "hasSeo": false,
       "sortOrder": 5,
@@ -259,18 +243,13 @@
       "labelSingular": "Job",
       "description": "The positions on Join our team. Turn on Hiring now when you’re looking.",
       "icon": "briefcase",
-      "supports": [
-        "drafts",
-        "revisions"
-      ],
+      "supports": ["drafts", "revisions"],
       "routable": false,
       "hasSeo": false,
       "sortOrder": 5,
       "titleField": "name",
       "admin": {
-        "listColumns": [
-          "hiring"
-        ],
+        "listColumns": ["hiring"],
         "quickCreate": false
       },
       "fields": [
@@ -301,11 +280,7 @@
       "label": "Pages",
       "labelSingular": "Page",
       "icon": "file",
-      "supports": [
-        "drafts",
-        "revisions",
-        "seo"
-      ],
+      "supports": ["drafts", "revisions", "seo"],
       "routable": true,
       "hasSeo": false,
       "sortOrder": 6,
@@ -421,11 +396,7 @@
       "label": "Blog",
       "labelSingular": "Post",
       "icon": "newspaper",
-      "supports": [
-        "drafts",
-        "revisions",
-        "seo"
-      ],
+      "supports": ["drafts", "revisions", "seo"],
       "routable": true,
       "hasSeo": false,
       "sortOrder": 7,
@@ -704,10 +675,7 @@
             {
               "id": "AWWETTHWOU2Q7G2UFZC7KSHH",
               "name": "Ice Cream Soda",
-              "options": [
-                "Regular",
-                "No Ice Cream"
-              ]
+              "options": ["Regular", "No Ice Cream"]
             }
           ]
         }
@@ -739,10 +707,7 @@
             {
               "id": "V7FE7DUWDN6CBWE3HFP2O46I",
               "name": "IC Cookie Sandwich",
-              "options": [
-                "Vanilla",
-                "M+M"
-              ]
+              "options": ["Vanilla", "M+M"]
             }
           ]
         }
@@ -799,13 +764,7 @@
             {
               "id": "DRHNGC7YWLDIOJUB5DUISOMP",
               "name": "Tuna Melt",
-              "options": [
-                "Sharp Cheddar",
-                "American",
-                "Swiss",
-                "Pepper Jack",
-                "No Cheese"
-              ]
+              "options": ["Sharp Cheddar", "American", "Swiss", "Pepper Jack", "No Cheese"]
             }
           ]
         }
@@ -821,11 +780,7 @@
             {
               "id": "5KYZIVTII3BD2HATYNWVPHUL",
               "name": "BLT",
-              "options": [
-                "Wrap",
-                "Sub",
-                "Grilled BLT"
-              ]
+              "options": ["Wrap", "Sub", "Grilled BLT"]
             }
           ]
         }
@@ -888,10 +843,7 @@
             {
               "id": "USOR3BDQGKVNRQDABX3UNUPY",
               "name": "Rickey",
-              "options": [
-                "Small",
-                "Large"
-              ]
+              "options": ["Small", "Large"]
             }
           ]
         }
@@ -907,10 +859,7 @@
             {
               "id": "FJXFZ3IZLH6UTJICI5XWATOJ",
               "name": "Cold Brew Coffee",
-              "options": [
-                "Small 16oz",
-                "Large 24oz"
-              ]
+              "options": ["Small 16oz", "Large 24oz"]
             }
           ]
         }
@@ -925,10 +874,7 @@
             {
               "id": "KOUCATZMIGUD3R5MDFESV2TX",
               "name": "Bottled Water",
-              "options": [
-                "Dasani",
-                "Poland Springs"
-              ]
+              "options": ["Dasani", "Poland Springs"]
             }
           ]
         }
@@ -1408,9 +1354,7 @@
                   "_type": "span",
                   "_key": "s1a",
                   "text": "Matt Bowling, “Hayward’s Ice Cream,” Milford History Online: the milk cart, the Smith Farm, the 1939 opening and the fires",
-                  "marks": [
-                    "l1"
-                  ]
+                  "marks": ["l1"]
                 }
               ]
             },
@@ -1432,9 +1376,7 @@
                   "_type": "span",
                   "_key": "s2a",
                   "text": "Guernsey Breeders’ Journal, April 7, 1962: Stanley Hayward’s obituary, which dates the stand to 1939",
-                  "marks": [
-                    "l2"
-                  ]
+                  "marks": ["l2"]
                 }
               ]
             },
@@ -1456,9 +1398,7 @@
                   "_type": "span",
                   "_key": "s3a",
                   "text": "Town of Milford annual report: tax inventory of April 1942",
-                  "marks": [
-                    "l3"
-                  ]
+                  "marks": ["l3"]
                 }
               ]
             },
@@ -1480,9 +1420,7 @@
                   "_type": "span",
                   "_key": "s4a",
                   "text": "Tichnor Brothers postcard 86441, Boston Public Library: “the original Hayward Farms Stand”",
-                  "marks": [
-                    "l4"
-                  ]
+                  "marks": ["l4"]
                 }
               ]
             },
@@ -1504,9 +1442,7 @@
                   "_type": "span",
                   "_key": "s5a",
                   "text": "Tichnor Brothers postcard 78043, Boston Public Library: the stand with the frozen foods sign",
-                  "marks": [
-                    "l5"
-                  ]
+                  "marks": ["l5"]
                 }
               ]
             },
@@ -1528,9 +1464,7 @@
                   "_type": "span",
                   "_key": "s6a",
                   "text": "Hayward’s Ice Cream, Nashua: its opening on June 15, 1940",
-                  "marks": [
-                    "l6"
-                  ]
+                  "marks": ["l6"]
                 }
               ]
             },
@@ -1552,9 +1486,7 @@
                   "_type": "span",
                   "_key": "s7a",
                   "text": "Eric Hurwitz, “Carry on Hayward Son,” Visiting New England, 2018: the Nashua stand’s founders and their grandson Chris Ordway",
-                  "marks": [
-                    "l7"
-                  ]
+                  "marks": ["l7"]
                 }
               ]
             },
@@ -1576,9 +1508,7 @@
                   "_type": "span",
                   "_key": "s8a",
                   "text": "The Cabinet, 2026: obituary of Trudy (Hayward) LeGrice, daughter of Charles P. and Fredericka Hayward (it spells her “Frederika”)",
-                  "marks": [
-                    "l8"
-                  ]
+                  "marks": ["l8"]
                 }
               ]
             },
@@ -1600,9 +1530,7 @@
                   "_type": "span",
                   "_key": "s9a",
                   "text": "The Cabinet, “Thumbing the Files,” 2019: the 1948 frozen food store",
-                  "marks": [
-                    "l9"
-                  ]
+                  "marks": ["l9"]
                 }
               ]
             },
@@ -1624,9 +1552,7 @@
                   "_type": "span",
                   "_key": "s10a",
                   "text": "Milford High School yearbook, 1948, page 50 of the PDF: Hayward Farms advertisement",
-                  "marks": [
-                    "l10"
-                  ]
+                  "marks": ["l10"]
                 }
               ]
             },
@@ -1648,9 +1574,7 @@
                   "_type": "span",
                   "_key": "s11a",
                   "text": "Milford High School yearbook, 1949, page 31 of the PDF: the seniors in riddles",
-                  "marks": [
-                    "l11"
-                  ]
+                  "marks": ["l11"]
                 }
               ]
             },
@@ -1672,9 +1596,7 @@
                   "_type": "span",
                   "_key": "s12a",
                   "text": "Town of Milford annual report, 1965: Christmas ice cream for the schools",
-                  "marks": [
-                    "l12"
-                  ]
+                  "marks": ["l12"]
                 }
               ]
             },
@@ -1696,9 +1618,7 @@
                   "_type": "span",
                   "_key": "s13a",
                   "text": "Town of Milford assessing record for 383 Elm Street: built 2001",
-                  "marks": [
-                    "l13"
-                  ]
+                  "marks": ["l13"]
                 }
               ]
             },
@@ -1720,9 +1640,7 @@
                   "_type": "span",
                   "_key": "s14a",
                   "text": "Hayward’s website, 2009: the Milford stand on former Hayward Farms land",
-                  "marks": [
-                    "l14"
-                  ]
+                  "marks": ["l14"]
                 }
               ]
             },
@@ -1744,9 +1662,7 @@
                   "_type": "span",
                   "_key": "s15a",
                   "text": "Hayward’s website, 2008: making ice cream again",
-                  "marks": [
-                    "l15"
-                  ]
+                  "marks": ["l15"]
                 }
               ]
             },
@@ -1768,9 +1684,7 @@
                   "_type": "span",
                   "_key": "s16a",
                   "text": "Granite State News Collaborative, 2022: the Ice Cream Trail",
-                  "marks": [
-                    "l16"
-                  ]
+                  "marks": ["l16"]
                 }
               ]
             }
@@ -2099,9 +2013,7 @@
                   "_type": "span",
                   "_key": "y0a",
                   "text": "Under 18?",
-                  "marks": [
-                    "strong"
-                  ]
+                  "marks": ["strong"]
                 },
                 {
                   "_type": "span",
@@ -2113,9 +2025,7 @@
                   "_type": "span",
                   "_key": "y0c",
                   "text": "New Hampshire’s youth employment law",
-                  "marks": [
-                    "law"
-                  ]
+                  "marks": ["law"]
                 },
                 {
                   "_type": "span",
@@ -2399,9 +2309,7 @@
                   "_type": "span",
                   "_key": "m10b",
                   "text": "“The Difference Between a Milkshake and a Frappe,”",
-                  "marks": [
-                    "m10l"
-                  ]
+                  "marks": ["m10l"]
                 },
                 {
                   "_type": "span",
@@ -2429,9 +2337,7 @@
                   "_type": "span",
                   "_key": "m11b",
                   "text": "“frappe,” Dictionary.com",
-                  "marks": [
-                    "m11l"
-                  ]
+                  "marks": ["m11l"]
                 },
                 {
                   "_type": "span",
@@ -2465,9 +2371,7 @@
                   "_type": "span",
                   "_key": "m12b",
                   "text": "Sundaes & frappes",
-                  "marks": [
-                    "m12l"
-                  ]
+                  "marks": ["m12l"]
                 },
                 {
                   "_type": "span",
