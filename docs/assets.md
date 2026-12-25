@@ -4,19 +4,17 @@ No generated photography is used in the implemented website.
 
 The photos below are the starting set (`seed/photos.json` has each one's name in the bucket). The files are in production's R2 bucket and the Media library, not in this repository.
 
-| File                                                                  | Source                                                              | Use                                    |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------- |
-| `public/brand/logo.png`, `docs/brand/logo.svg`, `docs/brand/icon.png` | Existing website repository                                         | Authentic Milford branding             |
-| `sundae.jpg`                                                          | Existing repository, gallery image 02                               | Home product photo                     |
-| `scoops-caramel.jpg`                                                  | Existing repository, gallery image 06                               | Home photo                             |
-| `two-cups.jpg`                                                        | Existing repository, gallery image 07                               | Flavors photo                          |
-| `two-scoops.jpg`                                                      | Existing repository, gallery image 03                               | Sundaes & frappes photo                |
-| `jennifer.jpg`                                                        | Uploaded to the redesign preview's Media library                    | Jennifer Robinson's photo, on the blog |
-| `milford-stand.jpg`                                                   | BringFido's Milford listing, credited there to `@Haywardsofmilford` | Hours and History only                 |
+| File                                                                  | Source                                                                                                                                     | Use                                                                                       |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| `public/brand/logo.png`, `docs/brand/logo.svg`, `docs/brand/icon.png` | Existing website repository                                                                                                                | Authentic Milford branding                                                                |
+| `sundae.jpg`                                                          | Existing repository, gallery image 02                                                                                                      | Home product photo                                                                        |
+| `scoops-caramel.jpg`                                                  | Existing repository, gallery image 06                                                                                                      | Home photo                                                                                |
+| `two-cups.jpg`                                                        | Existing repository, gallery image 07                                                                                                      | Flavors photo                                                                             |
+| `two-scoops.jpg`                                                      | Existing repository, gallery image 03                                                                                                      | Sundaes & frappes photo                                                                   |
+| `jennifer.jpg`                                                        | Uploaded to the redesign preview's Media library                                                                                           | Jennifer Robinson's photo, on the blog                                                    |
+| `milford-stand.jpg`                                                   | Hayward's own Facebook cover photo, posted September 1, 2022 (1334 × 890). Taken by the family; use confirmed by Tucker, December 25, 2026 | Join our team, History, and the share image for Hours & directions and the site's default |
 
-Building reference: https://photos.bringfido.com/restaurants/2/7/7/93772/93772_350010.jpg?density=2x&size=tile
-
-The building source is 720 × 480. It works as a concept reference but is visibly softer when enlarged. Obtain the owner's original, confirm usage, and replace this file before production. The source credits the business; that attribution alone does not establish a reproduction license. The archival postcard is linked as evidence only, not reproduced.
+The archival postcard is linked as evidence only, not reproduced.
 
 ## Favicons and manifest
 

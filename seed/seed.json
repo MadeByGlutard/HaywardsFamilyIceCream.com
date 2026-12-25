@@ -17,7 +17,7 @@
     "staging": false,
     "seo": {
       "defaultOgImage": {
-        "mediaId": "01M8H83TNWJVY2YNAQVYKV48J7",
+        "mediaId": "01MAPZ3BXQ8Y2JJ5XZHJSBCRQJ",
         "alt": "The white Hayward’s stand on Elm Street in Milford"
       }
     }
@@ -1378,18 +1378,18 @@
               "_key": "stand-today",
               "asset": {
                 "_type": "reference",
-                "_ref": "01M8H83TNWJVY2YNAQVYKV48J7",
+                "_ref": "01MAPZ3BXQ8Y2JJ5XZHJSBCRQJ",
                 "provider": "local",
-                "url": "/_emdash/api/media/file/01M8H83TAT5H56HSFEKBEER5CF.jpg",
+                "url": "/_emdash/api/media/file/01MAPZ3BXRZQMQGC8NYN8CJ5A9.jpg",
                 "meta": {
-                  "storageKey": "01M8H83TAT5H56HSFEKBEER5CF.jpg"
+                  "storageKey": "01MAPZ3BXRZQMQGC8NYN8CJ5A9.jpg"
                 }
               },
               "alt": "The white Hayward’s stand on Elm Street today, with its curved roof and red sign",
               "caption": "The stand on Elm Street today.",
-              "width": 720,
-              "height": 480,
-              "blurhash": "LHGl3J~qE0V?yYbKI9aw^+axRjn$",
+              "width": 1334,
+              "height": 890,
+              "blurhash": "LGGl3J~qE0V?yYkED$jX_2bFWAn$",
               "dominantColor": "rgb(131,122,111)"
             },
             {
@@ -1850,15 +1850,15 @@
           "band_button": "Hours & directions",
           "photo": {
             "provider": "local",
-            "id": "01M8H83TNWJVY2YNAQVYKV48J7",
+            "id": "01MAPZ3BXQ8Y2JJ5XZHJSBCRQJ",
             "filename": "milford-stand.jpg",
             "mimeType": "image/jpeg",
-            "width": 720,
-            "height": 480,
-            "blurhash": "LHGl3J~qE0V?yYbKI9aw^+axRjn$",
+            "width": 1334,
+            "height": 890,
+            "blurhash": "LGGl3J~qE0V?yYkED$jX_2bFWAn$",
             "dominantColor": "rgb(131,122,111)",
             "meta": {
-              "storageKey": "01M8H83TAT5H56HSFEKBEER5CF.jpg"
+              "storageKey": "01MAPZ3BXRZQMQGC8NYN8CJ5A9.jpg"
             },
             "alt": "The entrance and serving windows at Hayward’s Milford",
             "focalX": 0.49,
@@ -2187,15 +2187,15 @@
           "summary": "Jobs at Hayward’s Family Ice Cream on 383 Elm Street in Milford, New Hampshire.",
           "photo": {
             "provider": "local",
-            "id": "01M8H83TNWJVY2YNAQVYKV48J7",
+            "id": "01MAPZ3BXQ8Y2JJ5XZHJSBCRQJ",
             "filename": "milford-stand.jpg",
             "mimeType": "image/jpeg",
-            "width": 720,
-            "height": 480,
-            "blurhash": "LHGl3J~qE0V?yYbKI9aw^+axRjn$",
+            "width": 1334,
+            "height": 890,
+            "blurhash": "LGGl3J~qE0V?yYkED$jX_2bFWAn$",
             "dominantColor": "rgb(131,122,111)",
             "meta": {
-              "storageKey": "01M8H83TAT5H56HSFEKBEER5CF.jpg"
+              "storageKey": "01MAPZ3BXRZQMQGC8NYN8CJ5A9.jpg"
             },
             "alt": "The white Hayward’s stand on Elm Street in Milford, with its curved roof and red sign",
             "focalX": 0.5,
