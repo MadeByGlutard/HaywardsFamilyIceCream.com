@@ -250,33 +250,18 @@ async function previewUrl() {
   return `https://${slug}-${PREFIX}.${result.subdomain}.workers.dev`;
 }
 
-/** Content and photos for a preview that has none: production's, or the seed's until that is set up. */
-async function start(database) {
-  const production = reader(PRODUCTION_D1.id);
+/** From production's bucket to the preview's. Answers how many weren't there. */
+async function copyPhotos(keys) {
+  let absent = 0;
 
-  if (!(await isSetUp(production))) {
-    log("Production isn't set up yet, so this preview starts from the seed");
-
-    const photos = JSON.parse(
-      readFileSync(new URL("../seed/photos.json", import.meta.url), "utf8"),
-    );
-
-    return forEach(photos, ({ filename, storage_key }) =>
-      putObject(
-        storage_key,
-        readFileSync(new URL(`../seed/images/${filename}`, import.meta.url)),
-        "image/jpeg",
-      ),
-    );
-  }
-
-  log("Copying production's content and photos");
-  const { sql, photos } = await clone(production, await previewUrl());
-
-  // Photos first: once its content is in, a preview counts as started.
-  await forEach(photos, async (key) => {
+  await forEach(keys, async (key) => {
     const photo = await file(objectPath(key, PRODUCTION_R2));
-    if (!photo) return log(`Production has no file for ${key}`);
+
+    if (!photo) {
+      absent++;
+
+      return log(`Production has no file for ${key}`);
+    }
 
     await putObject(
       key,
@@ -285,6 +270,33 @@ async function start(database) {
     );
   });
 
+  return absent;
+}
+
+/** Content and photos for a preview that has none: production's, or the seed until that is set up. */
+async function start(database) {
+  const production = reader(PRODUCTION_D1.id);
+
+  if (!(await isSetUp(production))) {
+    log(
+      "Production isn't set up yet, so this preview starts from the seed, with production's photos",
+    );
+
+    const photos = JSON.parse(
+      readFileSync(new URL("../seed/photos.json", import.meta.url), "utf8"),
+    );
+
+    if (await copyPhotos(photos.map((photo) => photo.storage_key)))
+      throw new Error("Setup needs every starting photo (seed/photos.json).");
+
+    return;
+  }
+
+  log("Copying production's content and photos");
+  const { sql, photos } = await clone(production, await previewUrl());
+
+  // Photos first: once its content is in, a preview counts as started.
+  await copyPhotos(photos);
   await importSql(database.uuid, sql);
   log(`Copied production, with ${photos.length} photos and files`);
 }

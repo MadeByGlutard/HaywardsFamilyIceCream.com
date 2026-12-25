@@ -26,7 +26,7 @@ site call a Square item something else.
 | `npm run build`          | Production Worker build into `.cloudflare/output/`                                      |
 | `npm run preview`        | Serve the production build locally                                                      |
 | `npm run deploy`         | Build and deploy production with `cf deploy` (config in `cloudflare.config.ts`)         |
-| `npm run photos`         | Upload the starting photos to production, once, before its setup (see Going live)       |
+| `npm run photos`         | Download the starting photos for a local copy (optional, needs a Cloudflare sign-in)    |
 | `npm run preview:deploy` | Deploy the current branch as a Worker Preview with its own D1/R2 (see Previews)         |
 | `npm run preview:delete` | Delete the current branch's preview and its D1/R2                                       |
 
@@ -47,10 +47,14 @@ Then open this URL once:
 
 http://localhost:4321/_emdash/api/setup/dev-bypass?redirect=/
 
-It applies `seed/seed.json`, adds the starting photos (`seed/images`), creates a local `dev@emdash.local` admin and signs you in. The admin is at
+It applies `seed/seed.json`, adds the starting photos if they're here (below), creates a local `dev@emdash.local` admin and signs you in. The admin is at
 http://localhost:4321/_emdash/admin. Later, to sign in again without re-seeding, use
 http://localhost:4321/_emdash/api/auth/dev-bypass?redirect=/_emdash/admin. Both URLs only
 exist in development. Deployed sites use email and password (see Sign-in).
+
+The starting photos aren't in the repository. Without them the site works, but shows no photos. To have them,
+sign in once with `npx cf auth login`, run `npm run photos` (it downloads them from production's bucket into
+`seed/images`, which git ignores) and open the setup URL, again if you already have.
 
 Everything runs locally:
 
@@ -59,7 +63,7 @@ Everything runs locally:
   `astro.config.mjs`, and no binding in `cloudflare.config.ts` is marked remote.
 - To start over with an empty database, stop the server, delete `.cloudflare/state/`, start again
   and open the setup URL.
-- `.env`, `.cloudflare/` and `.emdash/` are git-ignored.
+- `.env`, `.cloudflare/`, `.emdash/` and `seed/images/` are git-ignored.
 
 To try the production build locally: `npm run build`, then `npm run preview`.
 The setup URL is disabled in that mode, so seed with `npm run dev` first.
@@ -99,8 +103,8 @@ copy of production, so the two can be compared, and then keeps its own edits:
 - `npm run preview:deploy` creates them the first time, copies production's content and photos in, and
   runs `cf previews deploy`. Production is only read. Later runs keep the preview's content;
   `-- --fresh` throws its content and photos away and copies production again. The log says what it did.
-- **Until production is set up** there is nothing to copy, so a preview starts from `seed/seed.json` and
-  `seed/images`. One that did keeps that content after launch, until `-- --fresh`.
+- **Until production is set up** there is nothing to copy, so a preview starts from `seed/seed.json`, with
+  the starting photos from production's bucket. One that did keeps that content after launch, until `-- --fresh`.
 - **What stays behind:** staff accounts, passwords, invites, sessions and tokens, who wrote or moved what,
   plugins' settings (the Square connection among them), the live site's address and the switch that lets a copy change
   Square. The menu and flavors last read from Square and the tub counts come along. `scripts/clone.mjs` lists the
@@ -239,8 +243,9 @@ Anything staff can manage in the admin lives there, not in this repository:
 - **Photos** are in the Media library and each page's Photo and Photos fields (Home's Photos, the
   Trees gallery, a menu page's photo, History's postcard and its caption). A schedule period's Home
   page photos replace the Home page's while it's on (the tree lot's also show while closed just
-  before it). Crops follow each photo's focal point. `seed/images` and `seed/photos.json` are
-  only the starting set: setup adds them to the library once, and they aren't part of the site itself.
+  before it). Crops follow each photo's focal point. `seed/photos.json` lists the
+  starting set, which setup adds to the library once. The files are only in production's bucket
+  (`haywardsfamilyicecream-com`, uploaded 2026-12-25), not in this repository.
 - **History's sources** are its Sources field.
 - **Search engines:** each page's title, description, share image and "hide from search engines"
   come from its SEO panel, then its own text. Pages without either use Settings: the site tagline
@@ -370,17 +375,18 @@ The live site starts from `seed/seed.json`. Anything edited on the preview that 
 into the seed first, or is edited again after launch.
 
 1. **Pause Pages:** turn off automatic deployments on the Pages project, so pushing to `main`
-   doesn't build this repository as Gatsby. The live site stays as it is. Then merge into `main`.
-2. **Deploy:** check the `EMDASH_ENCRYPTION_KEY` secret exists, run `npm run photos` (setup needs the
-   starting photos in the bucket, and says so if they aren't), then `npm run deploy` from `main` (it
+   doesn't build this repository as Gatsby. The live site stays as it is. Then squash and merge into
+   `main`, so the photos this branch once held never reach its history.
+2. **Deploy:** check the `EMDASH_ENCRYPTION_KEY` secret exists, then `npm run deploy` from `main` (it
    refuses anything else). It uses a new, empty database (`haywards-website`); the port's database isn't
    touched. The domain isn't either.
 3. **Set up:** open the `workers.dev` address's `/admin` (behind Access) and go through EmDash's setup.
    Keep the title and tagline, keep the sample content ticked (it is the seed), choose
-   "Email and password". Do this before the domain moves: whoever opens setup first becomes the admin.
+   "Email and password". The starting photos are already in the bucket; setup stops and names any that aren't. Do this before the domain moves: whoever opens setup first becomes the admin.
 4. **Look it over.** The site is open to search engines from the start (`staging` is off in the seed),
    which matters only once the domain moves.
-5. **Backups:** Settings → Backups, daily. They hold content, not photo files.
+5. **Backups:** Settings → Backups, daily. They don't hold photo files, and neither does this
+   repository: the bucket has the only copy, so keep one somewhere else too.
 6. **Move the domain:** remove `haywardsfamilyicecream.com` and `www` from the Pages project's
    custom domains, set `SERVE_LIVE_DOMAIN = true`, commit, push and `npm run deploy` in a terminal:
    `cf` asks before replacing Pages' DNS records.

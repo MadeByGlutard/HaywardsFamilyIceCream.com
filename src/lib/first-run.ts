@@ -22,30 +22,38 @@ const isComplete = async () =>
   );
 
 /**
- * The site's starting photos, added to the Media library under the IDs the seed uses. The files are in
- * seed/images and never part of the site: scripts/photos.mjs or scripts/preview.mjs has put them in the
- * bucket by now, and `astro dev` hands them over itself. Returns the names of any that aren't there.
+ * The site's starting photos, added to the Media library under the IDs the seed uses. The files are only
+ * in production's bucket: a preview has been given them by now (scripts/preview.mjs), and `astro dev` takes
+ * what `npm run photos` downloaded. Returns the names of any that aren't there.
  */
 async function addPhotos(origin: string): Promise<string[]> {
   const { results } = await DB.prepare("SELECT id FROM media").all<{ id: string }>();
   const missing = photos.filter(({ id }) => !results.some((row) => row.id === id));
 
-  const absent = await Promise.all(
-    missing.map(async ({ filename, storage_key }) => {
-      if (await MEDIA.head(storage_key)) return [];
-      if (!import.meta.env?.DEV) return [filename];
-      const file = await fetch(new URL(`/seed/images/${filename}`, origin));
-      if (!file.ok) return [filename];
+  const absent = (
+    await Promise.all(
+      photos.map(async ({ filename, storage_key }) => {
+        if (await MEDIA.head(storage_key)) return [];
+        if (!import.meta.env?.DEV) return [filename];
+        const file = await fetch(new URL(`/seed/images/${filename}`, origin));
+        if (!file.headers.get("Content-Type")?.startsWith("image/")) return [filename];
 
-      await MEDIA.put(storage_key, await file.arrayBuffer(), {
-        httpMetadata: { contentType: "image/jpeg" },
-      });
+        await MEDIA.put(storage_key, await file.arrayBuffer(), {
+          httpMetadata: { contentType: "image/jpeg" },
+        });
 
-      return [];
-    }),
-  );
+        return [];
+      }),
+    )
+  ).flat();
 
-  if (absent.flat().length) return absent.flat();
+  // Locally the site works without them: the library lists them, and they don't show.
+  if (absent.length && !import.meta.env?.DEV) return absent;
+
+  if (absent.length)
+    console.warn(
+      `[setup] Going on without ${absent.length} of the starting photos. To add them, run “npm run photos” (it needs a Cloudflare sign-in), then open the setup address again.`,
+    );
 
   if (missing.length)
     await DB.batch(
@@ -76,14 +84,14 @@ export async function firstRun(
   setUp: () => Promise<Response>,
   kysely?: any,
 ): Promise<Response> {
-  const absent = (await isComplete()) ? [] : await addPhotos(origin);
+  const absent = import.meta.env?.DEV || !(await isComplete()) ? await addPhotos(origin) : [];
 
   if (absent.length)
     return Response.json(
       {
         error: {
           code: "PHOTOS_MISSING",
-          message: `The starting photos aren’t uploaded yet (${absent.join(", ")}). Run “npm run photos”, then try again.`,
+          message: `These starting photos aren’t in the site’s photo storage: ${absent.join(", ")}.`,
         },
       },
       { status: 503 },

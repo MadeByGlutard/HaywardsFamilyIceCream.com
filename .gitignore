@@ -22,3 +22,6 @@ dist/
 
 # cf CLI local state
 .cloudflare/
+
+# The starting photos, downloaded by `npm run photos`. Production's bucket has them.
+seed/images/

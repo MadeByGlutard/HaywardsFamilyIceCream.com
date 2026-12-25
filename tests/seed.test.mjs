@@ -1,6 +1,5 @@
 // The one seed, set up by EmDash's own code on its own tables, as on a new site.
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import test, { before } from "node:test";
@@ -12,7 +11,6 @@ import { catalogOf, emdashDatabase, json } from "./fake-square.mjs";
 const seed = json("seed/seed.json");
 const photos = json("seed/photos.json");
 const square = json("seed/square.json");
-const image = (filename) => readFileSync(new URL(`../seed/images/${filename}`, import.meta.url));
 
 let db;
 
@@ -69,7 +67,7 @@ let mediaWhenRefused;
 
 test("setup waits for the starting photos", async () => {
   assert.equal(refused.status, 503);
-  assert.match((await refused.json()).error.message, /sundae\.jpg.*npm run photos/);
+  assert.match((await refused.json()).error.message, /sundae\.jpg/);
   assert.deepEqual(mediaWhenRefused, []);
 });
 
@@ -139,7 +137,7 @@ test("the blog post has its author, with the photo", () => {
   );
 });
 
-test("every photo the content uses is added, once, and is the file it says it is", () => {
+test("every photo the content uses is added, once", () => {
   const used = [
     ...new Set(
       JSON.stringify([seed.content, seed.settings]).match(/01[A-HJKMNP-TV-Z0-9]{24}(?=")/g),
@@ -157,18 +155,8 @@ test("every photo the content uses is added, once, and is the file it says it is
     photos.map(({ id }) => id).toSorted(),
   );
 
-  for (const { filename, size, storage_key } of photos) {
-    assert.equal(image(filename).length, size, filename);
-    assert.ok(storage_key.endsWith(".jpg"));
-  }
-
-  assert.equal(
-    new Set(
-      photos.map(({ filename }) => createHash("sha256").update(image(filename)).digest("hex")),
-    ).size,
-    photos.length,
-    "no photo twice",
-  );
+  for (const key of ["storage_key", "content_hash", "filename"])
+    assert.equal(new Set(photos.map((photo) => photo[key])).size, photos.length, `no ${key} twice`);
 });
 
 test("the seed’s own wordings are for items that are on a menu", () => {

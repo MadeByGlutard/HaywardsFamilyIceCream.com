@@ -1,40 +1,34 @@
 #!/usr/bin/env node
-// Puts the site's starting photos (seed/images) in production's bucket, once, before its first
-// setup, which adds them to the Media library (src/lib/first-run.ts). Doing it again changes nothing:
-// each file has its own name in the bucket (seed/photos.json). Previews get theirs from preview.mjs.
+// Optional, for local development: downloads the site's starting photos (seed/photos.json) from
+// production's bucket, the only place they are kept, into seed/images (git-ignored), where `astro dev`
+// finds them when it sets the site up (src/lib/first-run.ts). Needs `npx cf auth login`. Only reads production.
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { PRODUCTION_R2 } from "../cloudflare.config.ts";
 
 const photos = JSON.parse(readFileSync(new URL("../seed/photos.json", import.meta.url), "utf8"));
+const folder = new URL("../seed/images/", import.meta.url);
+mkdirSync(folder, { recursive: true });
+let failed = 0;
 
-for (const { filename, storage_key } of photos) {
-  const file = fileURLToPath(new URL(`../seed/images/${filename}`, import.meta.url));
+for (const { filename, storage_key, size } of photos) {
+  const target = new URL(filename, folder);
+  if (existsSync(target)) continue;
 
-  const { status } = spawnSync(
+  const { status, stdout } = spawnSync(
     "npx",
-    [
-      "cf",
-      "r2",
-      "objects",
-      "put",
-      storage_key,
-      "--bucket-name",
-      PRODUCTION_R2,
-      "--content-type",
-      "image/jpeg",
-      "--file",
-      file,
-      "--quiet",
-    ],
-    { stdio: "inherit" },
+    ["cf", "r2", "objects", "get", storage_key, "--bucket-name", PRODUCTION_R2, "--quiet"],
+    { stdio: ["ignore", "pipe", "inherit"], maxBuffer: 100_000_000 },
   );
 
-  if (status !== 0) {
-    console.error(`Couldn't upload ${filename}.`);
-    process.exit(1);
+  if (status === 0 && stdout.length === size) {
+    writeFileSync(target, stdout);
+    console.log(`Downloaded ${filename}`);
+  } else {
+    console.error(`Couldn't download ${filename}.`);
+    failed++;
   }
-
-  console.log(`Uploaded ${filename}`);
 }
+
+if (failed) process.exitCode = 1;
+else console.log("The starting photos are here. Open the setup address (README) to add them.");

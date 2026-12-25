@@ -33,7 +33,7 @@ Redone November 23, 2026, replacing the November 16 version. One researcher star
 
 ## Postcards
 
-Both cards are in the Boston Public Library’s Tichnor Brothers Collection, marked “No known copyright restrictions” and “No known restrictions on use” (checked November 23, 2026). The files in `seed/images/postcard-*.jpg` are the library’s scans with the scan edge cropped off; nothing is retouched. The library dates both about 1930–1945, but that is an estimate and the cards carry no date, so the page says “undated”. The card numbers suggest the green-roof card is older.
+Both cards are in the Boston Public Library’s Tichnor Brothers Collection, marked “No known copyright restrictions” and “No known restrictions on use” (checked November 23, 2026). The files `postcard-*.jpg` in the Media library are the library’s scans with the scan edge cropped off; nothing is retouched. The library dates both about 1930–1945, but that is an estimate and the cards carry no date, so the page says “undated”. The card numbers suggest the green-roof card is older.
 
 ## Ask Hayward’s
 
