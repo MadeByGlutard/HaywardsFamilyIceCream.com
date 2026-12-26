@@ -1,4 +1,5 @@
 import { getEmDashCollection, getEmDashEntry, getMenu, getSeoMeta, getSiteSettings } from "emdash";
+import { storeLists } from "./store-lists";
 
 export const isExternal = (url: string) => /^https?:/.test(url);
 
@@ -28,6 +29,7 @@ export async function getLocation() {
     edit: entry.edit,
     data: {
       ...entry.data,
+      ...storeLists(entry.data as unknown as Record<string, unknown>),
       name,
       facebook: profile("https://www.facebook.com", settings.social?.facebook),
       instagram: profile("https://www.instagram.com", settings.social?.instagram),

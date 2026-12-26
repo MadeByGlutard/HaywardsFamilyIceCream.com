@@ -141,7 +141,7 @@ export function FlavorsPage() {
     flavors
       .filter((flavor) => `${flavor.name} ${flavor.type}`.toLowerCase().includes(q))
       .map((flavor) => ({ ...flavor, hidden: false })),
-    view?.types.join("\n"),
+    view?.types,
   ).filter((group) => group.flavors.length || !q);
 
   const flavorOf = (id: string) => flavors.find((flavor) => flavor.id === id)!;

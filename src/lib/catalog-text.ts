@@ -1,6 +1,5 @@
 /** Menu helpers without EmDash imports, so tests and the admin can use them. */
 import type { Flavor } from "../square/flavors.ts";
-import { lines } from "./text.ts";
 
 export const slugOf = (name: string) =>
   name
@@ -20,12 +19,12 @@ export function sharedOptions(options: (string | undefined | null)[]) {
 export const byName = <T extends { name: string }>(flavors: T[]) =>
   flavors.toSorted((a, b) => a.name.localeCompare(b.name, "en", { ignorePunctuation: true }));
 
-/** Store info's types, one to a line, then any others in use. */
-export const typesIn = (listed: string | undefined, flavors: Pick<Flavor, "type">[]) => [
-  ...new Set([...lines(listed), ...flavors.map(({ type }) => type)]),
+/** Store info's headings, then any other types in use. */
+export const typesIn = (listed: string[] | undefined, flavors: Pick<Flavor, "type">[]) => [
+  ...new Set([...(listed ?? []), ...flavors.map(({ type }) => type)]),
 ];
 
-export function groupFlavors(flavors: Flavor[], listed?: string) {
+export function groupFlavors(flavors: Flavor[], listed?: string[]) {
   const shown = flavors.filter(({ hidden }) => !hidden);
 
   return typesIn(listed, shown).map((name) => ({

@@ -10,7 +10,6 @@ import {
 } from "../square/menus.ts";
 import { groupFlavors, sharedOptions, slugOf } from "./catalog-text";
 import { getLocation } from "./site";
-import { lines } from "./text";
 
 /** One line of a menu. `edit` is empty for an item in Square's own words: there's nothing to edit here. */
 interface MenuItem {
@@ -30,8 +29,6 @@ export async function menuGroups(part: PartPick | undefined, menu: MenuPick | un
     getLocation(),
   ]);
 
-  const proper = lines(place.proper_names);
-
   return sectionsOf(menus, menu, part).map((section) => {
     const items = rowsOf(
       section.items,
@@ -44,7 +41,7 @@ export async function menuGroups(part: PartPick | undefined, menu: MenuPick | un
             options: row.data.options,
             edit: row.edit as unknown as MenuItem["edit"],
           }
-        : { ...siteWords(row, proper), edit: {} },
+        : { ...siteWords(row, place.capitalWords), edit: {} },
     );
 
     return {
@@ -62,7 +59,7 @@ export type MenuGroup = Awaited<ReturnType<typeof menuGroups>>[number];
 export async function flavorGroups() {
   const [{ flavors }, { data: place }] = await Promise.all([snapshot(), getLocation()]);
 
-  return groupFlavors(flavors, place.flavor_types);
+  return groupFlavors(flavors, place.flavorHeadings);
 }
 
 /**

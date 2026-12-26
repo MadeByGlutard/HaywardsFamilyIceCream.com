@@ -3,6 +3,7 @@ import { cacheCloudflare } from "@astrojs/cloudflare/cache";
 import react from "@astrojs/react";
 import { access, d1, r2, sandbox } from "@emdash-cms/cloudflare";
 import { cloudflareEmail } from "@emdash-cms/cloudflare/plugins";
+import { fieldKitPlugin } from "@emdash-cms/plugin-field-kit";
 import { defineConfig } from "astro/config";
 import emdash from "emdash/astro";
 import { passwordAuth, passwordPlugin } from "emdash-admin-login-classic";
@@ -58,6 +59,8 @@ export default defineConfig({
               // "My access" and "Team access" in the admin.
               passwordPlugin(),
             ]),
+        // Lists as tags or rows, in place of one entry to a line.
+        fieldKitPlugin(),
         haywardsAdmin(),
       ],
       ...(isPreview ? accessSignIn : {}),

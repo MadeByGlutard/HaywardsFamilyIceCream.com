@@ -76,9 +76,9 @@ export interface Store {
   contact_label?: string;
   allergy_note?: string;
   empty_note?: string;
-  flavor_types?: string;
-  proper_names?: string;
-  allergens?: string;
+  flavor_headings?: unknown;
+  capital_words?: unknown;
+  allergen_choices?: unknown;
   directions_button?: string;
   email_button?: string;
   hiring_label?: string;

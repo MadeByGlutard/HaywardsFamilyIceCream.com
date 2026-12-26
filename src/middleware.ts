@@ -1,6 +1,7 @@
 import { defineMiddleware } from "astro:middleware";
 import { withSharedAdmin } from "./admin/shared";
 import { firstRun, isSetup } from "./lib/first-run";
+import { moveListsOnce } from "./lib/store-lists";
 
 // Previews are already signed in by Cloudflare Access, so the sign-in page leads to the admin.
 const SIGN_IN_PAGES: Record<string, string> = __ACCESS_SIGN_IN__
@@ -21,6 +22,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const { url, request, redirect } = context;
   const to = request.method === "GET" ? destination(url.pathname) : undefined;
   if (to) return redirect(to + url.search);
+
+  await moveListsOnce(url.pathname);
 
   const response = isSetup(request, url) ? await firstRun(url.origin, next) : await next();
 
