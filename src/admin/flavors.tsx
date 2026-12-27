@@ -9,24 +9,23 @@ import { call } from "./ui";
 const COLLECTIONS = ["flavors"];
 const SQUARE_PAGE = "/_emdash/admin/plugins/haywards-admin/square";
 
-/** One request, however many rows and boxes ask in the same few seconds. */
-let last: { at: number; view: Promise<FlavorsView> } | undefined;
+let last: { at: number; updated?: string; view: Promise<FlavorsView> } | undefined;
 
-const load = (fresh = false) => {
-  if (fresh || !last || Date.now() - last.at > 5000)
-    last = { at: Date.now(), view: call<FlavorsView>("flavors") };
+/** One request, however many rows and boxes ask in the same few seconds. `updated`: when the open entry last changed. */
+function load(updated = last?.updated) {
+  if (!last || Date.now() - last.at > 5000 || updated !== last.updated)
+    last = { at: Date.now(), updated, view: call<FlavorsView>("flavors") };
 
   return last.view;
-};
+}
 
-/** `key` changes when there may be something new to ask for. */
-function useFlavors(key?: string) {
+function useFlavors(updated?: string) {
   const [view, setView] = React.useState<FlavorsView>();
   const [failed, setFailed] = React.useState("");
 
   React.useEffect(() => {
-    load().then(setView, (error: Error) => setFailed(error.message));
-  }, [key]);
+    load(updated).then(setView, (error: Error) => setFailed(error.message));
+  }, [updated]);
 
   return { view, failed };
 }

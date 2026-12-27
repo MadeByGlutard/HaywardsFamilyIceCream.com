@@ -21,9 +21,9 @@ test("a preview reads and writes its stand-in, and never asks for anything over 
   // After the line above that stands in for the build's own.
   const { copyFlavors, publishFlavor, readEntries } = await import("../src/square/copy.ts");
   const { readSnapshot, refresh } = await import("../src/square/snapshot.ts");
+  const { STAND_IN_ACCESS: access } = await import("../src/square/stand-in.ts");
 
   const fetch = t.mock.method(globalThis, "fetch", () => assert.fail("asked over the network"));
-  const access = { appId: "a real one", appSecret: "by mistake", refreshToken: "and this" };
   const entries = writer(db);
 
   await refresh(db, access, { purge: async () => {} });

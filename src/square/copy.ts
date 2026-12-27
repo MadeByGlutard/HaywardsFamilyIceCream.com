@@ -160,19 +160,21 @@ function said(field: (typeof FIELDS)[number], data: FlavorData): string {
 const changes = (a: FlavorData, b: FlavorData) =>
   FIELDS.filter((field) => said(field, a) !== said(field, b));
 
-/** A flavor in Square as the entry's fields. A photo already here stays as it is here. */
+/** A photo already here stays as it is here. */
+function photoFrom({ photo }: Flavor, link?: Link, live?: FlavorData): Photo | null {
+  if (live && link?.photo === photo?.id) return live.photo;
+
+  return photo?.url ? { provider: "external", id: "", src: photo.url } : null;
+}
+
+/** A flavor in Square as the entry's fields. */
 const fromSquare = (flavor: Flavor, link?: Link, live?: FlavorData): FlavorData => ({
   name: flavor.name,
   type: flavor.type,
   description: flavor.description,
   allergens: { contains: flavor.allergens },
   half_gallon: flavor.halfGallon,
-  photo:
-    live && link?.photo === flavor.photo?.id
-      ? live.photo
-      : flavor.photo?.url
-        ? { provider: "external", id: "", src: flavor.photo.url }
-        : null,
+  photo: photoFrom(flavor, link, live),
 });
 
 /** What the entry would have Square say. */

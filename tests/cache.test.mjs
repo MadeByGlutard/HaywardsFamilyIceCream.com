@@ -63,7 +63,7 @@ test("every content page is cached and purged by every collection it can show", 
   const seed = JSON.parse(await read("seed/seed.json"));
 
   // The pages show Square's flavors, not their entries: a publish purges SQUARE_TAG once Square has it.
-  for (const { slug } of seed.collections.filter(({ slug }) => slug !== "flavors"))
+  for (const { slug } of seed.collections.filter((one) => one.slug !== "flavors"))
     assert.ok(CONTENT_TAGS.includes(slug), `${slug} is missing from CONTENT_TAGS`);
 
   for (const page of ["index", "[slug]", "flavors", "history", "trees", "visit"])
