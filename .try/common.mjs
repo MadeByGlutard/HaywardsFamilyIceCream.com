@@ -15,6 +15,7 @@ export async function start() {
   page.on("console", (m) => m.type() === "error" && console.log("CONSOLE", m.text().slice(0, 300)));
   const r = await page.goto(url + "/_emdash/api/setup/dev-bypass?redirect=/_emdash/admin", { timeout: 180000 });
   console.log("signed in", r?.status(), page.url());
+  await page.getByRole("button", { name: "Get Started" }).click({ timeout: 60000 }).catch(() => console.log("no welcome"));
   const snap = async (name, opts) => { await page.waitForTimeout(700); await page.screenshot({ path: `out/${name}.png`, ...opts }); };
   let n = 0;
   const step = async (name, work) => {

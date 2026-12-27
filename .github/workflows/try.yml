@@ -12,10 +12,10 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version-file: .nvmrc, cache: npm }
       - run: npm ci --no-audit --no-fund
-      - run: npx oxfmt; npx oxlint --fix > lint.txt 2>&1; npx oxfmt; true
+      - run: npx oxfmt || true; npx oxlint --fix > /dev/null 2>&1 || true; npx oxfmt || true
       - run: 'echo "=== PATCH"; git diff | base64 -w 0; echo; echo "=== END"'
       - run: npx oxlint --deny-warnings || true
-      - run: npm test 2>&1 | grep -vE "duration_ms|^  (---|\.\.\.)|type:|^ok |^# Subtest" | head -150; true
+      - run: npm test 2>&1 | grep -vE "duration_ms|^  (---|\.\.\.)|type:|^ok |^# Subtest" | head -150 || true
       - run: npm run typecheck
   before:
     runs-on: ubuntu-latest

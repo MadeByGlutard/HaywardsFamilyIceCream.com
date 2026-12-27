@@ -3,6 +3,7 @@
  * it. Square wins. Its changes are copied here, over anything staff have typed in the same box, and
  * an entry is published only once Square has saved it. Pages read the snapshot, never this.
  */
+import { byName } from "../lib/catalog-text.ts";
 import type { PhotoFile, SquareAccess } from "./api.ts";
 import { saveFlavor, settleDeleted } from "./edit.ts";
 import { nameKey, PLAIN, tidy, type Flavor, type FlavorDetails } from "./flavors.ts";
@@ -232,7 +233,8 @@ export async function copyFlavors(db: Db, entries: Entries, most = MOST_AT_ONCE)
     return rows.find(is) ?? rows.find((row) => !seen.has(row.id) && isNamed(row));
   };
 
-  for (const flavor of flavors) {
+  // EmDash lists what changed last first, so a first copy from Z to A reads A to Z.
+  for (const flavor of byName(flavors).toReversed()) {
     const entry = entryOf(flavor);
     const link = entry && links.get(entry.id);
     if (entry) seen.add(entry.id);
