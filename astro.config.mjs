@@ -7,6 +7,7 @@ import { fieldKitPlugin } from "@emdash-cms/plugin-field-kit";
 import { defineConfig } from "astro/config";
 import emdash from "emdash/astro";
 import { passwordAuth, passwordPlugin } from "emdash-admin-login-classic";
+import { analytics } from "./src/analytics/index.mjs";
 import { haywardsAdmin } from "./src/admin/index.mjs";
 
 // Preview builds only (scripts/preview.mjs sets PREVIEW_D1_NAME): whoever Cloudflare Access
@@ -61,6 +62,8 @@ export default defineConfig({
             ]),
         // Lists as tags or rows, in place of one entry to a line.
         fieldKitPlugin(),
+        // Visitor numbers on the dashboard, from Cloudflare Web Analytics.
+        analytics,
         haywardsAdmin(),
       ],
       ...(isPreview ? accessSignIn : {}),

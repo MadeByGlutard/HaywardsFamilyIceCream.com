@@ -76,6 +76,8 @@ export default defineConfig(({ isPreview, mode }) => {
         MEDIA: bindings.r2({ name: resources.r2 }),
         // Declared so previews get one: only a full deploy creates it by itself.
         SESSION: bindings.kv({ id: resources.kv }),
+        // Visitor numbers for the dashboard (src/analytics), on previews too. Not in `astro dev`: it has no local version.
+        ...(mode === "production" ? { ANALYTICS_SQL: bindings.analyticsSql() } : {}),
         // Runs plugins installed from the admin in their own isolates.
         LOADER: bindings.workerLoader(),
         // Invites and other admin mail (astro.config.mjs). Can only send as the admin.
