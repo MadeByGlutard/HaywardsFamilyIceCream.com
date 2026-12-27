@@ -83,7 +83,10 @@ await step("publish in the editor", async () => {
     .getByRole("button", { name: /^Publish/ })
     .first()
     .click();
-  await page.getByRole("dialog").getByRole("button", { name: /^Publish/ }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /^Publish/ })
+    .click();
   await page.waitForTimeout(5000);
   await snap("published");
   const it = await one("Appalachian Trail");
@@ -103,7 +106,10 @@ await step("refused: same name", async () => {
     .getByRole("button", { name: /^Publish/ })
     .first()
     .click();
-  await page.getByRole("dialog").getByRole("button", { name: /^Publish/ }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /^Publish/ })
+    .click();
   await page.waitForTimeout(3000);
   await snap("refused");
   const r = await publish(id);

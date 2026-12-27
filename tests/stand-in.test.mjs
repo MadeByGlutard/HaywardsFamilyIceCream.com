@@ -14,7 +14,10 @@ test("a preview reads and writes its stand-in, and never asks for anything over 
   registerHooks({
     resolve: (name, context, next) =>
       name === "cloudflare:workers"
-        ? { url: "data:text/javascript,export const env = globalThis.standInEnv", shortCircuit: true }
+        ? {
+            url: "data:text/javascript,export const env = globalThis.standInEnv",
+            shortCircuit: true,
+          }
         : next(name, context),
   });
 

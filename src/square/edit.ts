@@ -1,5 +1,5 @@
 /**
- * Changing flavors in Square, for the Flavors page. Every write reads Square's current list first,
+ * Changing flavors in Square, for the Flavors entries (copy.ts). Every write reads Square's current list first,
  * goes through the gate in flavors.ts, is checked against what Square says it saved, and ends with
  * the site reading Square again.
  */

@@ -11,8 +11,9 @@ Every fact has one owner:
 - **EmDash** has everything else: hours (Schedule), pages, blog, jobs, store info and photos of the
   place. Staff edit it at `/admin`, and edits go live without a rebuild.
 
-The two places they meet are in the admin: Flavors edits Square's list, and Menu wording lets the
-site call a Square item something else.
+They meet in two places in the admin. Flavors has an entry for each flavor in Square, which staff edit there or here
+([how](#flavors-as-entries)); pages never read those entries. Menu wording lets the site call a Square item something
+else.
 
 ## Commands
 
@@ -137,15 +138,16 @@ copy of production, so the two can be compared, and then keeps its own edits:
   branch, so cleanup starts once the workflow is on `main`). It needs the
   `CLOUDFLARE_API_TOKEN` secret and the `CLOUDFLARE_ACCOUNT_ID` variable.
 - Setup gets past Access with a service token (allowed by the previews' Access app, expires November 2027) in the `PREVIEW_ACCESS_CLIENT_ID` and `PREVIEW_ACCESS_CLIENT_SECRET` secrets.
-- A preview has no Square connection until it's given one, and even then it can't change Square until
-  an admin turns that on (see [Square](#square)).
+- **Previews never reach Square.** A preview build has `src/square/stand-in.ts` in place of Square: a catalog in the
+  preview's own database, which starts as the menu and flavors last read. Publishing a flavor changes that, and buttons
+  beside each flavor pretend that someone changed it in Square. For the same with `npm run dev`, set
+  `SQUARE_STAND_IN=1`.
 - Previews send no email: `cloudflareEmail` and the `EMAIL` binding are production only.
 - Previews don't inherit production's secrets. `EMDASH_ENCRYPTION_KEY` is set in the Worker's
   Previews Base config with
   `npx wrangler preview base-config secret put EMDASH_ENCRYPTION_KEY --worker-name haywardsfamilyicecream-com`,
   and every new preview starts with it. It should be a key of its own (`npx emdash secrets generate`),
-  not production's. The Square connection is encrypted with it, so changing a key means connecting
-  Square again there.
+  not production's.
 
 ### The same previews on the other EmDash sites
 
@@ -205,6 +207,7 @@ differs in Hayward's, Pizza Academy and Magnusson Farm.
 | ------------ | -------------- | -------------------------------------------------------------------- |
 | Schedule     | `schedule`     | Periods: first day, hours, headline, banner, photos, which food menu |
 | Menu wording | `menu_wording` | The site's own name and sizes for a Square item (optional)           |
+| Flavors      | `flavors`      | An entry for each flavor in Square ([how](#flavors-as-entries))      |
 | Store info   | `store`        | One entry: phone, email, address, notes, buttons, flavor headings    |
 | Pages        | `site_pages`   | One per page; its slug is its address                                |
 | Jobs         | `jobs`         | Positions on Join our team                                           |
@@ -257,8 +260,8 @@ EmDash's own Menus hold the navigation (`primary`, which links to Pages: all of 
   taps can't go below zero, and a sheet only saves over the counts it opened with. The page looks
   again when a phone is picked back up, and says so when a change didn't save. Its frame is Kumo
   (EmDash's components); what's tapped at the freezer is its own. Counts never change the website.
-- `src/admin/` is the "Hayward's admin" plugin: Flavors, Tub counts and Square, the Square items
-  field in Menu wording, and the sidebars everyone starts with (no ownership or URL panels).
+- `src/admin/` is the "Hayward's admin" plugin: Tub counts and Square, what Flavors adds to
+  EmDash's list and editor, the Square items field in Menu wording, and the sidebars everyone starts with (no ownership or URL panels).
 
 ### Managed in EmDash, not in code
 
@@ -321,6 +324,9 @@ Anything staff can manage in the admin lives there, not in this repository:
 | `snapshot.ts`   | The one stored copy, and replacing it                                       |
 | `edit.ts`       | Saving a flavor, settling allergens                                         |
 | `connection.ts` | The saved connection, and whether this copy may change Square               |
+| `copy.ts`       | Flavors entries ↔ Square: what wins, and what may not be published          |
+| `entries.ts`    | Writing those entries through EmDash                                        |
+| `stand-in.ts`   | Square's place in previews. `stand-in-catalog.mjs` is also the tests'       |
 
 - **The snapshot** is one record in the plugin's storage: the menus and every flavor. A reading
   replaces it only if it is complete and valid, the menus and the flavors each by themselves. If Square is
@@ -340,37 +346,50 @@ Anything staff can manage in the admin lives there, not in this repository:
   for several items (balsam's sizes) and several for one. When Square changes such an item, Menu & flavors → Square and
   the entry itself say so.
 - **Flavors** are one modifier list called **Flavors**. Type, description, allergens and half gallons are
-  custom attributes only this app can see; the photo is Square's own, and "On the website" is Square's
+  custom attributes only this app can see; the photo is Square's own, and Unpublish is Square's
   "hidden online". The type is in the name in Square for anything but ice cream ("Vanilla (Vegan)"). A new type is a
   new heading in Store info. Flavors are never deleted from here: take one off the website, or delete it in Square.
 - **Allergens** can't quietly disappear. The snapshot remembers every one ever listed. If one goes
-  missing in Square, by mistake or because the flavor was deleted and made again, the site keeps it and the Flavors
-  and Square pages show it until someone puts it back or says it was meant. None listed never means "free of".
+  missing in Square, by mistake or because the flavor was deleted and made again, the site keeps it, and the flavor
+  and the Square page say so until someone puts it back or says it was meant. None listed never means "free of".
   The site doesn't show allergens, half gallons or photos yet.
 - **The gate:** permission to edit items covers the whole catalog, prices included, so
   `onlyFlavors` lets through only our list's flavors: name, our four attributes, hidden online, and photos
   the site uploaded. Everything else on a flavor goes back exactly as it came. Reads use a read-only token.
 - **A flavor deleted in Square** takes our details with it there, and the Dashboard can't show them in the
-  first place. The snapshot keeps it as it last was, off the site, and the Flavors page offers to put it
-  back until someone says it's gone for good. Put back, it is a new modifier: tub counts start over, and a price or
+  first place. The snapshot keeps it as it last was, off the site, and Publish puts it
+  back until its entry is moved to Trash. Put back, it is a new modifier: tub counts start over, and a price or
   sold out set in Square isn't restored.
 - **Changing Square is off on every copy**, the live site included, until an admin turns it on there in
   Menu & flavors → Square. They all share Hayward's one Square account.
 - **Secrets** (the app's secret, the refresh token, the webhook key) are in `options`, encrypted with
   `EMDASH_ENCRYPTION_KEY`, and never go back to a browser. The refresh token doesn't expire.
 
+### Flavors as entries
+
+- **Pages read the snapshot, never the entries**, so a mistake in copying can't take a flavor or an allergen off the site.
+- **Publish saves to Square first.** If Square refuses or doesn't answer, nothing is published and the editor says why.
+  Save and autosave only keep a draft here. Unpublish hides the flavor online. Nothing is ever deleted in Square, so
+  Trash refuses a flavor that is still there. Scheduling is off.
+- **Square to here:** `copyFlavors` runs after every reading of Square and when the Flavors list opens, 20 flavors at a
+  time. An entry finds its flavor by the link in the plugin's storage, or by name if it has none. A change missed at one
+  reading is caught at the next, because the whole list is compared each time.
+- **Changed on both sides:** what changed in Square wins, box by box; staff's other draft changes stay.
+- **Allergens** only come off when someone unticks them in the entry. An old version or a list that lacks one is refused.
+- **Turning it on for a site that's already live:** add the Flavors content type there as `seed/seed.json` has it (a
+  deploy doesn't), then open Flavors once and wait for the first copy.
+
 ### Connecting
 
-Each copy of the site is connected from its own admin, with the Square application "Hayward's Website":
+The live site is connected from its own admin, with the Square application "Hayward's Website":
 
 1. Open Menu & flavors → Square. In Square's Developer Console (Production, OAuth), set the redirect URL to the
    address the page shows. The app holds only one, and it is only used while connecting, so changing it doesn't
    disconnect another copy.
 2. Enter the application ID and secret, press Connect Square and approve.
-3. Live site only: under Webhooks, Production, subscribe
+3. Under Webhooks, Production, subscribe
    `https://haywardsfamilyicecream.com/api/square-webhook` to `catalog.version.updated` and save its
-   signature key on the same page. Previews have no cron and Square can't get past Access, so there
-   Check Square now is the only way to update.
+   signature key on the same page.
 
 ## Caching
 
