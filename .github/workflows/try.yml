@@ -31,6 +31,7 @@ jobs:
           grep -vE "^\s*$" build.log | tail -5; git status --short --ignored | head; 
           D=$(ls -d dist .cloudflare/output .output 2>/dev/null | head -3); echo "output: $D"
           echo "stand-in=$SQUARE_STAND_IN"
+          grep -rhE --exclude='*.map' -A3 "STAND_IN = |async function post\(path" $D | cut -c1-200 | head -20 || true
           echo "files with Square's address: $(grep -rlF --exclude='*.map' 'connect.squareup.com' $D | wc -l)"
           grep -rhoE --exclude='*.map' ".{80}connect.squareup.com.{60}" $D | cut -c1-260 | head -5 || true
           echo "files with the stand-in: $(grep -rlF --exclude='*.map' 'in the stand-in for Square' $D | wc -l)"
