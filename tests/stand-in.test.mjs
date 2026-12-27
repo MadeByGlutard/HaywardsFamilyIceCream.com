@@ -30,7 +30,7 @@ test("a preview reads and writes its stand-in, and never asks for anything over 
   const entries = writer(db);
 
   await refresh(db, access, { purge: async () => {} });
-  while (await copyFlavors(db, entries));
+  while ((await copyFlavors(db, entries)).left);
 
   const { flavors } = json("seed/square.json");
   const [entry] = await readEntries(db);

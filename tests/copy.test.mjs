@@ -4,12 +4,12 @@ import test from "node:test";
 import {
   canTrash,
   copyFlavors,
-  forgetFlavor,
   hideFlavor,
   published,
   publishFlavor,
   readEntries,
   readLinks,
+  readSquare,
   stampRemoved,
 } from "../src/square/copy.ts";
 import { settleAllergens } from "../src/square/edit.ts";
@@ -51,7 +51,7 @@ async function site() {
 
   const read = async () => {
     await pause();
-    await refresh(db, access, options);
+    await readSquare(db, access, options);
 
     return copy();
   };
@@ -85,7 +85,7 @@ async function site() {
   };
 
   await read();
-  while (await copy());
+  while ((await copy()).left);
   entries.calls.length = 0;
 
   return { db, catalog, square, entries, copy, read, entry, publish, type };
@@ -103,7 +103,7 @@ test("the first copy takes a few turns, gives every flavor an entry, and doing i
   );
 
   assert.equal((await readLinks(db)).size, 55);
-  assert.equal(await copy(), 0);
+  assert.deepEqual(await copy(), { left: 0, failed: [] });
   assert.deepEqual(entries.calls, []);
 });
 
@@ -281,7 +281,7 @@ test("deleted in Square and moved to Trash here: gone for good", async () => {
   await read();
   assert.equal((await readSnapshot(db)).deleted.length, 1);
   await db.prepare("UPDATE ec_flavors SET deleted_at = 'now' WHERE id = ?").bind(id).run();
-  await forgetFlavor(db, async () => access, id, options);
+  await readSquare(db, access, options);
   assert.deepEqual((await readSnapshot(db)).deleted, []);
   assert.equal((await readLinks(db)).has(id), false);
   await read();
@@ -399,4 +399,139 @@ test("a reading of Square in the middle of a publish leaves that entry alone", a
   await publish(id);
   assert.equal((await entry(plain.name)).live.description, "Smooth");
   assert.equal((await readLinks(db)).get(id).busy, undefined);
+});
+
+const describe = (catalog, name, text) =>
+  catalog.edit(catalog.flavor(name), (flavor) => {
+    flavor.custom_attribute_values.flavor_description = {
+      key: "flavor_description",
+      type: "STRING",
+      custom_attribute_definition_id: catalog.objects.find(
+        (one) => one.custom_attribute_definition_data?.key === "flavor_description",
+      ).id,
+      string_value: text,
+    };
+  });
+
+const addThere = (catalog, name) =>
+  catalog.edit(catalog.list(), ({ modifier_list_data: { modifiers } }) => {
+    const { modifier_data, ...like } = structuredClone(catalog.flavor("Banana Fudge"));
+    modifiers.push({ ...like, id: `THEIRS ${name}`, modifier_data: { ...modifier_data, name } });
+  });
+
+test("two copies at once make one entry for each flavor", async () => {
+  const { db, catalog, copy, read } = await site();
+  await db.prepare("DELETE FROM ec_flavors").run();
+  await db.prepare("DELETE FROM _plugin_storage WHERE collection = 'links'").run();
+  await Promise.all([copy(), copy(), copy()]);
+  while ((await copy()).left);
+  assert.equal((await readEntries(db)).length, seed.flavors.length);
+
+  addThere(catalog, "Made There");
+  await Promise.all([read(), read()]);
+  await copy();
+  const made = (await readEntries(db)).filter(({ live }) => live.name === "Made There");
+  assert.equal(made.length, 1);
+});
+
+test("a flavor EmDash won’t take is named, and the others are copied all the same", async () => {
+  const { catalog, entries, entry, read } = await site();
+  const { settle } = entries;
+  describe(catalog, withNuts.name, "Refused");
+  describe(catalog, plain.name, "New words");
+
+  entries.settle = (id, live, ...rest) =>
+    live.name === withNuts.name ? Promise.reject(new Error("no")) : settle(id, live, ...rest);
+
+  assert.deepEqual(await read(), { left: 0, failed: [withNuts.name] });
+  assert.equal((await entry(plain.name)).live.description, "New words");
+
+  entries.settle = settle;
+  assert.deepEqual(await read(), { left: 0, failed: [] });
+  assert.equal((await entry(withNuts.name)).live.description, "Refused");
+});
+
+for (const step of ["settle", "stage"])
+  test(`a draft survives a copy that stops at ${step}`, async () => {
+    const { catalog, entries, entry, read, type } = await site();
+    await type(withNuts.name, { allergens: { contains: ["Nuts", "Eggs"] }, half_gallon: true });
+    describe(catalog, withNuts.name, "Theirs");
+    const work = entries[step];
+    entries[step] = () => Promise.reject(new Error("stopped"));
+    await read();
+    entries[step] = work;
+    await read();
+
+    const { live, draft } = await entry(withNuts.name);
+    assert.equal(live.description, "Theirs");
+    assert.deepEqual(live.allergens.contains, ["Nuts"]);
+    assert.deepEqual(draft.allergens.contains, ["Nuts", "Eggs"]);
+    assert.equal(draft.half_gallon, true);
+    assert.equal(draft.description, "Theirs");
+  });
+
+test("what staff save in the middle of a copy is kept", async () => {
+  const { catalog, entries, entry, read, type } = await site();
+  await type(plain.name, { half_gallon: true });
+  describe(catalog, plain.name, "Theirs");
+  const { settle } = entries;
+
+  entries.settle = async (...asked) => {
+    entries.settle = settle;
+    await type(plain.name, { allergens: { contains: ["Eggs"] } });
+
+    return settle(...asked);
+  };
+
+  await read();
+  await read();
+  const { live, draft } = await entry(plain.name);
+  assert.equal(live.description, "Theirs");
+  assert.deepEqual(draft.allergens.contains, ["Eggs"]);
+  assert.equal(draft.half_gallon, true);
+});
+
+test("a flavor added on both sides, or made again in Square, keeps staff’s draft on top", async () => {
+  const { db, catalog, entries, entry, read, type } = await site();
+
+  await entries.create({
+    ...(await entry(plain.name)).live,
+    name: "Zebra Stripe",
+    description: "Ours",
+    allergens: { contains: ["Nuts"] },
+  });
+
+  addThere(catalog, "Zebra Stripe");
+  await read();
+  const both = await entry("Zebra Stripe");
+  assert.deepEqual(both.live.allergens.contains, []);
+  assert.deepEqual(both.draft.allergens.contains, ["Nuts"]);
+  assert.equal(both.draft.description, "Ours");
+
+  catalog.edit(catalog.flavor(withNuts.name), (flavor) => (flavor.is_deleted = true));
+  await read();
+  await type(withNuts.name, { allergens: { contains: ["Nuts", "Soy"] }, description: "Back soon" });
+  addThere(catalog, withNuts.name);
+  await read();
+  const again = await entry(withNuts.name);
+  assert.equal((await readLinks(db)).get(again.id).square, `THEIRS ${withNuts.name}`);
+  assert.ok(again.draft.allergens.contains.includes("Nuts"));
+  assert.ok(again.draft.allergens.contains.includes("Soy"));
+  assert.equal(again.draft.description, "Back soon");
+});
+
+test("an allergen ticked here stays ticked when Square’s own list changes", async () => {
+  const { catalog, entry, read, type } = await site();
+  await type(withNuts.name, { allergens: { contains: ["Nuts", "Eggs"] } });
+
+  catalog.edit(catalog.flavor(withNuts.name), (flavor) => {
+    flavor.custom_attribute_values.flavor_allergens.selection_uid_values.push(
+      "flavor_allergens:Gluten",
+    );
+  });
+
+  await read();
+  const { live, draft } = await entry(withNuts.name);
+  assert.deepEqual(live.allergens.contains.toSorted(), ["Gluten", "Nuts"]);
+  assert.deepEqual(draft.allergens.contains.toSorted(), ["Eggs", "Gluten", "Nuts"]);
 });

@@ -6,8 +6,8 @@
 import { byName } from "../lib/catalog-text.ts";
 import type { PhotoFile, SquareAccess } from "./api.ts";
 import { saveFlavor, settleDeleted } from "./edit.ts";
-import { nameKey, PLAIN, tidy, type Flavor, type FlavorDetails } from "./flavors.ts";
-import { readSnapshot, type Db, type RefreshOptions } from "./snapshot.ts";
+import { nameKey, PLAIN, squareName, tidy, type Flavor, type FlavorDetails } from "./flavors.ts";
+import { readSnapshot, refresh, type Db, type RefreshOptions } from "./snapshot.ts";
 
 export const COLLECTION = "flavors";
 
@@ -41,6 +41,8 @@ export interface FlavorEntry {
   published: boolean;
   /** Moves whenever `live` does, and not for a draft. */
   at: string;
+  /** EmDash's mark of this exact state, drafts included: a write that carries it fails if anyone saved since. */
+  rev: string;
   live: FlavorData;
   draft: FlavorData;
 }
@@ -54,21 +56,27 @@ export interface Link {
   deleted?: boolean;
   /** Being published until then, so a reading of Square leaves it alone. */
   busy?: number;
+  /** Staff's draft, while Square's changes go in under it: what was `live` then, and `at`. Kept until it's back on top. */
+  held?: { draft: FlavorData; live: FlavorData; at: string };
 }
 
-/** Writing entries, through EmDash (entries.ts). */
+/** Writing entries, through EmDash (entries.ts). With a `rev`, a write fails if someone saved the entry since. */
 export interface Entries {
   create(data: FlavorData): Promise<string>;
-  /** Makes these the entry's fields, published or not, with no changes waiting. */
-  settle(id: string, live: FlavorData, published: boolean): Promise<void>;
+  /** Makes these the entry's fields, published or not, with no changes waiting. Gives the new `rev`. */
+  settle(id: string, live: FlavorData, published: boolean, rev?: string): Promise<string>;
   /** Unpublished changes on top. */
-  stage(id: string, draft: FlavorData): Promise<void>;
+  stage(id: string, draft: FlavorData, rev?: string): Promise<void>;
 }
 
-const BUSY_MS = 60_000;
+/** Longer than a publish may take (SQUARE_MS in src/admin/plugin.ts). */
+const BUSY_MS = 150_000;
 
 /** A first copy of the whole list takes a few turns. */
 const MOST_AT_ONCE = 20;
+
+/** One copy at a time, or two would each make an entry for the same flavor. A copy that dies lets go after this. */
+const LOCK_MS = 60_000;
 
 const FIELDS = ["name", "type", "description", "allergens", "half_gallon", "photo"] as const;
 
@@ -117,13 +125,14 @@ const toData = (row: Record<string, unknown>): FlavorData => ({
   photo: parsed(row.photo),
 });
 
-export async function readEntries(db: Db): Promise<FlavorEntry[]> {
+export async function readEntries(db: Db, id?: string): Promise<FlavorEntry[]> {
   const { results } = await db
     .prepare(
-      `SELECT e.id, e.status, e.updated_at, ${FIELDS.map((field) => `e.${field}`).join(", ")}, r.data AS draft
+      `SELECT e.id, e.status, e.version, e.updated_at, ${FIELDS.map((field) => `e.${field}`).join(", ")}, r.data AS draft
        FROM ec_${COLLECTION} e LEFT JOIN revisions r ON r.id = e.draft_revision_id
-       WHERE e.deleted_at IS NULL ORDER BY e.id`,
+       WHERE e.deleted_at IS NULL AND e.id = COALESCE(?, e.id) ORDER BY e.id`,
     )
+    .bind(id ?? null)
     .all<Record<string, unknown>>();
 
   return results.map((row) => {
@@ -133,6 +142,7 @@ export async function readEntries(db: Db): Promise<FlavorEntry[]> {
       id: row.id as string,
       published: row.status === "published",
       at: row.updated_at as string,
+      rev: btoa(`${row.version}:${row.updated_at}`),
       live,
       draft: row.draft ? toData({ ...row, ...JSON.parse(row.draft as string) }) : live,
     };
@@ -187,33 +197,82 @@ const toDetails = (data: FlavorData, hidden: boolean): FlavorDetails => ({
   hidden,
 });
 
-/** Puts staff's changes back on an entry that has just been settled, if any still differ. */
-async function stageAgain(
-  db: Db,
-  entries: Entries,
-  { id, at }: FlavorEntry,
-  draft: FlavorData,
-  live: FlavorData,
-) {
-  if (!changes(draft, live).length) return;
+/** Staff's changes to an entry, on top of what Square has now. In a box both changed, Square wins. */
+function onTop(live: FlavorData, { draft, live: was }: Pick<FlavorEntry, "draft" | "live">) {
+  const theirs = changes(live, was);
+  const ours = changes(draft, was).filter((field) => !theirs.includes(field));
 
-  const { allergens } = draft;
+  const merged: FlavorData = {
+    ...live,
+    ...Object.fromEntries(ours.map((field) => [field, draft[field]])),
+  };
 
-  await entries.stage(id, {
-    ...draft,
-    // Unticked by hand before, so still by hand.
-    allergens:
-      allergens?.at === at
-        ? { ...allergens, at: (await lastSettled(db, id)) ?? undefined }
-        : allergens,
-  });
+  // Square's list is newer, but an allergen someone has just ticked here is never dropped for it.
+  if (theirs.includes("allergens")) {
+    const ticked = listed(draft.allergens).filter((name) => !listed(was.allergens).includes(name));
+    merged.allergens = { contains: [...new Set([...listed(live.allergens), ...ticked])] };
+  }
+
+  return merged;
 }
 
-/**
- * Copies Square's list, as last read, to the entries. A box that changed in Square changes here, in the
- * entry and in its draft; what else staff have typed in the draft stays. Gives how many are left for next time.
- */
-export async function copyFlavors(db: Db, entries: Entries, most = MOST_AT_ONCE): Promise<number> {
+/** An entry that was never linked to a flavor: all it says is staff's, but an empty box says nothing. */
+function adopted(live: FlavorData, { draft }: FlavorEntry): FlavorData {
+  const ours = FIELDS.filter((field) => said(field, draft));
+
+  return {
+    ...live,
+    ...Object.fromEntries(ours.map((field) => [field, draft[field]])),
+    allergens: { contains: [...new Set([...listed(live.allergens), ...listed(draft.allergens)])] },
+  };
+}
+
+/** Makes an entry say what Square does, with staff's changes back on top, whatever interrupts it. */
+async function settle(
+  db: Db,
+  entries: Entries,
+  entry: FlavorEntry,
+  live: FlavorData,
+  published: boolean,
+  link: Link,
+  draft: FlavorData,
+) {
+  const { id, at, rev } = entry;
+  const waiting = !!changes(draft, live).length;
+  if (waiting) await writeLink(db, id, { ...link, held: { draft, live, at } });
+
+  const settled = await entries.settle(id, live, published, rev);
+
+  if (waiting) {
+    const { allergens } = draft;
+
+    // Unticked by hand before, so still by hand.
+    const byHand = allergens?.at === at && {
+      allergens: { ...allergens, at: (await lastSettled(db, id)) ?? undefined },
+    };
+
+    await entries.stage(id, { ...draft, ...byHand }, settled);
+  }
+
+  await writeLink(db, id, link);
+}
+
+/** An entry as staff left it, also when the last copy stopped before it put their draft back. */
+function asLeft(entry: FlavorEntry, link?: Link): FlavorEntry {
+  const { held } = link ?? {};
+  if (!held) return entry;
+
+  // Someone has saved it since: theirs is the newer one, and has the rest of the form in it.
+  const isOurs =
+    !changes(entry.draft, entry.live).length || !changes(entry.draft, held.live).length;
+
+  return isOurs ? { ...entry, draft: held.draft, live: held.live, at: held.at } : entry;
+}
+
+type Work = { name: string; run: () => Promise<void> };
+
+/** What there is to do for the entries to match Square's list, as last read. */
+async function plan(db: Db, entries: Entries): Promise<Work[]> {
   const [{ flavors }, rows, links] = await Promise.all([
     readSnapshot(db),
     readEntries(db),
@@ -222,7 +281,14 @@ export async function copyFlavors(db: Db, entries: Entries, most = MOST_AT_ONCE)
 
   const ids = new Set(flavors.map(({ id }) => id));
   const seen = new Set<string>();
-  const todo: (() => Promise<void>)[] = [];
+  const todo: Work[] = [];
+
+  /** The entry again, just before it's written: someone may have saved it, or be publishing it, by now. */
+  const now = async (id: string) => {
+    const [[entry], link] = [await readEntries(db, id), (await readLinks(db)).get(id)];
+
+    return entry && !isBusy(link) ? { entry, link } : undefined;
+  };
 
   const entryOf = (flavor: Flavor) => {
     const is = (row: FlavorEntry) => links.get(row.id)?.square === flavor.id;
@@ -237,45 +303,133 @@ export async function copyFlavors(db: Db, entries: Entries, most = MOST_AT_ONCE)
 
   // EmDash lists what changed last first, so a first copy from Z to A reads A to Z.
   for (const flavor of byName(flavors).toReversed()) {
-    const entry = entryOf(flavor);
-    const link = entry && links.get(entry.id);
-    if (entry) seen.add(entry.id);
+    const row = entryOf(flavor);
+    const link = row && links.get(row.id);
+    if (row) seen.add(row.id);
     if (isBusy(link)) continue;
 
-    const known = inSquare(link) && link.square === flavor.id;
-    const live = fromSquare(flavor, known ? link : undefined, entry?.live);
-    const changed = entry ? changes(live, entry.live) : FIELDS;
-    if (known && !changed.length && entry!.published === !flavor.hidden) continue;
+    const isKnown = (held?: Link) => inSquare(held) && held.square === flavor.id;
 
-    todo.push(async () => {
-      const id = entry?.id ?? (await entries.create(live));
-      if (!known) await writeLink(db, id, { square: flavor.id });
+    const isSame =
+      row &&
+      isKnown(link) &&
+      !link?.held &&
+      row.published === !flavor.hidden &&
+      !changes(fromSquare(flavor, link, row.live), row.live).length;
 
-      await entries.settle(id, live, !flavor.hidden);
-      await writeLink(db, id, { square: flavor.id, photo: flavor.photo?.id });
+    if (isSame) continue;
 
-      if (known) {
-        const theirs = Object.fromEntries(changed.map((field) => [field, live[field]]));
-        await stageAgain(db, entries, entry!, { ...entry!.draft, ...theirs }, live);
-      }
+    todo.push({
+      name: squareName(flavor),
+      run: async () => {
+        const next = { square: flavor.id, photo: flavor.photo?.id };
+
+        if (!row) {
+          const id = await entries.create(fromSquare(flavor));
+          const [made] = await readEntries(db, id);
+          const live = fromSquare(flavor);
+
+          return settle(db, entries, made, live, !flavor.hidden, next, live);
+        }
+
+        const held = await now(row.id);
+        if (!held) return;
+
+        const known = isKnown(held.link) ? held.link : undefined;
+        const live = fromSquare(flavor, known, held.entry.live);
+        const left = asLeft(held.entry, held.link);
+        const draft = held.link?.square ? onTop(live, left) : adopted(live, left);
+        await settle(db, entries, held.entry, live, !flavor.hidden, next, draft);
+      },
     });
   }
 
   // Deleted in Square: off the site there and then, and a draft here until someone puts it back or bins it.
-  for (const entry of rows) {
-    const link = links.get(entry.id);
-    if (seen.has(entry.id) || !inSquare(link) || isBusy(link)) continue;
+  for (const row of rows) {
+    if (seen.has(row.id) || !inSquare(links.get(row.id)) || isBusy(links.get(row.id))) continue;
 
-    todo.push(async () => {
-      await entries.settle(entry.id, entry.live, false);
-      await writeLink(db, entry.id, { ...link, deleted: true });
-      await stageAgain(db, entries, entry, entry.draft, entry.live);
+    todo.push({
+      name: row.live.name,
+      run: async () => {
+        const held = await now(row.id);
+        if (!held?.link) return;
+
+        const { held: _, ...link } = held.link;
+        const { draft } = asLeft(held.entry, held.link);
+        const next = { ...link, deleted: true };
+        await settle(db, entries, held.entry, held.entry.live, false, next, draft);
+      },
     });
   }
 
-  for (const work of todo.slice(0, most)) await work();
+  return todo;
+}
 
-  return Math.max(0, todo.length - most);
+const LOCK = "plugin_id = 'haywards-admin' AND collection = 'square' AND id = 'copying'";
+
+/** Runs `work` unless another copy is under way. */
+async function alone<T>(db: Db, work: () => Promise<T>): Promise<T | undefined> {
+  const until = JSON.stringify({ until: Date.now() + LOCK_MS, by: crypto.randomUUID() });
+
+  const { meta } = await db
+    .prepare(`
+  INSERT INTO _plugin_storage (plugin_id, collection, id, data) VALUES ('haywards-admin', 'square', 'copying', ?)
+  ON CONFLICT (plugin_id, collection, id) DO UPDATE SET data = excluded.data
+  WHERE json_extract(data, '$.until') < ?
+`)
+    .bind(until, Date.now())
+    .run();
+
+  if (!meta.changes) return undefined;
+
+  try {
+    return await work();
+  } finally {
+    await db.prepare(`DELETE FROM _plugin_storage WHERE ${LOCK} AND data = ?`).bind(until).run();
+  }
+}
+
+export interface Copied {
+  /** How many are left for next time. */
+  left: number;
+  /** Flavors EmDash wouldn't take, or that someone was saving just then. The rest are copied all the same. */
+  failed: string[];
+}
+
+/**
+ * Copies Square's list, as last read, to the entries. A box that changed in Square changes here, in the
+ * entry and in its draft; what else staff have typed in the draft stays.
+ */
+export async function copyFlavors(
+  db: Db,
+  entries: Entries,
+  most = MOST_AT_ONCE,
+): Promise<Copied> {
+  const copied = await alone(db, async () => {
+    const stop = Date.now() + LOCK_MS / 2;
+    const failed = new Set<string>();
+    let done = 0;
+
+    // Looks again when it's through: Square may have been read again meanwhile, by someone who found this at work.
+    for (;;) {
+      const todo = (await plan(db, entries)).filter(({ name }) => !failed.has(name));
+      if (!todo.length) return { left: 0, failed: [...failed] };
+
+      for (const { name, run } of todo) {
+        if (done >= most || Date.now() > stop)
+          return { left: todo.length - todo.findIndex((one) => one.name === name), failed: [...failed] };
+
+        done++;
+
+        await run().catch((error) => {
+          failed.add(name);
+          console.error(`[square] couldn’t copy ${name}:`, error);
+        });
+      }
+    }
+  });
+
+  return copied ?? { left: 1, failed: [] };
 }
 
 async function find(db: Db, id: string) {
@@ -324,6 +478,9 @@ export async function publishFlavor(
 ) {
   const { snapshot, entry, link, was } = await find(db, id);
   const { live, draft } = entry;
+
+  if (link.held)
+    throw new Error("This flavor was just being brought up to date with Square. Try again.");
 
   if (inSquare(link)) {
     // A missing list is a mistake, never "contains nothing".
@@ -403,18 +560,22 @@ export async function hideFlavor(
 /** Flavors are never deleted in Square from here, so one that's there can't go to Trash. */
 export const canTrash = async (db: Db, id: string) => !inSquare((await readLinks(db)).get(id));
 
-/** After an entry goes to Trash: a flavor deleted in Square is let go of. */
-export async function forgetFlavor(
-  db: Db,
-  access: () => Promise<SquareAccess>,
-  id: string,
-  options?: RefreshOptions,
-) {
-  const link = (await readLinks(db)).get(id);
-  if (!link) return;
+/** Reads Square again, and lets go of flavors deleted there whose entries are in Trash here. */
+export async function readSquare(db: Db, access: SquareAccess, options: RefreshOptions = {}) {
+  const [rows, links] = await Promise.all([readEntries(db), readLinks(db)]).catch(
+    // No Flavors content type yet.
+    () => [[], new Map<string, Link>()] as const,
+  );
 
-  await removeLink(db, id);
-  if (link.square) await settleDeleted(db, await access(), link.square, false, options);
+  const here = new Set(rows.map(({ id }) => id));
+  const binned = [...links].filter(([id, link]) => link.deleted && !here.has(id));
+  const settled = binned.map(([, { square }]) => ({ id: square!, allergens: [] }));
+  const snapshot = await refresh(db, access, settled.length ? { ...options, settled } : options);
+
+  for (const [id, { square }] of binned)
+    if (!snapshot.deleted?.some((flavor) => flavor.id === square)) await removeLink(db, id);
+
+  return snapshot;
 }
 
 /** Notes when an allergen was unticked, so publishing can tell that from an old version without it. */

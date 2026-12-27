@@ -47,6 +47,7 @@ await step("first copy", async () => {
     const r = await plugin("flavors-copy", {});
     if (!r.data) throw new Error(JSON.stringify(r).slice(0, 400));
     left = r.data.left;
+    if (r.data.failed.length || r.data.error) console.log("FAIL copying", JSON.stringify(r.data));
     said.push(`${left} left at ${Date.now() - t} ms`);
   }
 
@@ -252,6 +253,26 @@ await step("duplicate", async () => {
     brief(await publish(d.data.item.id)) +
     brief(await api("DELETE", `/content/flavors/${d.data.item.id}`))
   );
+});
+await step("copying meets drafts, on EmDash itself", async () => {
+  const it = await one("Banana Fudge");
+  await save(it.id, { ...it.data, half_gallon: true, allergens: { contains: ["Eggs"] } });
+  await plugin("stand-in", { id: it.id, change: "describe" });
+  const { item } = await get(it.id);
+  const copies = await Promise.all([1, 2, 3].map(() => plugin("flavors-copy", {})));
+
+  return JSON.stringify([
+    item.data.description,
+    item.data.allergens,
+    item.data.half_gallon,
+    copies.map((r) => r.data),
+    (await all()).length,
+  ]);
+});
+await step("allergen waiting", async () => {
+  await open("Banana Fudge");
+  await page.getByText("until you press Publish").waitFor({ timeout: 20000 });
+  await snap("waiting");
 });
 await step("phone", async () => {
   await page.setViewportSize({ width: 390, height: 844 });

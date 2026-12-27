@@ -18,10 +18,10 @@ import {
 import {
   canTrash,
   COLLECTION,
-  forgetFlavor,
   hideFlavor,
   published,
   publishFlavor,
+  readEntries,
   readLinks,
   stampRemoved,
   type Photo,
@@ -37,17 +37,27 @@ const reason = (error: unknown) => (error instanceof Error ? error.message : "Th
 
 /** What the Flavors screens can't tell from an entry alone: how it stands in Square, and the lists to choose from. */
 async function flavorsView() {
-  const [{ flavors, errors }, { data: place }, links, locked] = await Promise.all([
+  const [{ flavors, errors }, { data: place }, links, rows, locked] = await Promise.all([
     snapshot(),
     getLocation(),
     readLinks(database()),
+    readEntries(database()),
     accessToEdit().then(() => "", reason),
   ]);
 
   const standing = [...links].map(([entry, { square, deleted }]) => {
     const flavor = flavors.find(({ id }) => id === square);
 
-    return [entry, { deleted: !!deleted, lost: flavor?.lost, soldOut: !!flavor?.soldOut }] as const;
+    return [
+      entry,
+      {
+        deleted: !!deleted,
+        lost: flavor?.lost,
+        soldOut: !!flavor?.soldOut,
+        /** What the site says it contains, whatever the draft says. */
+        contains: rows.find(({ id }) => id === entry)?.live.allergens?.contains ?? [],
+      },
+    ] as const;
   });
 
   return {
@@ -208,7 +218,7 @@ export const createPlugin = () =>
         timeout: SQUARE_MS,
         handler: async (event) => {
           if (event.collection === COLLECTION)
-            await forgetFlavor(database(), accessToEdit, event.id);
+            await runRefresh();
         },
       },
     },
@@ -234,7 +244,7 @@ export const createPlugin = () =>
         handler: async (ctx) => {
           if (ctx.request.method !== "POST") throw new Error("Nothing to do.");
 
-          return { left: await copyToEntries() };
+          return copyToEntries();
         },
       },
       // { id, putBack } settles allergens that went missing in Square.

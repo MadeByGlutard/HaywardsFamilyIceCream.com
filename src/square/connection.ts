@@ -6,9 +6,9 @@
 import { env } from "cloudflare:workers";
 import { decodePluginSettingValue, encryptPluginSetting } from "emdash";
 import { approvalAddress, connect, STAND_IN, type SquareAccess, type SquareApp } from "./api.ts";
-import { copyFlavors } from "./copy.ts";
+import { copyFlavors, readSquare, type Copied } from "./copy.ts";
 import { withEntries } from "./entries.ts";
-import { readRecord, readSnapshot, refresh, writeRecord } from "./snapshot.ts";
+import { readRecord, readSnapshot, writeRecord } from "./snapshot.ts";
 
 const PLUGIN = "haywards-admin";
 
@@ -65,22 +65,19 @@ export const snapshot = () => readSnapshot(database());
 const square = async () =>
   STAND_IN ? (await import("./stand-in.ts")).STAND_IN_ACCESS : read<SquareAccess>("square");
 
-/** Brings the Flavors entries up to date with the snapshot, and says how many are left. Never throws. */
-export const copyToEntries = () =>
+/** Brings the Flavors entries up to date with the snapshot, and says what isn't yet. Never throws. */
+export const copyToEntries = (): Promise<Copied & { error?: string }> =>
   withEntries((entries) => copyFlavors(database(), entries)).catch((error) => {
-    console.error(
-      "[square] couldn’t copy flavors:",
-      error instanceof Error ? error.message : error,
-    );
+    console.error("[square] couldn’t copy flavors:", error);
 
-    return 0;
+    return { left: 0, failed: [], error: "Couldn’t check Square" };
   });
 
 /** Reads Square again, if it's connected. Never throws. The cron clears pages its own way (src/worker.ts). */
 export async function runRefresh(purge?: () => Promise<void>) {
   try {
     const access = await square();
-    if (access) await refresh(database(), access, { purge });
+    if (access) await readSquare(database(), access, { purge });
   } catch (error) {
     console.error("[square] couldn’t refresh:", error instanceof Error ? error.message : error);
   }

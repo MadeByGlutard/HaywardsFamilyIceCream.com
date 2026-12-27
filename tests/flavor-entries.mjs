@@ -30,6 +30,18 @@ export function writer(db) {
 
   const calls = [];
 
+  /** As EmDash does: a save that carries a mark fails once anyone has saved since, and gives the new one. */
+  async function save(id, rev, sql, ...values) {
+    const find = () =>
+      db.prepare("SELECT version, updated_at FROM ec_flavors WHERE id = ?").bind(id).first();
+
+    const mark = ({ version, updated_at }) => btoa(`${version}:${updated_at}`);
+    if (rev && rev !== mark(await find())) throw new Error("Content has been modified");
+    await run(`UPDATE ec_flavors SET version = version + 1, ${sql} WHERE id = ?`, ...values, id);
+
+    return mark(await find());
+  }
+
   return {
     calls,
     async create(data) {
@@ -47,18 +59,19 @@ export function writer(db) {
 
       return id;
     },
-    async settle(id, live, on) {
+    async settle(id, live, on, rev) {
       calls.push(["settle", live.name, on]);
 
-      await run(
-        "UPDATE ec_flavors SET name = ?, type = ?, description = ?, allergens = ?, half_gallon = ?, photo = ?, draft_revision_id = NULL, status = ?, updated_at = ? WHERE id = ?",
+      return save(
+        id,
+        rev,
+        "name = ?, type = ?, description = ?, allergens = ?, half_gallon = ?, photo = ?, draft_revision_id = NULL, status = ?, updated_at = ?",
         ...cells(live),
         on ? "published" : "draft",
         now(),
-        id,
       );
     },
-    async stage(id, draft) {
+    async stage(id, draft, rev) {
       calls.push(["stage", draft.name]);
       const revision = `R${++made}`;
 
@@ -70,7 +83,7 @@ export function writer(db) {
         now(),
       );
 
-      await run("UPDATE ec_flavors SET draft_revision_id = ? WHERE id = ?", revision, id);
+      await save(id, rev, "draft_revision_id = ?", revision);
     },
   };
 }

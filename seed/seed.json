@@ -197,7 +197,7 @@
           "required": true,
           "searchable": true,
           "validation": {
-            "maxLength": 200
+            "maxLength": 255
           }
         },
         {

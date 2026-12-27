@@ -1,6 +1,6 @@
 import { Badge, Banner, Button, Checkbox, Input, Select } from "@cloudflare/kumo";
 import * as React from "react";
-import type { Contains } from "../square/copy";
+import type { Contains, Copied } from "../square/copy";
 import type { FlavorsView } from "./plugin";
 import { type FieldProps, fromField } from "./square-field";
 import { call } from "./ui";
@@ -30,6 +30,45 @@ function useFlavors(updated?: string) {
   return { view, failed };
 }
 
+/** EmDash doesn't tell a field which entry it's in, but the page's address does. */
+const openEntry = () => window.location.pathname.match(/\/content\/flavors\/([^/]+)/)?.[1] ?? "";
+
+/** Sends a change for the open entry, then shows the entry as it is after it. */
+function useSend(entry: string) {
+  const [busy, setBusy] = React.useState("");
+  const [error, setError] = React.useState("");
+
+  const send = async (name: string, route: string, body: object) => {
+    setBusy(name);
+    setError("");
+
+    const result = await call<{ error?: string }>(route, { id: entry, ...body }).catch(
+      (problem: Error) => ({ error: problem.message }),
+    );
+
+    if (!result.error) return window.location.reload();
+
+    setBusy("");
+    setError(result.error);
+  };
+
+  const button = (name: string, route: string, body: object) => (
+    <Button
+      size="sm"
+      loading={busy === name}
+      disabled={!!busy}
+      onClick={() => send(name, route, body)}
+    >
+      {name}
+    </Button>
+  );
+
+  return {
+    button,
+    failed: error && <Banner variant="error" title="That didn’t work" description={error} />,
+  };
+}
+
 export function FlavorType({ value, onChange, label, required }: FieldProps<string>) {
   const { view, failed } = useFlavors();
   const type = fromFieldText(value);
@@ -56,6 +95,12 @@ export function FlavorAllergens({ value, onChange, label }: FieldProps<Contains>
   const [other, setOther] = React.useState("");
   const now = fromField<Contains>(value) ?? { contains: [] };
   const choices = [...new Set([...(view?.allergens ?? []), ...now.contains])];
+
+  const flavor = view?.entries[openEntry()];
+  const { button, failed: notSent } = useSend(openEntry());
+
+  const isWaiting =
+    flavor && flavor.contains.toSorted().join() !== now.contains.toSorted().join();
 
   /** What's unticked is kept too, so that publishing knows someone meant it. */
   const toggle = (name: string, on: boolean) => {
@@ -100,6 +145,27 @@ export function FlavorAllergens({ value, onChange, label }: FieldProps<Contains>
       <p className="text-sm text-kumo-subtle">
         Tick what it’s known to contain. Leaving one empty doesn’t say it’s free of it.
       </p>
+      {isWaiting && (
+        <Banner title="Not saved in Square or on the site until you press Publish" />
+      )}
+      {flavor?.lost && (
+        <Banner
+          variant="error"
+          title={`Square no longer lists ${flavor.lost.join(", ").toLowerCase()}`}
+          description={
+            <div className="grid gap-2 text-kumo-default">
+              <p>The site keeps it until someone says which is right.</p>
+              {!view.locked && (
+                <div className="flex flex-wrap gap-2">
+                  {button("Put it back in Square", "flavors-settle", { putBack: true })}
+                  {button("It was taken off on purpose", "flavors-settle", { putBack: false })}
+                </div>
+              )}
+            </div>
+          }
+        />
+      )}
+      {notSent}
     </fieldset>
   );
 }
@@ -112,22 +178,44 @@ function ContainsCell({ item }: Row) {
   return <>{fromField<Contains>(item.data.allergens)?.contains.join(", ")}</>;
 }
 
+const COPY_AGAIN_MS = 2000;
+
 /** Brings the list up to date while it's open: the first copy of Square's list takes a few turns. */
 function SquareHeader() {
-  const [left, setLeft] = React.useState(0);
+  const [{ left, failed, error }, setCopied] = React.useState<Copied & { error?: string }>({
+    left: 0,
+    failed: [],
+  });
 
   React.useEffect(() => {
+    let closed = false;
+
     const copy = async (before: number): Promise<void> => {
-      const { left: now } = await call<{ left: number }>("flavors-copy", {});
-      setLeft(now);
-      if (now) return copy(now);
-      if (before) window.location.reload();
+      const copied = await call<Copied & { error?: string }>("flavors-copy", {});
+      if (closed) return;
+
+      setCopied(copied);
+
+      if (copied.left) {
+        // The same as before: someone else's copy is under way.
+        if (copied.left === before) await new Promise((done) => setTimeout(done, COPY_AGAIN_MS));
+
+        return closed ? undefined : copy(copied.left);
+      }
+
+      if (before && !copied.failed.length) window.location.reload();
     };
 
-    copy(0).catch(() => undefined);
+    copy(0).catch((problem: Error) => setCopied({ left: 0, failed: [], error: problem.message }));
+
+    return () => {
+      closed = true;
+    };
   }, []);
 
-  return <>{left ? `Copying ${left} more…` : "In Square"}</>;
+  if (left) return <>{`Copying ${left} more…`}</>;
+
+  return <>{error ?? (failed.length ? `Couldn’t copy ${failed.join(", ")}` : "In Square")}</>;
 }
 
 function SquareCell({ item }: Row) {
@@ -158,34 +246,7 @@ interface Entry {
 
 function SquarePanel({ entry }: Entry) {
   const { view, failed } = useFlavors(entry.updatedAt);
-  const [busy, setBusy] = React.useState("");
-  const [error, setError] = React.useState("");
-
-  const send = async (name: string, route: string, body: object) => {
-    setBusy(name);
-    setError("");
-
-    const result = await call<{ error?: string }>(route, { id: entry.id, ...body }).catch(
-      (problem: Error) => ({ error: problem.message }),
-    );
-
-    if (!result.error) return window.location.reload();
-
-    setBusy("");
-    setError(result.error);
-  };
-
-  const button = (name: string, route: string, body: object) => (
-    <Button
-      size="sm"
-      loading={busy === name}
-      disabled={!!busy}
-      onClick={() => send(name, route, body)}
-    >
-      {name}
-    </Button>
-  );
-
+  const { button, failed: notSent } = useSend(entry.id);
   if (!view) return <p className="text-sm text-kumo-subtle">{failed || "Loading…"}</p>;
 
   const flavor = view.entries[entry.id];
@@ -210,24 +271,7 @@ function SquarePanel({ entry }: Entry) {
           </a>
         </p>
       )}
-      {flavor?.lost && (
-        <Banner
-          variant="error"
-          title={`Square no longer lists ${flavor.lost.join(", ").toLowerCase()}`}
-          description={
-            <div className="grid gap-2 text-kumo-default">
-              <p>The site keeps it until someone says which is right.</p>
-              {!view.locked && (
-                <div className="flex flex-wrap gap-2">
-                  {button("Put it back in Square", "flavors-settle", { putBack: true })}
-                  {button("It was taken off on purpose", "flavors-settle", { putBack: false })}
-                </div>
-              )}
-            </div>
-          }
-        />
-      )}
-      {error && <Banner variant="error" title="That didn’t work" description={error} />}
+      {notSent}
       {view.standIn && flavor && !flavor.deleted && (
         <div className="grid gap-2 border-t border-kumo-line pt-3">
           <p className="text-kumo-subtle">
