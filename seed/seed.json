@@ -182,7 +182,6 @@
       "routable": false,
       "hasSeo": false,
       "sortOrder": 5,
-      "titleField": "address",
       "fields": [
         {
           "slug": "phone",
