@@ -17,7 +17,6 @@ import { saveFlavor, settleAllergens, settleDeleted, type FlavorEdit } from "../
 import type { FlavorDetails } from "../square/flavors.ts";
 import { allItems, changedSince, type SquareItem } from "../square/menus.ts";
 import { getLocation } from "../lib/site";
-import { lines } from "../lib/text";
 import { changeTubs, readTubs } from "./tubs";
 
 const reason = (error: unknown) => (error instanceof Error ? error.message : "That didn’t work.");
@@ -35,9 +34,9 @@ async function flavorsView() {
     deleted,
     at,
     errors,
-    types: typesIn(place.flavor_types, flavors),
+    types: typesIn(place.flavorHeadings, flavors),
     allergens: [
-      ...new Set([...lines(place.allergens), ...flavors.flatMap((flavor) => flavor.allergens)]),
+      ...new Set([...place.allergenChoices, ...flavors.flatMap((flavor) => flavor.allergens)]),
     ],
     locked,
   };

@@ -191,13 +191,17 @@ moves it along whenever someone opens the admin.
 | ------------ | -------------- | -------------------------------------------------------------------- |
 | Schedule     | `schedule`     | Periods: first day, hours, headline, banner, photos, which food menu |
 | Menu wording | `menu_wording` | The site's own name and sizes for a Square item (optional)           |
-| Store info   | `store`        | One entry: phone, email, address, notes, buttons, flavor types       |
+| Store info   | `store`        | One entry: phone, email, address, notes, buttons, flavor headings    |
 | Pages        | `site_pages`   | One per page; its slug is its address                                |
 | Jobs         | `jobs`         | Positions on Join our team                                           |
 | Blog         | `posts`        | Posts                                                                |
 
 The seed is the only definition of these: there are no upgrades in code. After launch, a new field is
 added under Content Types on the live site and to the seed, so new copies have it too.
+The one exception is for now: `src/lib/store-lists.ts` moves Store info's three lists out of their old text boxes, by
+itself, the first time someone opens the admin after the deploy. The old boxes stay, last in Store info and marked "No
+longer used". Lists are edited with EmDash's `@emdash-cms/plugin-field-kit`, as on Pizza Academy and Magnusson Farm.
+
 `src/lib/first-run.ts` does the three things a seed can't: add the photos (`seed/photos.json`), fill in
 the pages' SEO panels (`seed/seo.json`), and take out EmDash's stock categories and tags.
 

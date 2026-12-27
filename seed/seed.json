@@ -248,27 +248,40 @@
           "type": "string"
         },
         {
-          "slug": "flavor_types",
-          "label": "Flavors page: headings, in order, one to a line",
-          "type": "text",
+          "slug": "flavor_headings",
+          "label": "Flavors page: headings, in order",
+          "type": "json",
+          "widget": "field-kit:list",
           "options": {
-            "rows": 6
+            "itemLabel": "heading",
+            "summary": "{{name}}",
+            "fields": [
+              {
+                "key": "name",
+                "label": "Heading",
+                "type": "text"
+              }
+            ]
           }
         },
         {
-          "slug": "proper_names",
-          "label": "Menu words that keep their capital, one to a line",
-          "type": "text",
+          "slug": "capital_words",
+          "label": "Menu words that keep their capital",
+          "type": "json",
+          "widget": "field-kit:tags",
           "options": {
-            "rows": 6
+            "placeholder": "Add a word",
+            "helpText": "Press Enter after each one."
           }
         },
         {
-          "slug": "allergens",
-          "label": "Allergens to choose from under Flavors, one to a line",
-          "type": "text",
+          "slug": "allergen_choices",
+          "label": "Allergens to choose from under Flavors",
+          "type": "json",
+          "widget": "field-kit:tags",
           "options": {
-            "rows": 4
+            "placeholder": "Add an allergen",
+            "helpText": "Press Enter after each one."
           }
         },
         {
@@ -671,12 +684,34 @@
           "hours_label": "Hours",
           "address_label": "Find us",
           "contact_label": "Call or write",
-          "flavor_types": "Ice cream\nSherbet\nFrozen yogurt\nSorbet\nVegan\nNo sugar added",
+          "flavor_headings": [
+            { "name": "Ice cream" },
+            { "name": "Sherbet" },
+            { "name": "Frozen yogurt" },
+            { "name": "Sorbet" },
+            { "name": "Vegan" },
+            { "name": "No sugar added" }
+          ],
           "map_name": "Hayward's Ice Cream of Milford",
           "town_line": "Milford, New Hampshire",
           "tagline": "A little taste of home.",
-          "proper_names": "American\nSwiss\nOreo\nOreos\nGrahams\nKraut\nReese’s\nSnickers\nHeath\nChristmas\nEaster\nValentine’s\nPatrick’s\nDay",
-          "allergens": "Gluten\nNuts\nEggs\nSoy",
+          "capital_words": [
+            "American",
+            "Swiss",
+            "Oreo",
+            "Oreos",
+            "Grahams",
+            "Kraut",
+            "Reese’s",
+            "Snickers",
+            "Heath",
+            "Christmas",
+            "Easter",
+            "Valentine’s",
+            "Patrick’s",
+            "Day"
+          ],
+          "allergen_choices": ["Gluten", "Nuts", "Eggs", "Soy"],
           "directions_button": "Get directions",
           "email_button": "Email us",
           "hiring_label": "Hiring now",
