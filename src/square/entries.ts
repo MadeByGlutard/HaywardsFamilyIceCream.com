@@ -41,8 +41,7 @@ export async function withEntries<T>(work: (entries: Entries) => Promise<T>): Pr
         await save(id, live);
         done(await emdash.handleContentPublish(COLLECTION, id, { origin: OURS }));
 
-        if (!published)
-          done(await emdash.handleContentUnpublish(COLLECTION, id, { origin: OURS }));
+        if (!published) done(await emdash.handleContentUnpublish(COLLECTION, id, { origin: OURS }));
       },
       stage: save,
     });

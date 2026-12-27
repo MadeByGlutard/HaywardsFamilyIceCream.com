@@ -17,6 +17,21 @@ jobs:
       - run: npx oxlint --deny-warnings || true
       - run: npm test 2>&1 | grep -vE "duration_ms|^  (---|\.\.\.)|type:|^ok |^# Subtest" | head -150 || true
       - run: npm run typecheck
+  bundle:
+    runs-on: ubuntu-latest
+    strategy: { matrix: { standin: ["", "1"] } }
+    env: { SQUARE_STAND_IN: "${{ matrix.standin }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build > build.log 2>&1 || (tail -40 build.log; exit 1)
+      - run: |
+          echo "stand-in=$SQUARE_STAND_IN"
+          echo "files with Square's address: $(grep -rlF 'connect.squareup.com' dist | wc -l)"
+          grep -roE ".{60}connect.squareup.com.{40}" dist --include=*.mjs --include=*.js | cut -c1-260 | head -5 || true
+          echo "files with the stand-in: $(grep -rlF 'in the stand-in for Square' dist | wc -l)"
   before:
     runs-on: ubuntu-latest
     steps:

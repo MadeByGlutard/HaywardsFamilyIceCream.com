@@ -136,9 +136,7 @@ export function catalogOf({ menus, flavors, place }, appId = "sq0idp-app") {
       modifier_list_data: { name: "Flavors", modifiers },
     },
     ...flavors.flatMap(({ photo }) =>
-      photo
-        ? [{ type: "IMAGE", id: photo.id, version: 1, image_data: { url: photo.url } }]
-        : [],
+      photo ? [{ type: "IMAGE", id: photo.id, version: 1, image_data: { url: photo.url } }] : [],
     ),
     ...others,
   ];
@@ -228,7 +226,11 @@ export function fakeCatalog(objects = [], appId = "sq0idp-app") {
           choice.uid ??= `UID${++catalog.made}`;
       }
 
-      if (next.modifier_data?.image_id && ![...catalog.images, ...catalog.objects.map(({ id }) => id)].includes(next.modifier_data.image_id)
+      if (
+        next.modifier_data?.image_id &&
+        ![...catalog.images, ...catalog.objects.map(({ id }) => id)].includes(
+          next.modifier_data.image_id,
+        )
       )
         throw [400, "INVALID_VALUE", "No such image"];
 

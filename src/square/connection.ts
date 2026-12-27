@@ -68,7 +68,10 @@ const square = async () =>
 /** Brings the Flavors entries up to date with the snapshot, and says how many are left. Never throws. */
 export const copyToEntries = () =>
   withEntries((entries) => copyFlavors(database(), entries)).catch((error) => {
-    console.error("[square] couldn’t copy flavors:", error instanceof Error ? error.message : error);
+    console.error(
+      "[square] couldn’t copy flavors:",
+      error instanceof Error ? error.message : error,
+    );
 
     return 0;
   });
@@ -130,7 +133,8 @@ export type SquareConnection = Awaited<ReturnType<typeof connection>>;
 
 /** Keeps the app's ID and secret until the approval comes back, and gives Square's approval page. */
 export async function startConnecting(input: { appId?: string; appSecret?: string }, user: string) {
-  if (STAND_IN) throw new Error("This copy of the site has a stand-in for Square, not Square itself.");
+  if (STAND_IN)
+    throw new Error("This copy of the site has a stand-in for Square, not Square itself.");
 
   const appId = input.appId?.trim() ?? "";
 

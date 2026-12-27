@@ -22,6 +22,7 @@ import {
   json,
   standInFor,
 } from "./fake-square.mjs";
+import { addFlavorsTable, writer } from "./flavor-entries.mjs";
 
 const seed = json("seed/square.json");
 const access = { appId: "sq0idp-app", appSecret: "secret", refreshToken: "refresh" };
@@ -35,83 +36,12 @@ const withNuts = seed.flavors.find(
 
 const plain = seed.flavors.find(({ allergens, type }) => !allergens.length && type === "Ice cream");
 
-/** EmDash's part, as entries.ts asks for it, on the tables themselves. */
-function writer(db) {
-  let made = 0;
-  let clock = 0;
-  const now = () => `2027-01-01T00:00:00.${String(++clock).padStart(6, "0")}Z`;
-  const cells = (data) => [
-    data.name,
-    data.type,
-    data.description,
-    data.allergens && JSON.stringify(data.allergens),
-    Number(data.half_gallon),
-    data.photo && JSON.stringify(data.photo),
-  ];
-
-  const run = (sql, ...values) =>
-    db
-      .prepare(sql)
-      .bind(...values)
-      .run();
-
-  const calls = [];
-
-  return {
-    calls,
-    async create(data) {
-      const id = `E${String(++made).padStart(4, "0")}`;
-      calls.push(["create", data.name]);
-
-      await run(
-        "INSERT INTO ec_flavors (name, type, description, allergens, half_gallon, photo, id, slug, status, created_at, updated_at, version, locale) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, 1, 'en')",
-        ...cells(data),
-        id,
-        id,
-        now(),
-        now(),
-      );
-
-      return id;
-    },
-    async settle(id, live, on) {
-      calls.push(["settle", live.name, on]);
-
-      await run(
-        "UPDATE ec_flavors SET name = ?, type = ?, description = ?, allergens = ?, half_gallon = ?, photo = ?, draft_revision_id = NULL, status = ?, updated_at = ? WHERE id = ?",
-        ...cells(live),
-        on ? "published" : "draft",
-        now(),
-        id,
-      );
-    },
-    async stage(id, draft) {
-      calls.push(["stage", draft.name]);
-      const revision = `R${++made}`;
-
-      await run(
-        "INSERT INTO revisions (id, collection, entry_id, data, created_at) VALUES (?, 'flavors', ?, ?, ?)",
-        revision,
-        id,
-        JSON.stringify(draft),
-        now(),
-      );
-
-      await run("UPDATE ec_flavors SET draft_revision_id = ? WHERE id = ?", revision, id);
-    },
-  };
-}
-
 /** A site whose Flavors entries match the stand-in Square. */
 async function site() {
   const db = await emdashDatabase();
   await addMenuPages(db);
 
-  await db
-    .prepare(
-      "CREATE TABLE ec_flavors (id, slug, status, created_at, updated_at, deleted_at, version, locale, live_revision_id, draft_revision_id, name, type, description, allergens, half_gallon, photo)",
-    )
-    .run();
+  await addFlavorsTable(db);
 
   const catalog = fakeCatalog(catalogOf(seed));
   const square = standInFor(catalog);
@@ -234,6 +164,7 @@ test("the same flavor changed in both: Square's box wins, the rest of the draft 
   const id = await type(plain.name, { description: "Ours", half_gallon: true });
 
   const theirs = catalog.flavor(plain.name);
+
   const definition = catalog.objects.find(
     (o) => o.custom_attribute_definition_data?.key === "flavor_description",
   );
@@ -406,10 +337,7 @@ test("an allergen only comes off by hand, never by bringing back an old version"
   const unticked = (await entry(withNuts.name)).draft;
   assert.equal(unticked.half_gallon, true);
   await publish(id);
-  assert.equal(
-    catalog.flavor(withNuts.name).custom_attribute_values.flavor_allergens,
-    undefined,
-  );
+  assert.equal(catalog.flavor(withNuts.name).custom_attribute_values.flavor_allergens, undefined);
 
   // Listed again, then the version from when it was unticked is brought back.
   await type(withNuts.name, { allergens: { contains: ["Nuts"], removed: [] } });

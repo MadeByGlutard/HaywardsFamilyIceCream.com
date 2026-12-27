@@ -34,7 +34,6 @@ import { CAPABILITIES } from "./capabilities.mjs";
 import { changeTubs, readTubs } from "./tubs";
 
 const reason = (error: unknown) => (error instanceof Error ? error.message : "That didn’t work.");
-const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 
 /** What the Flavors screens can't tell from an entry alone: how it stands in Square, and the lists to choose from. */
 async function flavorsView() {
