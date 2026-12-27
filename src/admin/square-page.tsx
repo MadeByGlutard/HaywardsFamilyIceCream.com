@@ -186,7 +186,7 @@ export function SquarePage() {
               variant="error"
               title={`${view.lost === 1 ? "A flavor is" : `${view.lost} flavors are`} missing allergens in Square`}
               description={
-                <a className="underline" href="/_emdash/admin/plugins/haywards-admin/flavors">
+                <a className="underline" href="/_emdash/admin/content/flavors">
                   Check under Flavors
                 </a>
               }
@@ -197,7 +197,7 @@ export function SquarePage() {
               variant="alert"
               title={`Deleted in Square: ${view.deleted.join(", ")}`}
               description={
-                <a className="underline" href="/_emdash/admin/plugins/haywards-admin/flavors">
+                <a className="underline" href="/_emdash/admin/content/flavors">
                   Put back or confirm under Flavors
                 </a>
               }

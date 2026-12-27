@@ -1,10 +1,12 @@
-import { definePlugin, getEmDashCollection } from "emdash";
+import { definePlugin, getEmDashCollection, type PluginContext } from "emdash";
 import { changeText, parseChange } from "./tub-flow";
 import { typesIn } from "../lib/catalog-text";
 import { neededBySite } from "../lib/needed.ts";
+import { STAND_IN } from "../square/api.ts";
 import {
   accessToEdit,
   connection,
+  copyToEntries,
   database,
   finishConnecting,
   runRefresh,
@@ -13,70 +15,94 @@ import {
   snapshot,
   startConnecting,
 } from "../square/connection.ts";
-import { saveFlavor, settleAllergens, settleDeleted, type FlavorEdit } from "../square/edit.ts";
-import type { FlavorDetails } from "../square/flavors.ts";
+import {
+  canTrash,
+  COLLECTION,
+  hideFlavor,
+  published,
+  publishFlavor,
+  readEntries,
+  readLinks,
+  stampRemoved,
+  type Photo,
+} from "../square/copy.ts";
+import { settleAllergens } from "../square/edit.ts";
+import { OURS } from "../square/entries.ts";
 import { allItems, changedSince, type SquareItem } from "../square/menus.ts";
 import { getLocation } from "../lib/site";
+import { CAPABILITIES } from "./capabilities.mjs";
 import { changeTubs, readTubs } from "./tubs";
 
 const reason = (error: unknown) => (error instanceof Error ? error.message : "That didn’t work.");
-const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 
+/** What the Flavors screens can't tell from an entry alone: how it stands in Square, and the lists to choose from. */
 async function flavorsView() {
-  const [{ flavors, deleted = [], at, errors }, { data: place }, locked] = await Promise.all([
+  const [{ flavors, errors }, { data: place }, links, rows, locked] = await Promise.all([
     snapshot(),
     getLocation(),
+    readLinks(database()),
+    readEntries(database()),
     accessToEdit().then(() => "", reason),
   ]);
 
+  const standing = [...links].map(([entry, { square, deleted }]) => {
+    const flavor = flavors.find(({ id }) => id === square);
+
+    return [
+      entry,
+      {
+        deleted: !!deleted,
+        lost: flavor?.lost,
+        soldOut: !!flavor?.soldOut,
+        /** What the site says it contains, whatever the draft says. */
+        contains: rows.find(({ id }) => id === entry)?.live.allergens?.contains ?? [],
+      },
+    ] as const;
+  });
+
   return {
-    flavors,
-    deleted,
-    at,
+    entries: Object.fromEntries(standing) as Record<string, (typeof standing)[number][1]>,
     errors,
     types: typesIn(place.flavorHeadings, flavors),
     allergens: [
       ...new Set([...place.allergenChoices, ...flavors.flatMap((flavor) => flavor.allergens)]),
     ],
     locked,
+    standIn: STAND_IN,
   };
 }
 
-export type FlavorsView = Awaited<ReturnType<typeof flavorsView>> & { error?: string };
+export type FlavorsView = Awaited<ReturnType<typeof flavorsView>>;
 
-/** Only what the form can set, whatever was sent. */
-function parseFlavor(input: unknown): FlavorDetails {
-  const flavor = (input ?? {}) as Record<string, unknown>;
+/** Runs a change to Square for an entry. If it fails, the entries catch up with Square first, then the reason is given. */
+async function inSquare(work: () => Promise<unknown>) {
+  try {
+    await work();
+  } catch (error) {
+    await copyToEntries();
 
-  const allergens = Array.isArray(flavor.allergens)
-    ? flavor.allergens.map(text).filter(Boolean)
-    : undefined;
-
-  // A missing list is a mistake, never "contains nothing".
-  if (!allergens) throw new Error("The allergens didn’t come through. Try again.");
-
-  return {
-    name: text(flavor.name).replace(/'/g, "’"),
-    type: text(flavor.type),
-    description: text(flavor.description),
-    allergens: [...new Set(allergens)],
-    halfGallon: !!flavor.halfGallon,
-    hidden: !!flavor.hidden,
-  };
+    return { cancel: true as const, reason: reason(error).slice(0, 500) };
+  }
 }
 
-const names = (value: unknown) => (Array.isArray(value) ? value.map(text).filter(Boolean) : []);
+const PHOTO_TYPES = ["image/jpeg", "image/png", "image/gif"];
+const MAX_PHOTO = 15_000_000;
 
-function parsePhoto(input: unknown): FlavorEdit["photo"] {
-  if (input === null || input === undefined) return input;
+/** A photo from the Media library, for Square. */
+const photoFrom = (media: PluginContext["media"]) => async (photo: Photo) => {
+  const file =
+    photo.id && photo.provider !== "external"
+      ? await media?.readBytes?.(photo.id, { maxBytes: MAX_PHOTO }).catch(() => {
+          throw new Error("The photo is missing, or too big for Square (15 MB).");
+        })
+      : undefined;
 
-  const [, type, data] =
-    text(input).match(/^data:(image\/(?:jpeg|png));base64,([A-Za-z0-9+/=]+)$/) ?? [];
+  if (!file) throw new Error("Choose the photo from the Media library, or upload it there.");
+  if (!PHOTO_TYPES.includes(file.mimeType))
+    throw new Error("Square only takes JPEG, PNG and GIF photos. Choose another.");
 
-  if (!data) throw new Error("That photo can’t be used. Choose a JPEG or PNG.");
-
-  return { type, bytes: Uint8Array.from(atob(data), (c) => c.charCodeAt(0)).buffer };
-}
+  return { type: file.mimeType, bytes: file.bytes.slice().buffer };
+};
 
 async function squareView() {
   const [
@@ -115,6 +141,12 @@ async function squareView() {
 
 export type SquareView = Awaited<ReturnType<typeof squareView>>;
 
+/** Longer than Square may take over every request in a save. */
+const SQUARE_MS = 120_000;
+
+const isOurs = (origin: { source: string; pluginId?: string }) =>
+  origin.source === OURS.source && origin.pluginId === OURS.pluginId;
+
 export const createPlugin = () =>
   definePlugin({
     id: "haywards-admin",
@@ -124,25 +156,73 @@ export const createPlugin = () =>
     version: "2.0.0",
     storage: {
       square: { indexes: [] },
+      links: { indexes: [] },
       tubs: { indexes: ["hard", "back", "front", "cab"] },
       tubLog: { indexes: ["at"] },
     },
-    capabilities: ["hooks.content-policy:register", "content:read"],
+    capabilities: CAPABILITIES,
     hooks: {
-      // Every page needs these two; without them the whole site is down.
-      "content:beforeUnpublish": {
+      "content:beforeSave": {
         handler: async (event) => {
-          const needed = await neededBySite(event.collection, String(event.content.id));
+          if (event.collection !== COLLECTION || !event.id) return;
+          const allergens = await stampRemoved(database(), event.id, event.content.allergens);
+          if (allergens) return { ...event.content, allergens };
+        },
+      },
+      // A flavor is published once Square has saved it. Not when it's the site catching up with Square.
+      "content:beforePublish": {
+        timeout: SQUARE_MS,
+        handler: async (event, ctx) => {
+          if (event.collection !== COLLECTION || isOurs(event.origin)) return;
+
+          return inSquare(async () =>
+            publishFlavor(
+              database(),
+              await accessToEdit(),
+              String(event.content.id),
+              photoFrom(ctx.media),
+            ),
+          );
+        },
+      },
+      "content:afterPublish": {
+        handler: async ({ collection, content }) => {
+          if (collection === COLLECTION) await published(database(), String(content.id));
+        },
+      },
+      "content:beforeUnpublish": {
+        timeout: SQUARE_MS,
+        handler: async (event) => {
+          const id = String(event.content.id);
+
+          if (event.collection === COLLECTION && !isOurs(event.origin))
+            return inSquare(async () => hideFlavor(database(), await accessToEdit(), id));
+
+          // Every page needs these two; without them the whole site is down.
+          const needed = await neededBySite(event.collection, id);
           if (needed) return { cancel: true, reason: needed };
         },
       },
+      "content:afterUnpublish": {
+        handler: async ({ collection, content }) => {
+          if (collection === COLLECTION) await published(database(), String(content.id));
+        },
+      },
       "content:beforeDelete": {
-        handler: async (event) => !(await neededBySite(event.collection, event.id)),
+        handler: async (event) =>
+          event.collection === COLLECTION
+            ? canTrash(database(), event.id)
+            : !(await neededBySite(event.collection, event.id)),
+      },
+      "content:afterDelete": {
+        timeout: SQUARE_MS,
+        handler: async (event) => {
+          if (event.collection === COLLECTION) await runRefresh();
+        },
       },
     },
     admin: {
       pages: [
-        { path: "/flavors", label: "Flavors", icon: "ice-cream", group: "Menu & flavors" },
         { path: "/tubs", label: "Tub counts", icon: "snowflake", group: "Menu & flavors" },
         { path: "/square", label: "Square", icon: "list", group: "Menu & flavors" },
       ],
@@ -150,48 +230,58 @@ export const createPlugin = () =>
         { name: "square-items", label: "Square items", fieldTypes: ["json"] },
         { name: "square-menu", label: "Square menu", fieldTypes: ["json"] },
         { name: "square-part", label: "Part of a Square menu", fieldTypes: ["json"] },
+        { name: "flavor-type", label: "Type of flavor", fieldTypes: ["string"] },
+        { name: "flavor-allergens", label: "Allergens in a flavor", fieldTypes: ["json"] },
       ],
     },
     routes: {
-      // The Flavors list in Square, as the site last read it.
+      // How each entry in Flavors stands in Square.
       flavors: { permission: "content:read", handler: flavorsView },
-      // { id?, flavor, was, photo? } saves one in Square; { settle, putBack } settles allergens
-      // that went missing there, and { deleted, putBack } a flavor deleted there.
-      "flavors-save": {
-        permission: "content:publish_any",
-        handler: async (ctx): Promise<FlavorsView> => {
+      // Catches the entries up with Square's list, as last read, and says how many are left.
+      "flavors-copy": {
+        permission: "content:read",
+        handler: async (ctx) => {
           if (ctx.request.method !== "POST") throw new Error("Nothing to do.");
 
-          const input = (ctx.input ?? {}) as Record<string, unknown>;
-          let error: string | undefined;
+          return copyToEntries();
+        },
+      },
+      // { id, putBack } settles allergens that went missing in Square.
+      "flavors-settle": {
+        permission: "content:publish_any",
+        handler: async (ctx) => {
+          const { id, putBack } = (ctx.input ?? {}) as { id?: string; putBack?: boolean };
+          const { square } = (await readLinks(database())).get(id ?? "") ?? {};
+          const lost = (await snapshot()).flavors.find((flavor) => flavor.id === square)?.lost;
+          if (ctx.request.method !== "POST" || !square || !lost) throw new Error("Nothing to do.");
 
-          try {
-            const access = await accessToEdit();
-            if (Array.isArray(input.settle))
-              await settleAllergens(
-                database(),
-                access,
-                input.settle.map((one) => ({
-                  id: text(one?.id),
-                  allergens: names(one?.allergens),
-                })),
-                !!input.putBack,
-              );
-            else if (input.deleted)
-              await settleDeleted(database(), access, text(input.deleted), !!input.putBack);
-            else
-              await saveFlavor(database(), access, {
-                id: text(input.id) || undefined,
-                flavor: parseFlavor(input.flavor),
-                was: input.was ? parseFlavor(input.was) : undefined,
-                seen: names(input.seen),
-                photo: parsePhoto(input.photo),
-              });
-          } catch (failed) {
-            error = reason(failed);
-          }
+          const failed = await inSquare(async () =>
+            settleAllergens(
+              database(),
+              await accessToEdit(),
+              [{ id: square, allergens: lost }],
+              !!putBack,
+            ),
+          );
 
-          return { ...(await flavorsView()), error };
+          if (!failed) await copyToEntries();
+
+          return { error: failed?.reason };
+        },
+      },
+      // Previews only: { id, change } changes the stand-in for Square, as someone there might.
+      "stand-in": {
+        permission: "content:publish_any",
+        handler: async (ctx) => {
+          const { id, change } = (ctx.input ?? {}) as { id?: string; change?: string };
+          const { square } = (await readLinks(database())).get(id ?? "") ?? {};
+          if (!STAND_IN || ctx.request.method !== "POST" || !square)
+            throw new Error("Nothing to do.");
+
+          await (await import("../square/stand-in.ts")).pretend(square, change ?? "");
+          await runRefresh();
+
+          return {};
         },
       },
       // Tub counts: staff only (contributors and up), never shown on the site.

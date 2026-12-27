@@ -1,4 +1,5 @@
-// The site's own admin pages: flavors, tub counts and the connection to Square.
+// The site's own admin pages, and what Flavors adds to EmDash's: tub counts and the connection to Square.
+import { CAPABILITIES } from "./capabilities.mjs";
 
 /** @returns {import("emdash").PluginDescriptor} */
 export function haywardsAdmin() {
@@ -11,9 +12,8 @@ export function haywardsAdmin() {
     format: "native",
     entrypoint: "/src/admin/plugin.ts",
     adminEntry: "/src/admin/admin.tsx",
-    capabilities: ["hooks.content-policy:register", "content:read"],
+    capabilities: CAPABILITIES,
     adminPages: [
-      { path: "/flavors", label: "Flavors", icon: "ice-cream", group: "Menu & flavors" },
       { path: "/tubs", label: "Tub counts", icon: "snowflake", group: "Menu & flavors" },
       { path: "/square", label: "Square", icon: "list", group: "Menu & flavors" },
     ],

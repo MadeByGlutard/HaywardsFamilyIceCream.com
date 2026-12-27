@@ -10,8 +10,8 @@ export default {
   bucket: PRODUCTION_R2,
   /**
    * What to copy from plugins' storage: `true` for a whole collection, or a list of IDs. The rest stays behind.
-   * Here, what was last read from Square and the tub counts, and not the switch that lets a copy change
+   * Here, what was last read from Square, which flavor there each entry in Flavors is, and the tub counts, and not the switch that lets a copy change
    * Square or the log of who moved a tub.
    */
-  pluginData: { "haywards-admin": { square: ["snapshot"], tubs: true } },
+  pluginData: { "haywards-admin": { square: ["snapshot"], links: true, tubs: true } },
 };

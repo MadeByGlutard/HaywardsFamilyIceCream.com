@@ -15,6 +15,9 @@ import { haywardsAdmin } from "./src/admin/index.mjs";
 // Production has no Access in front of it and keeps email and password.
 const isPreview = !!process.env.PREVIEW_D1_NAME;
 
+// Previews change a stand-in for Square kept in their own database, never Square (src/square/stand-in.ts).
+const squareStandIn = isPreview || !!process.env.SQUARE_STAND_IN;
+
 const accessSignIn = {
   auth: access({
     teamDomain: "misty-night-ed60.cloudflareaccess.com",
@@ -85,7 +88,10 @@ export default defineConfig({
   ],
   devToolbar: { enabled: false },
   vite: {
-    define: { __ACCESS_SIGN_IN__: JSON.stringify(isPreview) },
+    define: {
+      __ACCESS_SIGN_IN__: JSON.stringify(isPreview),
+      __SQUARE_STAND_IN__: JSON.stringify(squareStandIn),
+    },
     server: { allowedHosts: ["terminal.local"], strictPort: true },
   },
 });

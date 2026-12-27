@@ -124,7 +124,15 @@ test("seed content invents no closing times, prices or dates", () => {
 
 test("the forms stay short, with no prices", () => {
   // Store info, Pages and periods also hold the text and photos that used to be in the templates (Nov 2026).
-  const most = { schedule: 12, menu_wording: 4, store: 23, jobs: 3, site_pages: 17, posts: 5 };
+  const most = {
+    schedule: 12,
+    menu_wording: 4,
+    flavors: 6,
+    store: 23,
+    jobs: 3,
+    site_pages: 17,
+    posts: 5,
+  };
 
   assert.deepEqual(
     seed.collections.map((c) => c.slug),

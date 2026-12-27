@@ -15,11 +15,12 @@ Read README.md first. EmDash's docs: https://docs.emdashcms.com/
 
 ## Architecture
 
-- One owner per fact: Square has the menu and the flavors, EmDash has everything else. Don't copy one into the other.
+- One owner per fact: Square has the menu and the flavors, EmDash has everything else. The one copy is Flavors' entries (`src/square/copy.ts`): staff edit them, Square wins, and pages never read them.
 - `src/square/`: the only code that talks to Square. Pages and the admin read `snapshot()`. Every write goes through the gate in `flavors.ts`; never add a way around it.
 - `seed/seed.json`: schema and starting content, the only definition of both. Keep the forms short: add a field only when staff will use it. `seed/square.json`: the menus and flavors a new copy starts with.
 - `src/lib/site.ts`: store info, pages and their bands. `src/lib/catalog.ts`: the menu and flavors as pages show them. `src/lib/schedule.ts`: which period is on.
-- `src/admin/`: Flavors, Tub counts and Square in the admin.
+- `src/square/stand-in.ts`: previews change this in place of Square. Never let a preview build reach Square.
+- `src/admin/`: Tub counts and Square in the admin, and what Flavors adds to EmDash's own list and editor.
 - `src/layouts/Base.astro`: common masthead, menu, SEO hooks and footer.
 - `src/pages/`: server-rendered pages. Words staff might change come from EmDash; plain interface labels (Menu, Close, Call) stay in the code.
 - `src/styles/theme.css`: responsive newspaper design.

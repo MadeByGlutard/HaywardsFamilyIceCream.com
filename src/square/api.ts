@@ -32,7 +32,12 @@ export class SquareUnreachable extends Error {
   }
 }
 
+/** Set when the site is built (astro.config.mjs): on for previews, so they can't reach Square whatever they're given. */
+export const STAND_IN = typeof __SQUARE_STAND_IN__ !== "undefined" && __SQUARE_STAND_IN__;
+
 async function post(path: string, body: unknown, token?: string) {
+  if (STAND_IN) return (await import("./stand-in.ts")).answer(path, body);
+
   const response = await fetch(`${SQUARE}${path}`, {
     method: "POST",
     headers: {
