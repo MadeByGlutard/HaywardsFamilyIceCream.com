@@ -225,7 +225,7 @@ export function toFlavors({ list, definitions }: FlavorList): Flavor[] {
 const sorted = (names: string[]) => names.toSorted().join();
 
 /** The form saves curly apostrophes and no stray spaces. Square may hold either, and that isn't a change. */
-const tidy = (text: string) => text.trim().replace(/'/g, "’");
+export const tidy = (text: string) => text.trim().replace(/'/g, "’");
 
 /** Whether two flavors say the same, apart from what only Square sets. */
 export const sameDetails = (a: FlavorDetails, b: FlavorDetails) =>
@@ -249,7 +249,7 @@ export interface Settled {
   allergens: string[];
 }
 
-const keyOf = (flavor: Pick<Flavor, "name" | "type">) =>
+export const nameKey = (flavor: Pick<Flavor, "name" | "type">) =>
   squareName(flavor)
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, "");
@@ -265,7 +265,7 @@ export function keepAllergens(flavors: Flavor[], known: KnownAllergens[], settle
     const seen = settled.filter(({ id }) => id === flavor.id).flatMap(({ allergens }) => allergens);
 
     const before = known
-      .filter((one) => one.id === flavor.id || one.name === keyOf(flavor))
+      .filter((one) => one.id === flavor.id || one.name === nameKey(flavor))
       .flatMap((one) => one.allergens);
 
     const lost = [...new Set(before)].filter(
@@ -277,10 +277,10 @@ export function keepAllergens(flavors: Flavor[], known: KnownAllergens[], settle
 
   const now = kept
     .filter(({ allergens }) => allergens.length)
-    .map((flavor) => ({ id: flavor.id, name: keyOf(flavor), allergens: flavor.allergens }));
+    .map((flavor) => ({ id: flavor.id, name: nameKey(flavor), allergens: flavor.allergens }));
 
   const gone = known.filter(
-    (one) => !kept.some((flavor) => flavor.id === one.id || keyOf(flavor) === one.name),
+    (one) => !kept.some((flavor) => flavor.id === one.id || nameKey(flavor) === one.name),
   );
 
   return { flavors: kept, known: [...now, ...gone] };
@@ -299,10 +299,10 @@ export function deletedFlavors(
   const gone = [...deleted, ...before].filter(
     (flavor) =>
       !settled.some(({ id }) => id === flavor.id) &&
-      !now.some((one) => one.id === flavor.id || keyOf(one) === keyOf(flavor)),
+      !now.some((one) => one.id === flavor.id || nameKey(one) === nameKey(flavor)),
   );
 
-  return [...new Map(gone.map(({ lost: _lost, ...flavor }) => [keyOf(flavor), flavor])).values()];
+  return [...new Map(gone.map(({ lost: _lost, ...flavor }) => [nameKey(flavor), flavor])).values()];
 }
 
 /**

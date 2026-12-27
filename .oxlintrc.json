@@ -5,7 +5,7 @@
   "categories": { "correctness": "error", "suspicious": "error" },
   "rules": {
     "no-nested-ternary": "error",
-    "no-underscore-dangle": ["error", { "allow": ["__ACCESS_SIGN_IN__"] }],
+    "no-underscore-dangle": ["error", { "allow": ["__ACCESS_SIGN_IN__", "__SQUARE_STAND_IN__"] }],
     // Blank lines, which oxfmt keeps but never adds: after imports, around anything that spans
     // lines, and before a return.
     "stylistic/padding-line-between-statements": [

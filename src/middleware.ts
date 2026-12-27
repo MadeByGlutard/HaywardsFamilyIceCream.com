@@ -1,5 +1,5 @@
 import { defineMiddleware } from "astro:middleware";
-import { withSharedAdmin } from "./admin/shared";
+import { sayWhyNotDeleted, withSharedAdmin } from "./admin/shared";
 import { firstRun, isSetup } from "./lib/first-run";
 
 // Previews are already signed in by Cloudflare Access, so the sign-in page leads to the admin.
@@ -30,6 +30,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
     // Previews on the custom domain don't get workers.dev's automatic no-index header.
     response.headers.set("X-Robots-Tag", "noindex");
   }
+
+  if (request.method === "DELETE") return sayWhyNotDeleted(url.pathname, response);
 
   return request.method === "GET" ? withSharedAdmin(context, response) : response;
 });

@@ -5,7 +5,9 @@
  */
 import { env } from "cloudflare:workers";
 import { decodePluginSettingValue, encryptPluginSetting } from "emdash";
-import { approvalAddress, connect, type SquareAccess, type SquareApp } from "./api.ts";
+import { approvalAddress, connect, STAND_IN, type SquareAccess, type SquareApp } from "./api.ts";
+import { copyFlavors } from "./copy.ts";
+import { withEntries } from "./entries.ts";
 import { readRecord, readSnapshot, refresh, writeRecord } from "./snapshot.ts";
 
 const PLUGIN = "haywards-admin";
@@ -60,14 +62,27 @@ export const saveWebhookKey = (key: string) => write("squareWebhook", key);
 /** The site's snapshot, for pages and the admin. */
 export const snapshot = () => readSnapshot(database());
 
+const square = async () =>
+  STAND_IN ? (await import("./stand-in.ts")).STAND_IN_ACCESS : read<SquareAccess>("square");
+
+/** Brings the Flavors entries up to date with the snapshot, and says how many are left. Never throws. */
+export const copyToEntries = () =>
+  withEntries((entries) => copyFlavors(database(), entries)).catch((error) => {
+    console.error("[square] couldn’t copy flavors:", error instanceof Error ? error.message : error);
+
+    return 0;
+  });
+
 /** Reads Square again, if it's connected. Never throws. The cron clears pages its own way (src/worker.ts). */
 export async function runRefresh(purge?: () => Promise<void>) {
   try {
-    const access = await read<SquareAccess>("square");
+    const access = await square();
     if (access) await refresh(database(), access, { purge });
   } catch (error) {
     console.error("[square] couldn’t refresh:", error instanceof Error ? error.message : error);
   }
+
+  await copyToEntries();
 }
 
 /** Every copy of the site shares Hayward's one Square account, so none changes it until an admin turns that on there. */
@@ -76,12 +91,12 @@ export const setEditing = (on: boolean) => writeRecord(database(), "editing", { 
 
 /** Access for a write, or why there is none. */
 export async function accessToEdit() {
-  const access = await read<SquareAccess>("square");
+  const access = await square();
   if (!access)
     throw new Error(
       "Square isn’t connected yet. An admin can connect it under Menu & flavors, Square.",
     );
-  if (!(await canEdit()))
+  if (!STAND_IN && !(await canEdit()))
     throw new Error(
       "This copy of the site is set not to change Square. An admin can turn that on under Menu & flavors, Square.",
     );
@@ -91,6 +106,8 @@ export async function accessToEdit() {
 
 /** For the admin page: what is set up, without any secret. */
 export async function connection() {
+  if (STAND_IN) return { connected: true, editing: true, appId: "stand-in", webhook: false };
+
   const editing = await canEdit();
 
   try {
@@ -113,6 +130,8 @@ export type SquareConnection = Awaited<ReturnType<typeof connection>>;
 
 /** Keeps the app's ID and secret until the approval comes back, and gives Square's approval page. */
 export async function startConnecting(input: { appId?: string; appSecret?: string }, user: string) {
+  if (STAND_IN) throw new Error("This copy of the site has a stand-in for Square, not Square itself.");
+
   const appId = input.appId?.trim() ?? "";
 
   // Connecting again with the same app needs no retyping.

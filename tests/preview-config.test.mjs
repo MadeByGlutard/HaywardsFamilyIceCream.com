@@ -20,6 +20,8 @@ before(async () => {
   for (const [plugin, collection, id] of [
     ["haywards-admin", "square", "snapshot"],
     ["haywards-admin", "square", "editing"],
+    ["haywards-admin", "square", "stand-in"],
+    ["haywards-admin", "links", "e1"],
     ["haywards-admin", "tubs", "f1"],
     ["haywards-admin", "tubLog", "t1"],
     ["auth:password", "credentials", "u1"],
@@ -60,6 +62,7 @@ test("the content is production’s", () => {
 
 test("a copy can’t change Square, and keeps the menu and tub counts", () => {
   assert.deepEqual(preview.rows("SELECT collection, id FROM _plugin_storage ORDER BY collection"), [
+    { collection: "links", id: "e1" },
     { collection: "square", id: "snapshot" },
     { collection: "tubs", id: "f1" },
   ]);

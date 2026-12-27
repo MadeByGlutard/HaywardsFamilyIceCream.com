@@ -49,3 +49,15 @@ export async function withSharedAdmin(context: APIContext, response: Response): 
 
   return response;
 }
+
+/** EmDash says only "Delete blocked by plugin hook", with no way for the hook to give its reason. */
+export async function sayWhyNotDeleted(path: string, response: Response): Promise<Response> {
+  if (response.ok || !path.startsWith("/_emdash/api/content/flavors/")) return response;
+  const body = (await response.json()) as { error?: { code?: string; message?: string } };
+
+  if (body.error?.code === "DELETE_BLOCKED")
+    body.error.message =
+      "This flavor is still in Square. Unpublish it to take it off the site, or delete it in Square first.";
+
+  return new Response(JSON.stringify(body), response);
+}

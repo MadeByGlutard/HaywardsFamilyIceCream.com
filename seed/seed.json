@@ -174,6 +174,66 @@
       ]
     },
     {
+      "slug": "flavors",
+      "label": "Flavors",
+      "labelSingular": "Flavor",
+      "icon": "ice-cream",
+      "supports": ["drafts", "revisions", "no-scheduling"],
+      "routable": false,
+      "hasSeo": false,
+      "sortOrder": 2,
+      "group": "Menu & flavors",
+      "titleField": "name",
+      "description": "The Flavors list in Square. Publish saves a flavor there and on the site. Unpublish takes it off the site and keeps it in Square.",
+      "admin": {
+        "listColumns": ["type", "half_gallon"],
+        "quickCreate": false
+      },
+      "fields": [
+        {
+          "slug": "name",
+          "label": "Name",
+          "type": "string",
+          "required": true,
+          "searchable": true,
+          "validation": {
+            "maxLength": 200
+          }
+        },
+        {
+          "slug": "type",
+          "label": "Type",
+          "type": "string",
+          "required": true,
+          "widget": "haywards-admin:flavor-type"
+        },
+        {
+          "slug": "description",
+          "label": "Description",
+          "type": "text",
+          "validation": {
+            "maxLength": 255
+          }
+        },
+        {
+          "slug": "allergens",
+          "label": "Contains",
+          "type": "json",
+          "widget": "haywards-admin:flavor-allergens"
+        },
+        {
+          "slug": "half_gallon",
+          "label": "Sold in half gallons",
+          "type": "boolean"
+        },
+        {
+          "slug": "photo",
+          "label": "Photo",
+          "type": "image"
+        }
+      ]
+    },
+    {
       "slug": "store",
       "label": "Store info",
       "labelSingular": "Store info",
@@ -735,6 +795,7 @@
         }
       }
     ],
+    "flavors": [],
     "menu_wording": [
       {
         "id": "cones-and-toppings-cones",
