@@ -43,6 +43,8 @@ export default defineConfig({
     emdash({
       database: d1({ binding: "DB", session: "auto", coalesce: true }),
       storage: r2({ binding: "MEDIA" }),
+      // Cloudflare resizes photos up to 20 MB. A bigger one would reach visitors at full size.
+      maxUploadSize: 20_000_000,
       // Staff sign in with email and password (README, Sign-in). Access does it on previews.
       authProviders: isPreview ? [] : [passwordAuth()],
       // Plugins installed from EmDash's registry run sandboxed, apart from the site.
