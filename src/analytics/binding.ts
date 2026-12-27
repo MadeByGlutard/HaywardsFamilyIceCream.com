@@ -1,13 +1,13 @@
 /**
  * Answers the Analytics plugin's questions from Cloudflare's SQL binding.
  *
- * The plugin only knows how to ask Cloudflare's GraphQL API, with an API token. Its three queries are answered here
+ * The plugin only knows how to ask Cloudflare's GraphQL API, with an API token. Its two queries are answered here
  * instead, in GraphQL's shape, so the plugin itself is used as published. It is pinned in package.json: a new version
  * may ask something else, which tests/analytics.test.mjs would show.
  */
 import type { AnalyticsSQLBinding } from "@cloudflare/workers-types";
 
-/** What the plugin sends along with a query. It never asks for more than 8 days at once, except to list sites. */
+/** What the plugin sends along with a query. It never asks for more than 8 days at once. */
 interface Variables {
   since: string;
   until: string;
@@ -104,16 +104,6 @@ async function answer(sql: AnalyticsSQLBinding, siteTag: string, query: string, 
       rumPageloadEventsAdaptiveGroups: await by(
         { date: DAY, requestPath: "requestPath" },
         "date ASC",
-        EVERY,
-      ),
-    };
-
-  // Every site in the account, for the plugin. This one is all it gets.
-  if (query.includes("query EmDashAnalyticsSites("))
-    return {
-      rumPageloadEventsAdaptiveGroups: await by(
-        { siteTag: "siteTag", requestHost: "requestHost" },
-        "views DESC",
         EVERY,
       ),
     };

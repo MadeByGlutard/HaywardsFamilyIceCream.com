@@ -17,13 +17,11 @@ const ROW = {
 };
 
 /** Opens the plugin's own page, with a pretend ANALYTICS_SQL that has 193 views and 190 visits for today. */
-async function open(input = {}, { fails = false } = {}) {
+async function open(input = {}, { failed } = {}) {
   const asked = [];
 
   const sql = {
     query: async (question) => {
-      if (fails) throw new Error("no such dataset");
-
       asked.push(question);
 
       const [, columns] = /^SELECT (.+?), COUNT/.exec(question.query);
@@ -41,7 +39,8 @@ async function open(input = {}, { fails = false } = {}) {
   };
 
   const plugin = withBinding(() => sql, { siteTag: "this-site", hosts: "example.com" });
-  const kept = new Map();
+  // What the plugin keeps of its last sync.
+  const kept = new Map([["state", { phase: "overview", lastError: failed }]]);
 
   const ctx = {
     settings: { list: async () => [] },
@@ -84,11 +83,24 @@ test("the plugin shows what the binding answers", async () => {
   }
 });
 
-test("nothing asks for a token or an account", async () => {
-  const { page } = await open({ type: "block_action", action_id: "analytics:setup", value: "30" });
+test("the page has the three periods, and no other buttons", async () => {
+  const { page } = await open();
+  const [{ elements }] = JSON.parse(page).blocks;
 
-  assert.match(page, /"check":"Cloudflare access","status":"OK"/);
-  assert.match(page, /"check":"Site tag","status":"OK"/);
+  assert.deepEqual(
+    elements.map(({ label }) => label),
+    ["7 days", "30 days", "90 days"],
+  );
+  assert.doesNotMatch(page, /dash\.cloudflare\.com|analytics:setup|\/analytics\/content/);
+  assert.deepEqual(
+    analytics.adminPages.map(({ label }) => label),
+    ["Analytics"],
+  );
+});
+
+test("nothing asks for a token or an account", async () => {
+  const { page } = await open();
+
   assert.doesNotMatch(page, /token|account/i);
   assert.deepEqual(Object.keys(analytics.settingsSchema), [
     "provider",
@@ -99,21 +111,9 @@ test("nothing asks for a token or an account", async () => {
   assert.ok(!analytics.capabilities.includes("network:request"));
 });
 
-test("links go to Cloudflare's dashboard without an account ID", async () => {
-  const { page } = await open();
-  const links = page.match(/https:\/\/dash\.cloudflare\.com[^"]*/g);
-
-  assert.deepEqual(
-    [...new Set(links)],
-    ["https://dash.cloudflare.com/?to=/:account/web-analytics"],
-  );
-});
-
 test("a failing binding says so instead of showing nothing", async () => {
-  const { page } = await open(
-    { type: "block_action", action_id: "analytics:setup", value: "30" },
-    { fails: true },
-  );
+  const { page } = await open({}, { failed: "no such dataset" });
 
   assert.match(page, /no such dataset/);
+  assert.doesNotMatch(page, /"label":"(Refresh|Check setup)"/);
 });
