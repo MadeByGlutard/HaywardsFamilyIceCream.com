@@ -57,7 +57,7 @@ async function post(path: string, body: unknown, token?: string) {
 const reason = (what: string, { status, json }: { status: number; json: any }) =>
   new Error(
     status === 401
-      ? "Square no longer accepts this connection. Reconnect it under Plugins, Square."
+      ? "Square no longer accepts this connection. Reconnect it under Menu & flavors, Square."
       : `${what}: ${status} ${json.errors?.map((error: any) => error.detail || error.code).join("; ") || json.message || ""}`.trim(),
   );
 

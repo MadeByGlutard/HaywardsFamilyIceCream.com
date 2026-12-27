@@ -142,9 +142,9 @@ export const createPlugin = () =>
     },
     admin: {
       pages: [
-        { path: "/flavors", label: "Flavors", icon: "ice-cream" },
-        { path: "/tubs", label: "Tub counts", icon: "snowflake" },
-        { path: "/square", label: "Square", icon: "list" },
+        { path: "/flavors", label: "Flavors", icon: "ice-cream", group: "Menu & flavors" },
+        { path: "/tubs", label: "Tub counts", icon: "snowflake", group: "Menu & flavors" },
+        { path: "/square", label: "Square", icon: "list", group: "Menu & flavors" },
       ],
       fieldWidgets: [
         { name: "square-items", label: "Square items", fieldTypes: ["json"] },

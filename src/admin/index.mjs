@@ -13,9 +13,9 @@ export function haywardsAdmin() {
     adminEntry: "/src/admin/admin.tsx",
     capabilities: ["hooks.content-policy:register", "content:read"],
     adminPages: [
-      { path: "/flavors", label: "Flavors", icon: "ice-cream" },
-      { path: "/tubs", label: "Tub counts", icon: "snowflake" },
-      { path: "/square", label: "Square", icon: "list" },
+      { path: "/flavors", label: "Flavors", icon: "ice-cream", group: "Menu & flavors" },
+      { path: "/tubs", label: "Tub counts", icon: "snowflake", group: "Menu & flavors" },
+      { path: "/square", label: "Square", icon: "list", group: "Menu & flavors" },
     ],
   };
 }
