@@ -64,7 +64,12 @@ export interface Link {
 export interface Entries {
   create(data: FlavorData): Promise<string>;
   /** Makes these the entry's fields, published or not, with no changes waiting. Gives the new `rev`. */
-  settle(id: string, live: FlavorData, published: boolean, rev?: string): Promise<string | undefined>;
+  settle(
+    id: string,
+    live: FlavorData,
+    published: boolean,
+    rev?: string,
+  ): Promise<string | undefined>;
   /** Unpublished changes on top. */
   stage(id: string, draft: FlavorData, rev?: string): Promise<void>;
 }
