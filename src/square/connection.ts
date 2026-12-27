@@ -1,5 +1,5 @@
 /**
- * The site's access to Square, set up by an admin in Plugins → Square and kept in EmDash's
+ * The site's access to Square, set up by an admin in Menu & flavors → Square and kept in EmDash's
  * settings table, encrypted with EMDASH_ENCRYPTION_KEY the way EmDash encrypts plugin secrets.
  * Nothing here is ever sent to a browser except the app ID, which isn't secret.
  */
@@ -78,10 +78,12 @@ export const setEditing = (on: boolean) => writeRecord(database(), "editing", { 
 export async function accessToEdit() {
   const access = await read<SquareAccess>("square");
   if (!access)
-    throw new Error("Square isn’t connected yet. An admin can connect it under Plugins, Square.");
+    throw new Error(
+      "Square isn’t connected yet. An admin can connect it under Menu & flavors, Square.",
+    );
   if (!(await canEdit()))
     throw new Error(
-      "This copy of the site is set not to change Square. An admin can turn that on under Plugins, Square.",
+      "This copy of the site is set not to change Square. An admin can turn that on under Menu & flavors, Square.",
     );
 
   return access;

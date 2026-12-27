@@ -53,7 +53,7 @@
         },
         {
           "slug": "start_date",
-          "label": "Starts",
+          "label": "First day (the time doesn’t matter)",
           "type": "datetime",
           "required": true,
           "indexed": true
@@ -89,7 +89,7 @@
         },
         {
           "slug": "button_url",
-          "label": "Home page button: the page or address it opens",
+          "label": "Home page button: where it goes (/trees, or an address with https://)",
           "type": "string"
         },
         {
@@ -139,7 +139,8 @@
       "supports": ["drafts", "revisions"],
       "routable": false,
       "hasSeo": false,
-      "sortOrder": 3,
+      "sortOrder": 2,
+      "group": "Menu & flavors",
       "titleField": "name",
       "description": "Square decides what’s on the menu, and most items show the name and sizes they have there. Add one here only to word it differently on the site.",
       "admin": {
@@ -181,7 +182,7 @@
       "supports": ["drafts", "revisions"],
       "routable": false,
       "hasSeo": false,
-      "sortOrder": 5,
+      "sortOrder": 6,
       "fields": [
         {
           "slug": "phone",
@@ -222,6 +223,11 @@
           "type": "string"
         },
         {
+          "slug": "contact_heading",
+          "label": "Bottom of every page: heading above the hours and phone",
+          "type": "string"
+        },
+        {
           "slug": "hours_label",
           "label": "Hours & directions: heading above the hours",
           "type": "string"
@@ -237,13 +243,48 @@
           "type": "string"
         },
         {
+          "slug": "directions_button",
+          "label": "Hours & directions, and the bottom of every page: directions button",
+          "type": "string"
+        },
+        {
+          "slug": "reopening_line",
+          "label": "On a break: hours line once the next open period has a date ({date} is the day)",
+          "type": "string"
+        },
+        {
+          "slug": "reopening_note",
+          "label": "On a break: banner sentence once the next open period has a date ({date} is the day)",
+          "type": "string"
+        },
+        {
           "slug": "allergy_note",
-          "label": "Allergy note (menu pages)",
+          "label": "Menu pages: allergy note",
           "type": "string"
         },
         {
           "slug": "empty_note",
-          "label": "When a flavor list is empty",
+          "label": "Flavors page: when a list is empty",
+          "type": "string"
+        },
+        {
+          "slug": "closing_call",
+          "label": "Tree lot: link to call, when the hours have no closing time",
+          "type": "string"
+        },
+        {
+          "slug": "email_button",
+          "label": "Join our team: email button",
+          "type": "string"
+        },
+        {
+          "slug": "hiring_label",
+          "label": "Join our team: label on open positions",
+          "type": "string"
+        },
+        {
+          "slug": "blog_empty",
+          "label": "Blog: when there are no posts",
           "type": "string"
         },
         {
@@ -264,16 +305,6 @@
           }
         },
         {
-          "slug": "capital_words",
-          "label": "Menu words that keep their capital",
-          "type": "json",
-          "widget": "field-kit:tags",
-          "options": {
-            "placeholder": "Add a word",
-            "helpText": "Press Enter after each one."
-          }
-        },
-        {
           "slug": "allergen_choices",
           "label": "Allergens to choose from under Flavors",
           "type": "json",
@@ -284,44 +315,14 @@
           }
         },
         {
-          "slug": "directions_button",
-          "label": "“Get directions” button",
-          "type": "string"
-        },
-        {
-          "slug": "email_button",
-          "label": "Join our team: email button",
-          "type": "string"
-        },
-        {
-          "slug": "hiring_label",
-          "label": "Join our team: label on open positions",
-          "type": "string"
-        },
-        {
-          "slug": "closing_call",
-          "label": "Tree lot: link to call, when the hours have no closing time",
-          "type": "string"
-        },
-        {
-          "slug": "contact_heading",
-          "label": "Bottom of every page: heading above the hours and phone",
-          "type": "string"
-        },
-        {
-          "slug": "blog_empty",
-          "label": "Blog: when there are no posts",
-          "type": "string"
-        },
-        {
-          "slug": "reopening_line",
-          "label": "On a break: hours line once the next open period has a date ({date} is the day)",
-          "type": "string"
-        },
-        {
-          "slug": "reopening_note",
-          "label": "On a break: banner sentence once the next open period has a date ({date} is the day)",
-          "type": "string"
+          "slug": "capital_words",
+          "label": "Menu words that keep their capital",
+          "type": "json",
+          "widget": "field-kit:tags",
+          "options": {
+            "placeholder": "Add a word",
+            "helpText": "Press Enter after each one."
+          }
         }
       ],
       "admin": {
@@ -374,7 +375,7 @@
       "supports": ["drafts", "revisions", "seo"],
       "routable": true,
       "hasSeo": false,
-      "sortOrder": 6,
+      "sortOrder": 3,
       "titleField": "title",
       "fields": [
         {
@@ -405,9 +406,20 @@
           }
         },
         {
-          "slug": "top_menu",
-          "label": "Show in the top menu",
-          "type": "boolean"
+          "slug": "content",
+          "label": "Text (History, Trees & wreaths and Join our team)",
+          "type": "portableText"
+        },
+        {
+          "slug": "photo",
+          "label": "Photo",
+          "type": "image"
+        },
+        {
+          "slug": "square_part",
+          "label": "Menu to show, from Square",
+          "type": "json",
+          "widget": "haywards-admin:square-part"
         },
         {
           "slug": "summary",
@@ -418,10 +430,9 @@
           }
         },
         {
-          "slug": "square_part",
-          "label": "Menu to show, from Square",
-          "type": "json",
-          "widget": "haywards-admin:square-part"
+          "slug": "top_menu",
+          "label": "Show in the top menu",
+          "type": "boolean"
         },
         {
           "slug": "band_headline",
@@ -463,18 +474,8 @@
           }
         },
         {
-          "slug": "content",
-          "label": "Text",
-          "type": "portableText"
-        },
-        {
-          "slug": "photo",
-          "label": "Photo",
-          "type": "image"
-        },
-        {
           "slug": "photos",
-          "label": "Photos",
+          "label": "Photos (Home and Trees & wreaths)",
           "type": "repeater",
           "validation": {
             "subFields": [
@@ -488,7 +489,7 @@
         },
         {
           "slug": "sources",
-          "label": "Sources",
+          "label": "Sources (History)",
           "type": "portableText"
         }
       ],
@@ -506,7 +507,7 @@
       "supports": ["drafts", "revisions", "seo"],
       "routable": true,
       "hasSeo": false,
-      "sortOrder": 7,
+      "sortOrder": 4,
       "titleField": "title",
       "urlPattern": "/blog/{slug}",
       "description": "Posts at /blog. The author is the post's byline.",
@@ -684,12 +685,24 @@
           "address_label": "Find us",
           "contact_label": "Call or write",
           "flavor_headings": [
-            { "name": "Ice cream" },
-            { "name": "Sherbet" },
-            { "name": "Frozen yogurt" },
-            { "name": "Sorbet" },
-            { "name": "Vegan" },
-            { "name": "No sugar added" }
+            {
+              "name": "Ice cream"
+            },
+            {
+              "name": "Sherbet"
+            },
+            {
+              "name": "Frozen yogurt"
+            },
+            {
+              "name": "Sorbet"
+            },
+            {
+              "name": "Vegan"
+            },
+            {
+              "name": "No sugar added"
+            }
           ],
           "map_name": "Hayward's Ice Cream of Milford",
           "town_line": "Milford, New Hampshire",

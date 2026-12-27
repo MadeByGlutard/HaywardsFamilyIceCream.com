@@ -211,10 +211,9 @@ differs in Hayward's, Pizza Academy and Magnusson Farm.
 | Blog         | `posts`        | Posts                                                                |
 
 The seed is the only definition of these: there are no upgrades in code. After launch, a new field is
-added under Content Types on the live site and to the seed, so new copies have it too.
-The one exception is for now: `src/lib/store-lists.ts` moves Store info's three lists out of their old text boxes, by
-itself, the first time someone opens the admin after the deploy. The old boxes stay, last in Store info and marked "No
-longer used". Lists are edited with EmDash's `@emdash-cms/plugin-field-kit`, as on Pizza Academy and Magnusson Farm.
+added under Content Types on the live site and to the seed, so new copies have it too. So is a new label, order or
+folder, or a field taken out: a deploy changes none of them. Lists are edited with EmDash's
+`@emdash-cms/plugin-field-kit`, as on Pizza Academy and Magnusson Farm.
 
 `src/lib/first-run.ts` does the three things a seed can't: add the photos (`seed/photos.json`), fill in
 the pages' SEO panels (`seed/seo.json`), and take out EmDash's stock categories and tags.
@@ -242,7 +241,7 @@ EmDash's own Menus hold the navigation (`primary`, which links to Pages: all of 
   Join our team and Blog are footer-only pages in Main navigation (see Pages, "Show in the top menu").
 - Staff can preview another date with `?today=2026-12-01` or a period with `?period=trees` (or `summer`;
   a published period with no start date yet is shown as of today).
-- **Tub counts** (Plugins → Tub counts, `src/admin/tubs.ts`, `tub-flow.ts` and `tub-counts.tsx`):
+- **Tub counts** (Menu & flavors → Tub counts, `src/admin/tubs.ts`, `tub-flow.ts` and `tub-counts.tsx`):
   staff only, built around where a tub is: Hardening (just made) → Back freezer → Front freezer →
   Cabinets. The first three are counts; Cabinets is In or Out, one tub per flavor in its slot. On a
   wide screen (1024px and up) the page is one table of every flavor A–Z with a search box, "Made a
@@ -265,7 +264,8 @@ EmDash's own Menus hold the navigation (`primary`, which links to Pages: all of 
 
 Anything staff can manage in the admin lives there, not in this repository:
 
-- **Redirects** are under Redirects in the admin. The seed starts them with `/home` → `/`: EmDash
+- **Redirects** are at `/admin/redirects`. The sidebar leaves them out, because EmDash adds the usual
+  ones itself. The seed starts them with `/home` → `/`: EmDash
   gives the Home page the address `/home`, which its View link and the sitemap use. EmDash also
   adds one when a page's slug changes.
 - **The sitemap** is EmDash's own (`/sitemap.xml`): published pages and posts, minus any marked
@@ -324,7 +324,7 @@ Anything staff can manage in the admin lives there, not in this repository:
 
 - **The snapshot** is one record in the plugin's storage: the menus and every flavor. A reading
   replaces it only if it is complete and valid, the menus and the flavors each by themselves. If Square is
-  down, or a page is missing or empty there, the last good one stays and Plugins → Square says why.
+  down, or a page is missing or empty there, the last good one stays and Menu & flavors → Square says why.
   Until Square is first read, `seed/square.json` stands in, read from Square on 2026-12-24.
 - **When it's read:** on Square's `catalog.version.updated` webhook (`/api/square-webhook`), once
   an hour at :17, on Check Square now, and after every change made here. If anything changed, the
@@ -337,12 +337,12 @@ Anything staff can manage in the admin lives there, not in this repository:
   until it's back, or someone accepts the change on that page. Names show in sentence case; the words that keep their
   capital are in Store info. Prices are never stored.
 - **Menu wording** replaces an item's name and sizes where the site should say it differently. One can stand
-  for several items (balsam's sizes) and several for one. When Square changes such an item, Plugins → Square and
+  for several items (balsam's sizes) and several for one. When Square changes such an item, Menu & flavors → Square and
   the entry itself say so.
 - **Flavors** are one modifier list called **Flavors**. Type, description, allergens and half gallons are
   custom attributes only this app can see; the photo is Square's own, and "On the website" is Square's
   "hidden online". The type is in the name in Square for anything but ice cream ("Vanilla (Vegan)"). A new type is a
-  new line in Store info. Flavors are never deleted from here: take one off the website, or delete it in Square.
+  new heading in Store info. Flavors are never deleted from here: take one off the website, or delete it in Square.
 - **Allergens** can't quietly disappear. The snapshot remembers every one ever listed. If one goes
   missing in Square, by mistake or because the flavor was deleted and made again, the site keeps it and the Flavors
   and Square pages show it until someone puts it back or says it was meant. None listed never means "free of".
@@ -355,7 +355,7 @@ Anything staff can manage in the admin lives there, not in this repository:
   back until someone says it's gone for good. Put back, it is a new modifier: tub counts start over, and a price or
   sold out set in Square isn't restored.
 - **Changing Square is off on every copy**, the live site included, until an admin turns it on there in
-  Plugins → Square. They all share Hayward's one Square account.
+  Menu & flavors → Square. They all share Hayward's one Square account.
 - **Secrets** (the app's secret, the refresh token, the webhook key) are in `options`, encrypted with
   `EMDASH_ENCRYPTION_KEY`, and never go back to a browser. The refresh token doesn't expire.
 
@@ -363,7 +363,7 @@ Anything staff can manage in the admin lives there, not in this repository:
 
 Each copy of the site is connected from its own admin, with the Square application "Hayward's Website":
 
-1. Open Plugins → Square. In Square's Developer Console (Production, OAuth), set the redirect URL to the
+1. Open Menu & flavors → Square. In Square's Developer Console (Production, OAuth), set the redirect URL to the
    address the page shows. The app holds only one, and it is only used while connecting, so changing it doesn't
    disconnect another copy.
 2. Enter the application ID and secret, press Connect Square and approve.
