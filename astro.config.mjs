@@ -29,6 +29,8 @@ const accessSignIn = {
 export default defineConfig({
   site: "https://haywardsfamilyicecream.com",
   output: "server",
+  // The old site's home page also answered at these. Cloudflare sends them on by itself, before the Worker.
+  redirects: { "/index": "/", "/index.html": "/" },
   // remoteBindings: false keeps `astro dev` on local D1/R2/KV emulation in .wrangler/state.
   adapter: cloudflare({ inspectorPort: false, remoteBindings: false }),
   // Route caching on the Workers cache; EmDash purges by tag on publish.
