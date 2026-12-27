@@ -185,6 +185,20 @@ binding, a Workers Paid feature).
 EmDash indexes where media is used only while its Media screen is open, so `src/admin/shared.ts`
 moves it along whenever someone opens the admin.
 
+## Visitor numbers
+
+Cloudflare Web Analytics counts them, with its automatic setup: Cloudflare adds its script to every page of the domain, so
+the script isn't in this repository. It can't add it to a page sent with `Cache-Control: no-transform`, and a Content
+Security Policy would have to allow `static.cloudflareinsights.com`.
+
+The admin's dashboard shows them, through the Analytics plugin
+([`@eisbachcode/emdash-plugin-analytics`](https://github.com/eisbachcode/emdash-plugin-analytics)). As published, it needs
+an API token. `src/analytics` runs it unchanged but answers its queries from Cloudflare's
+[Analytics SQL binding](https://developers.cloudflare.com/analytics/sql-api/workers-binding/), so there is no token. The
+plugin is pinned: before a new version, check that `tests/analytics.test.mjs` passes and the numbers show on a preview.
+Previews show the live site's numbers. `src/analytics/site.mjs` says which site to count, and is the only file there that
+differs in Hayward's, Pizza Academy and Magnusson Farm.
+
 ## Content model (`seed/seed.json`)
 
 | In the admin | Collection     | What it holds                                                        |

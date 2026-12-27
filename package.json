@@ -28,6 +28,7 @@
     "@astrojs/cloudflare": "^15.0.0",
     "@astrojs/react": "^7.1.9",
     "@cloudflare/kumo": "2.19.0",
+    "@eisbachcode/emdash-plugin-analytics": "0.4.0",
     "@emdash-cms/auth": "1.8.0",
     "@emdash-cms/cloudflare": "1.8.0",
     "@emdash-cms/plugin-field-kit": "0.1.4",

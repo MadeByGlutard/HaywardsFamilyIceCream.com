@@ -10,7 +10,7 @@ const SIDEBARS = {
   version: 1,
   nav: { order: [], hidden: ["/byline-schema"] },
   // Bylines stay: blog posts credit their author.
-  editor: { order: [], hidden: ["url-language", "ownership"] },
+  editor: { order: [], hidden: ["url-language", "ownership", "sandbox-plugin:analytics:views"] },
 };
 
 const INDEXING_MS = 20_000;
