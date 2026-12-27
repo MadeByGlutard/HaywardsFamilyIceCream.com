@@ -372,9 +372,11 @@ Anything staff can manage in the admin lives there, not in this repository:
   Save and autosave only keep a draft here. Unpublish hides the flavor online. Nothing is ever deleted in Square, so
   Trash refuses a flavor that is still there. Scheduling is off.
 - **Square to here:** `copyFlavors` runs after every reading of Square and when the Flavors list opens, 20 flavors at a
-  time. An entry finds its flavor by the link in the plugin's storage, or by name if it has none. A change missed at one
-  reading is caught at the next, because the whole list is compared each time.
-- **Changed on both sides:** what changed in Square wins, box by box; staff's other draft changes stay.
+  time and one copy at once. An entry finds its flavor by the link in the plugin's storage, or by name if it has none. A
+  change missed at one reading is caught at the next, because the whole list is compared each time. A flavor EmDash
+  won't take is named at the top of the list, and the others go on.
+- **Changed on both sides:** what changed in Square wins, box by box; staff's other draft changes stay, and so
+  does an allergen they ticked. The draft is kept aside until it's back in place, so a copy that stops half way loses nothing.
 - **Allergens** only come off when someone unticks them in the entry. An old version or a list that lacks one is refused.
 - **Turning it on for a site that's already live:** add the Flavors content type there as `seed/seed.json` has it (a
   deploy doesn't), then open Flavors once and wait for the first copy.

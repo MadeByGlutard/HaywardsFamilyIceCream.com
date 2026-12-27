@@ -13,7 +13,7 @@ import {
   stampRemoved,
 } from "../src/square/copy.ts";
 import { settleAllergens } from "../src/square/edit.ts";
-import { readSnapshot, refresh } from "../src/square/snapshot.ts";
+import { readSnapshot } from "../src/square/snapshot.ts";
 import {
   addMenuPages,
   catalogOf,

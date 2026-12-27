@@ -17,12 +17,12 @@ export async function withEntries<T>(work: (entries: Entries) => Promise<T>): Pr
   const { withEmDashRuntime } = await import("emdash/middleware");
 
   return withEmDashRuntime((emdash) => {
-    const save = async (id: string, data: FlavorData, _rev?: string) =>
+    const save = async (id: string, data: FlavorData, rev?: string) =>
       done(
         await emdash.handleContentUpdate(
           COLLECTION,
           id,
-          { data: { ...data }, _rev },
+          { data: { ...data }, _rev: rev },
           { skipSaveHooks: true },
         ),
       )._rev;
@@ -39,15 +39,17 @@ export async function withEntries<T>(work: (entries: Entries) => Promise<T>): Pr
       settle: async (id, live, published, rev) => {
         const saved = await save(id, live, rev);
 
-        const { _rev } = done(
+        const on = done(
           await emdash.handleContentPublish(COLLECTION, id, { origin: OURS, _rev: saved }),
         );
 
-        if (published) return _rev;
+        if (published) return on._rev;
 
-        return done(
-          await emdash.handleContentUnpublish(COLLECTION, id, { origin: OURS, _rev }),
-        )._rev;
+        const off = done(
+          await emdash.handleContentUnpublish(COLLECTION, id, { origin: OURS, _rev: on._rev }),
+        );
+
+        return off._rev;
       },
       stage: async (id, draft, rev) => {
         await save(id, draft, rev);

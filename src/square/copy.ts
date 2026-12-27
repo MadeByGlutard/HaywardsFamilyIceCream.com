@@ -64,7 +64,7 @@ export interface Link {
 export interface Entries {
   create(data: FlavorData): Promise<string>;
   /** Makes these the entry's fields, published or not, with no changes waiting. Gives the new `rev`. */
-  settle(id: string, live: FlavorData, published: boolean, rev?: string): Promise<string>;
+  settle(id: string, live: FlavorData, published: boolean, rev?: string): Promise<string | undefined>;
   /** Unpublished changes on top. */
   stage(id: string, draft: FlavorData, rev?: string): Promise<void>;
 }
@@ -233,7 +233,7 @@ async function settle(
   entries: Entries,
   entry: FlavorEntry,
   live: FlavorData,
-  published: boolean,
+  isPublished: boolean,
   link: Link,
   draft: FlavorData,
 ) {
@@ -241,7 +241,7 @@ async function settle(
   const waiting = !!changes(draft, live).length;
   if (waiting) await writeLink(db, id, { ...link, held: { draft, live, at } });
 
-  const settled = await entries.settle(id, live, published, rev);
+  const settled = await entries.settle(id, live, isPublished, rev);
 
   if (waiting) {
     const { allergens } = draft;
@@ -400,11 +400,7 @@ export interface Copied {
  * Copies Square's list, as last read, to the entries. A box that changed in Square changes here, in the
  * entry and in its draft; what else staff have typed in the draft stays.
  */
-export async function copyFlavors(
-  db: Db,
-  entries: Entries,
-  most = MOST_AT_ONCE,
-): Promise<Copied> {
+export async function copyFlavors(db: Db, entries: Entries, most = MOST_AT_ONCE): Promise<Copied> {
   const copied = await alone(db, async () => {
     const stop = Date.now() + LOCK_MS / 2;
     const failed = new Set<string>();
@@ -417,7 +413,10 @@ export async function copyFlavors(
 
       for (const { name, run } of todo) {
         if (done >= most || Date.now() > stop)
-          return { left: todo.length - todo.findIndex((one) => one.name === name), failed: [...failed] };
+          return {
+            left: todo.length - todo.findIndex((one) => one.name === name),
+            failed: [...failed],
+          };
 
         done++;
 

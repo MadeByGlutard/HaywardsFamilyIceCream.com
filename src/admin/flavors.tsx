@@ -99,8 +99,7 @@ export function FlavorAllergens({ value, onChange, label }: FieldProps<Contains>
   const flavor = view?.entries[openEntry()];
   const { button, failed: notSent } = useSend(openEntry());
 
-  const isWaiting =
-    flavor && flavor.contains.toSorted().join() !== now.contains.toSorted().join();
+  const isWaiting = flavor && flavor.contains.toSorted().join() !== now.contains.toSorted().join();
 
   /** What's unticked is kept too, so that publishing knows someone meant it. */
   const toggle = (name: string, on: boolean) => {
@@ -145,9 +144,7 @@ export function FlavorAllergens({ value, onChange, label }: FieldProps<Contains>
       <p className="text-sm text-kumo-subtle">
         Tick what it’s known to contain. Leaving one empty doesn’t say it’s free of it.
       </p>
-      {isWaiting && (
-        <Banner title="Not saved in Square or on the site until you press Publish" />
-      )}
+      {isWaiting && <Banner title="Not saved in Square or on the site until you press Publish" />}
       {flavor?.lost && (
         <Banner
           variant="error"
@@ -155,7 +152,7 @@ export function FlavorAllergens({ value, onChange, label }: FieldProps<Contains>
           description={
             <div className="grid gap-2 text-kumo-default">
               <p>The site keeps it until someone says which is right.</p>
-              {!view.locked && (
+              {!view?.locked && (
                 <div className="flex flex-wrap gap-2">
                   {button("Put it back in Square", "flavors-settle", { putBack: true })}
                   {button("It was taken off on purpose", "flavors-settle", { putBack: false })}

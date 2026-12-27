@@ -217,8 +217,7 @@ export const createPlugin = () =>
       "content:afterDelete": {
         timeout: SQUARE_MS,
         handler: async (event) => {
-          if (event.collection === COLLECTION)
-            await runRefresh();
+          if (event.collection === COLLECTION) await runRefresh();
         },
       },
     },
